@@ -779,8 +779,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "pqc-vault-core"
-version = "0.1.0"
+name = "pqc-vault"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "getrandom 0.3.4",
@@ -796,12 +796,12 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-napi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
- "pqc-vault-core",
+ "pqc-vault",
 ]
 
 [[package]]

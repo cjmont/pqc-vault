@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 [dependencies]
 napi = { version = "3", default-features = false, features = ["napi8"] }
 napi-derive = "3"
-pqc-vault-core = { path = "../pqc-vault-core" }
+pqc-vault = { path = "../pqc-vault-core" }
 
 [build-dependencies]
 napi-build = "2"

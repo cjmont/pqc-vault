@@ -9,7 +9,7 @@ use napi::bindgen_prelude::*;
 use napi::{Env, Task};
 use napi_derive::napi;
 
-fn to_napi(e: pqc_vault_core::Error) -> Error {
+fn to_napi(e: pqc_vault::Error) -> Error {
     // Core error messages are intentionally generic (no secrets, no oracle).
     Error::from_reason(e.to_string())
 }
@@ -27,7 +27,7 @@ impl Task for GenerateKeypairTask {
     type JsValue = KeyPair;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::generate_keypair().map_err(to_napi)
+        pqc_vault::generate_keypair().map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -47,7 +47,7 @@ impl Task for SealTask {
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::seal(&self.data, &self.recipient_public_key).map_err(to_napi)
+        pqc_vault::seal(&self.data, &self.recipient_public_key).map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -64,7 +64,7 @@ impl Task for OpenTask {
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::open(&self.ciphertext, &self.recipient_secret_key).map_err(to_napi)
+        pqc_vault::open(&self.ciphertext, &self.recipient_secret_key).map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -78,7 +78,7 @@ impl Task for GenerateSigningKeypairTask {
     type JsValue = KeyPair;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::generate_signing_keypair().map_err(to_napi)
+        pqc_vault::generate_signing_keypair().map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -98,7 +98,7 @@ impl Task for SignTask {
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::sign(&self.message, &self.secret_key).map_err(to_napi)
+        pqc_vault::sign(&self.message, &self.secret_key).map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -116,7 +116,7 @@ impl Task for VerifyTask {
     type JsValue = bool;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        pqc_vault_core::verify(&self.message, &self.signature, &self.public_key).map_err(to_napi)
+        pqc_vault::verify(&self.message, &self.signature, &self.public_key).map_err(to_napi)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {

@@ -1,11 +1,15 @@
 [package]
-name = "pqc-vault-core"
+name = "pqc-vault"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Core hybrid post-quantum cryptography for pqc-vault (libcrux + RustCrypto)."
+description = "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (ML-DSA-65) — a libsodium-style API over the formally-verified libcrux backend."
+readme = "README.md"
+keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "cryptography"]
+categories = ["cryptography"]
+exclude = ["tests/vectors/*"]
 
 [dependencies]
 libcrux-ml-kem = "0.0.9"
