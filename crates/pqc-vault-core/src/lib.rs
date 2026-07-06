@@ -1,15 +1,142 @@
-//! # pqc-vault-core
+//! # pqc-vault
 //!
-//! Hybrid post-quantum cryptography core for `pqc-vault`. This crate is a thin,
-//! ergonomic layer over formally-verified and well-reviewed primitives:
+//! Hybrid post-quantum cryptography for a fintech wallet. The API follows the
+//! libsodium style: `seal` and `open` for encryption, `sign` and `verify` for
+//! signatures, over formally verified primitives. No cryptographic primitive is
+//! implemented in this crate.
 //!
-//! - **ML-KEM-768** via `libcrux-ml-kem` (formally verified, hax/F*)
-//! - **ML-DSA-65** via `libcrux-ml-dsa` (formally verified)
-//! - **X25519** via `x25519-dalek`
-//! - **AES-256-GCM** via `aes-gcm`
-//! - **HKDF-SHA256** via `hkdf` + `sha2`
+//! ## What a wallet uses this for
 //!
-//! No cryptographic primitive is implemented here.
+//! A wallet holds two independent keypairs. A *vault* keypair protects data at
+//! rest such as the recovery phrase, KYC documents and card data. An *identity*
+//! keypair authorizes actions such as transfers and login challenges.
+//!
+//! * Encryption (`seal` and `open`) is hybrid X25519 plus ML-KEM-768, then
+//!   HKDF-SHA256, then AES-256-GCM. An attacker has to break both the classical
+//!   and the post-quantum part.
+//! * Signatures (`sign` and `verify`) use ML-DSA-65, a post-quantum scheme.
+//!
+//! Encryption and signing use separate keypairs. Never reuse one for the other.
+//!
+//! ## Set up the wallet keys
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, generate_signing_keypair};
+//!
+//! // Vault keypair protects data. Identity keypair authorizes actions.
+//! let (vault_public, vault_secret) = generate_keypair()?;
+//! let (id_public, id_secret) = generate_signing_keypair()?;
+//! assert!(!vault_public.is_empty() && !id_public.is_empty());
+//! # let _ = (vault_secret, id_secret);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Encrypt the recovery phrase before storing it
+//!
+//! The device keeps `vault_public`. The `vault_secret` stays in a secure enclave
+//! or a backend vault service. Even if the backup file leaks the phrase stays
+//! unreadable, and it is still safe once quantum computers arrive.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal, open};
+//!
+//! let (vault_public, vault_secret) = generate_keypair()?;
+//! let recovery_phrase = b"legal winner thank year wave sausage worth ...";
+//!
+//! let backup = seal(recovery_phrase, &vault_public)?; // store this blob
+//! let restored = open(&backup, &vault_secret)?;       // read it back when authorized
+//! assert_eq!(restored, recovery_phrase);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Authorize an outgoing transfer
+//!
+//! The wallet signs the exact transfer instruction. The backend verifies the
+//! signature with the wallet identity public key before it moves any money. If
+//! one byte of the instruction changes, the signature no longer verifies.
+//!
+//! ```
+//! use pqc_vault::{generate_signing_keypair, sign, verify};
+//!
+//! let (id_public, id_secret) = generate_signing_keypair()?;
+//! let transfer = br#"{"to":"wallet_88","amount_eur":250,"nonce":7}"#;
+//!
+//! let authorization = sign(transfer, &id_secret)?;
+//! assert!(verify(transfer, &authorization, &id_public)?);
+//!
+//! // An attacker raises the amount. Verification fails.
+//! let altered = br#"{"to":"wallet_88","amount_eur":9000,"nonce":7}"#;
+//! assert!(!verify(altered, &authorization, &id_public)?);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Send an encrypted note to another wallet
+//!
+//! The counterparty shares only its public key. You seal to it and only the
+//! holder of the matching secret key can open the note.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal};
+//!
+//! // The other wallet publishes its public key.
+//! let (peer_public, _peer_secret) = generate_keypair()?;
+//! let note = b"invoice A-102, please pay 40 EUR";
+//!
+//! let packet = seal(note, &peer_public)?; // only the peer can open this
+//! assert!(!packet.is_empty());
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Authorize and protect in a single flow
+//!
+//! A common wallet operation signs the public instruction and encrypts the
+//! private customer data at the same time, with the two separate keypairs.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, generate_signing_keypair, seal, open, sign, verify};
+//!
+//! let (vault_public, vault_secret) = generate_keypair()?;
+//! let (id_public, id_secret) = generate_signing_keypair()?;
+//!
+//! let instruction = br#"{"op":"payout","ref":"tx_99","amount_eur":250}"#;
+//! let card_data = br#"{"pan":"4111111111111111","holder":"Ada Lovelace"}"#;
+//!
+//! let authorization = sign(instruction, &id_secret)?; // travels in clear, signed
+//! let protected = seal(card_data, &vault_public)?;    // travels encrypted
+//!
+//! assert!(verify(instruction, &authorization, &id_public)?);
+//! assert_eq!(open(&protected, &vault_secret)?, card_data);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Tampering is always detected
+//!
+//! Any change to a sealed blob, or the wrong key, fails with a single generic
+//! error and never a decryption oracle.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal, open};
+//!
+//! let (public, secret) = generate_keypair()?;
+//! let mut blob = seal(b"balance: 42000 EUR", &public)?;
+//! let last = blob.len() - 1;
+//! blob[last] ^= 0x01; // flip one bit of the authentication tag
+//! assert!(open(&blob, &secret).is_err());
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Key custody
+//!
+//! This crate does not store keys. The secret keys are the sensitive material.
+//! Keep them in a secure enclave, an HSM or a KMS, never next to the ciphertext
+//! and never in logs. Randomness comes from the operating system CSPRNG.
+//!
+//! ## Backend
+//!
+//! * ML-KEM-768 (FIPS 203) via `libcrux-ml-kem`, formally verified (hax/F*).
+//! * ML-DSA-65 (FIPS 204) via `libcrux-ml-dsa`, formally verified.
+//! * X25519 via `x25519-dalek`, AES-256-GCM via `aes-gcm`, HKDF-SHA256 via
+//!   `hkdf` and `sha2`.
 
 mod error;
 mod format;

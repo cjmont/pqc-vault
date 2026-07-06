@@ -57,6 +57,17 @@ fn derive_key(
 }
 
 /// Encrypt `data` to a recipient identified by their KEM public-key blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_keypair, seal, open};
+///
+/// let (public, secret) = generate_keypair()?;
+/// let sealed = seal(b"card PIN 4821", &public)?;
+/// assert_eq!(open(&sealed, &secret)?, b"card PIN 4821");
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn seal(data: &[u8], recipient_public: &[u8]) -> Result<Vec<u8>> {
     let recipient = keys::decode_public(recipient_public)?;
 
@@ -102,6 +113,22 @@ pub fn seal(data: &[u8], recipient_public: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Decrypt a sealed message using the recipient's KEM secret-key blob.
+///
+/// Returns [`Error::DecryptionFailed`] if the blob was tampered with or the
+/// wrong secret key is used, and [`Error::InvalidCiphertext`] if it is not a
+/// well formed sealed blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_keypair, seal, open};
+///
+/// let (public, secret) = generate_keypair()?;
+/// let sealed = seal(b"account statement 2026-Q1", &public)?;
+/// let plaintext = open(&sealed, &secret)?;
+/// assert_eq!(plaintext, b"account statement 2026-Q1");
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn open(sealed: &[u8], recipient_secret: &[u8]) -> Result<Vec<u8>> {
     let parsed = format::parse(sealed)?;
     let recipient = keys::decode_secret(recipient_secret)?;

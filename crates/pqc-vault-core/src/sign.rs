@@ -43,6 +43,20 @@ pub const SIGNATURE_BLOB: usize = SIG_HDR + SIGN_RAW;
 const SIGN_CONTEXT: &[u8] = b"pqc-vault/v1/sign";
 
 /// Generate an ML-DSA-65 signing keypair. Returns `(public_blob, secret_blob)`.
+///
+/// Use this for the wallet identity keypair that authorizes transfers and login
+/// challenges. Publish the public blob and guard the secret blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_signing_keypair, sign, verify};
+///
+/// let (public, secret) = generate_signing_keypair()?;
+/// let signature = sign(b"login challenge 4f2a", &secret)?;
+/// assert!(verify(b"login challenge 4f2a", &signature, &public)?);
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
     let seed = rng::array::<{ libcrux_ml_dsa::KEY_GENERATION_RANDOMNESS_SIZE }>()?;
     let kp = ml_dsa_65::generate_key_pair(seed);
@@ -59,6 +73,18 @@ pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
 }
 
 /// Sign `message` with a signing secret-key blob. Returns a signature blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_signing_keypair, sign, verify};
+///
+/// let (public, secret) = generate_signing_keypair()?;
+/// let order = br#"{"to":"wallet_5","amount_eur":75}"#;
+/// let signature = sign(order, &secret)?;
+/// assert!(verify(order, &signature, &public)?);
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn sign(message: &[u8], secret_blob: &[u8]) -> Result<Vec<u8>> {
     keys::check_header(secret_blob, KT_SIGN_SECRET, SIGN_SECRET_BLOB)?;
     let mut sk_bytes = [0u8; SIGN_SK];
@@ -81,9 +107,27 @@ pub fn sign(message: &[u8], secret_blob: &[u8]) -> Result<Vec<u8>> {
 
 /// Verify `signature_blob` over `message` against a signing public-key blob.
 ///
-/// Returns `Ok(true)` / `Ok(false)` for a well-formed signature that is valid /
-/// invalid. A malformed signature blob is treated as untrusted input and yields
-/// `Ok(false)`. A malformed public-key blob is a caller error: `Err(InvalidKey)`.
+/// Returns `Ok(true)` when the signature is valid for this exact message and
+/// `Ok(false)` when it is not. A malformed signature blob is treated as
+/// untrusted input and also yields `Ok(false)`. A malformed public-key blob is a
+/// caller error and returns `Err(InvalidKey)`.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_signing_keypair, sign, verify};
+///
+/// let (public, secret) = generate_signing_keypair()?;
+/// let transfer = br#"{"to":"wallet_88","amount_eur":250}"#;
+/// let signature = sign(transfer, &secret)?;
+///
+/// assert!(verify(transfer, &signature, &public)?);
+///
+/// // The amount was raised after signing. Verification fails.
+/// let altered = br#"{"to":"wallet_88","amount_eur":9000}"#;
+/// assert!(!verify(altered, &signature, &public)?);
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn verify(message: &[u8], signature_blob: &[u8], public_blob: &[u8]) -> Result<bool> {
     keys::check_header(public_blob, KT_SIGN_PUBLIC, SIGN_PUBLIC_BLOB)?;
     let mut pk_bytes = [0u8; SIGN_PK];

@@ -83,6 +83,19 @@ pub(crate) fn check_header(blob: &[u8], keytype: u8, total: usize) -> Result<()>
 }
 
 /// Generate a fresh hybrid KEM keypair. Returns `(public_blob, secret_blob)`.
+///
+/// Use this for the wallet vault keypair that encrypts data at rest. Share the
+/// public blob and guard the secret blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::generate_keypair;
+///
+/// let (public, secret) = generate_keypair()?;
+/// assert_ne!(public, secret);
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
 pub fn generate_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
     // X25519 static keypair from system randomness.
     let x_sk_bytes = rng::array::<X25519_SK>()?;
