@@ -23,7 +23,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Core tests + ACVP conformance vectors
-        run: cargo test -p pqc-vault-core -- --nocapture
+        run: cargo test -p pqc-vault -- --nocapture
 
   node:
     name: Node binding (${{ matrix.os }}, Node ${{ matrix.node }})
@@ -44,7 +44,7 @@ jobs:
           cache-dependency-path: packages/pqc-vault/package-lock.json
       - name: Install deps
         working-directory: packages/pqc-vault
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build native addon (debug)
         working-directory: packages/pqc-vault
         run: npm run build:rust:debug
