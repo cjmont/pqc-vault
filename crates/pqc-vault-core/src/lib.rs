@@ -125,6 +125,89 @@
 //! # Ok::<(), pqc_vault::Error>(())
 //! ```
 //!
+//! ## Other industries
+//!
+//! The same two operations, encrypt and sign, cover many regulated sectors.
+//!
+//! ### Healthcare records at rest
+//!
+//! A clinic encrypts a medical record so that a database leak exposes nothing.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal, open};
+//!
+//! let (clinic_public, clinic_secret) = generate_keypair()?;
+//! let record = br#"{"patient":"Carlos Montano","dx":"E11.9","hba1c":7.1}"#;
+//!
+//! let stored = seal(record, &clinic_public)?;
+//! assert_eq!(open(&stored, &clinic_secret)?, record);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ### Legal electronic signature
+//!
+//! A party signs a contract. Anyone can later prove that Carlos Montano signed
+//! this exact text and that it was not modified afterwards.
+//!
+//! ```
+//! use pqc_vault::{generate_signing_keypair, sign, verify};
+//!
+//! let (signer_public, signer_secret) = generate_signing_keypair()?;
+//! let contract = br#"{"doc":"NDA","party":"Carlos Montano","date":"2026-07-06"}"#;
+//!
+//! let signature = sign(contract, &signer_secret)?;
+//! assert!(verify(contract, &signature, &signer_public)?);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ### Government issued credential
+//!
+//! An authority stamps a credential with its signing key. A verifier checks it
+//! offline with the authority public key.
+//!
+//! ```
+//! use pqc_vault::{generate_signing_keypair, sign, verify};
+//!
+//! let (authority_public, authority_secret) = generate_signing_keypair()?;
+//! let credential = br#"{"id":"ES-99887766","holder":"Carlos Montano"}"#;
+//!
+//! let stamp = sign(credential, &authority_secret)?;
+//! assert!(verify(credential, &stamp, &authority_public)?);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ### Supply chain and IoT firmware
+//!
+//! A vendor signs a firmware image. The device installs it only when the
+//! signature checks out, which blocks tampered or fake updates.
+//!
+//! ```
+//! use pqc_vault::{generate_signing_keypair, sign, verify};
+//!
+//! let (vendor_public, vendor_secret) = generate_signing_keypair()?;
+//! let firmware = b"fw 2.3.1 sha256:9af3c1 released by Carlos Montano";
+//!
+//! let signature = sign(firmware, &vendor_secret)?;
+//! assert!(verify(firmware, &signature, &vendor_public)?);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ### Secure messaging
+//!
+//! A sender encrypts a message to the recipient public key. Only the holder of
+//! the matching secret key can read it.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal, open};
+//!
+//! let (recipient_public, recipient_secret) = generate_keypair()?;
+//! let message = b"Carlos Montano: the audit passed, ship it.";
+//!
+//! let envelope = seal(message, &recipient_public)?;
+//! assert_eq!(open(&envelope, &recipient_secret)?, message);
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
 //! ## Key custody
 //!
 //! This crate does not store keys. The secret keys are the sensitive material.

@@ -147,6 +147,91 @@ let last = ct.len() - 1;
 ct[last] ^= 0x01;                      // flip one bit of the GCM tag
 assert!(open(&ct, &sk).is_err());     // rejected```
 
+---
+
+# 🏭 More industries / Más industrias
+
+The same two operations (encrypt and sign) fit many regulated sectors.
+Las mismas dos operaciones (cifrar y firmar) encajan en muchos sectores regulados.
+
+### Healthcare · Salud (HIPAA)
+
+🇬🇧 A clinic encrypts a medical record at rest, so a database leak exposes nothing.
+🇪🇸 Una clínica cifra un historial médico en reposo, así una filtración de la base de
+datos no expone nada.
+
+```rust
+use pqc_vault::{generate_keypair, seal, open};
+
+let (clinic_public, clinic_secret) = generate_keypair()?;
+let record = br#"{"patient":"Carlos Montano","dx":"E11.9","hba1c":7.1}"#;
+let stored = seal(record, &clinic_public)?;
+assert_eq!(open(&stored, &clinic_secret)?, record);
+```
+
+### Legal e-signature · Firma electrónica legal
+
+🇬🇧 A party signs a contract. Later anyone can prove Carlos Montano signed this exact
+text and that it was not modified.
+🇪🇸 Una parte firma un contrato. Después cualquiera puede probar que Carlos Montano
+firmó ese texto exacto y que no se modificó.
+
+```rust
+use pqc_vault::{generate_signing_keypair, sign, verify};
+
+let (signer_public, signer_secret) = generate_signing_keypair()?;
+let contract = br#"{"doc":"NDA","party":"Carlos Montano","date":"2026-07-06"}"#;
+let signature = sign(contract, &signer_secret)?;
+assert!(verify(contract, &signature, &signer_public)?);
+```
+
+### Government / eID · Gobierno / identidad digital
+
+🇬🇧 An authority stamps a credential with its signing key. A verifier checks it
+offline with the authority public key.
+🇪🇸 Una autoridad sella una credencial con su clave de firma. Un verificador la
+comprueba sin conexión con la clave pública de la autoridad.
+
+```rust
+use pqc_vault::{generate_signing_keypair, sign, verify};
+
+let (authority_public, authority_secret) = generate_signing_keypair()?;
+let credential = br#"{"id":"ES-99887766","holder":"Carlos Montano"}"#;
+let stamp = sign(credential, &authority_secret)?;
+assert!(verify(credential, &stamp, &authority_public)?);
+```
+
+### Supply chain / IoT firmware · Cadena de suministro / firmware IoT
+
+🇬🇧 A vendor signs a firmware image. The device installs it only if the signature
+checks out, blocking tampered or fake updates.
+🇪🇸 Un proveedor firma una imagen de firmware. El dispositivo la instala solo si la
+firma es válida, bloqueando actualizaciones manipuladas o falsas.
+
+```rust
+use pqc_vault::{generate_signing_keypair, sign, verify};
+
+let (vendor_public, vendor_secret) = generate_signing_keypair()?;
+let firmware = b"fw 2.3.1 sha256:9af3c1 released by Carlos Montano";
+let signature = sign(firmware, &vendor_secret)?;
+assert!(verify(firmware, &signature, &vendor_public)?);
+```
+
+### Secure messaging · Mensajería segura
+
+🇬🇧 A sender encrypts a message to the recipient public key. Only the recipient reads it.
+🇪🇸 Un emisor cifra un mensaje hacia la clave pública del destinatario. Solo el
+destinatario lo lee.
+
+```rust
+use pqc_vault::{generate_keypair, seal, open};
+
+let (recipient_public, recipient_secret) = generate_keypair()?;
+let message = b"Carlos Montano: the audit passed, ship it.";
+let envelope = seal(message, &recipient_public)?;
+assert_eq!(open(&envelope, &recipient_secret)?, message);
+```
+
 ## Key management (read this) · Gestión de claves (léelo)
 
 🇬🇧 pqc-vault does **not** store keys for you. The **secret key is the crown jewel**:
