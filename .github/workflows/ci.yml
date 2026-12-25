@@ -41,6 +41,8 @@ jobs:
         run: cargo clippy -p pqc-vault-napi --all-targets --features test-hooks --locked -- -D warnings
       - name: Clippy (Python binding, with test hooks)
         run: cargo clippy -p pqc-vault-py --all-targets --features test-hooks --locked -- -D warnings
+      - name: Clippy (Java binding, with test hooks)
+        run: cargo clippy -p pqc-vault-jni --all-targets --features test-hooks --locked -- -D warnings
       - name: Crate, npm packages and lockfile carry the same version
         run: node scripts/check-versions.mjs
       - name: The documentation site and the README sections match their sources
@@ -51,6 +53,14 @@ jobs:
           java-version: "25"
       - name: The Java examples of the documentation run
         run: node scripts/build-docs.mjs --run-java-examples
+      # The examples that use pqc-vault itself, in the README of the Java
+      # package and in the pages of the site, against a library built here.
+      - name: The Java examples that use pqc-vault run
+        run: |
+          cargo build --locked -p pqc-vault-jni
+          cd packages/pqc-vault-java
+          ./mvnw -B -ntp test -Dtest=DocsTest \
+            -Dpqcvault.library.path="$GITHUB_WORKSPACE/target/debug/libpqc_vault_jni.so"
       - name: The crate packages and builds from its tarball
         run: cargo publish -p pqc-vault --dry-run --locked
 

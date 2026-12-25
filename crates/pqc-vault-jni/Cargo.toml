@@ -1,0 +1,25 @@
+[package]
+name = "pqc-vault-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Java (JNI) binding for pqc-vault."
+# Shipped inside the `io.github.cjmont:pqc-vault` JAR; never published to crates.io.
+publish = false
+
+[lib]
+# The library the Java class `io.github.cjmont.pqcvault.Native` loads.
+name = "pqc_vault_jni"
+crate-type = ["cdylib"]
+
+[dependencies]
+pqc-vault = { path = "../pqc-vault-core" }
+jni = "0.22"
+zeroize = "1"
+
+[features]
+# Exports a function that panics inside a guarded call. Used by the tests to
+# prove panics are contained; never enabled in a published JAR.
+test-hooks = []

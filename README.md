@@ -401,7 +401,9 @@ No. It creates keys and uses them, and leaves storage and rotation to you. Keep 
 crates/pqc-vault-core   the cryptography, in Rust (published as the `pqc-vault` crate)
 crates/pqc-vault-napi   the Node.js binding (napi-rs)
 crates/pqc-vault-py     the Python package (PyO3, maturin)
+crates/pqc-vault-jni    the Java binding (JNI)
 packages/pqc-vault      the npm package: TypeScript API, ESM + CommonJS
+packages/pqc-vault-java the Java package (Maven): API, loader of the native library
 examples/               a runnable example
 scripts/                vector vendoring, version check, post-release check
 ```

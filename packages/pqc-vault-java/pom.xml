@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+  <packaging>jar</packaging>
+
+  <name>pqc-vault</name>
+  <description>Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (Ed25519 + ML-DSA-65) for Java, over the formally verified libcrux backend. Same format as the pqc-vault packages for Node.js, Python and Rust.</description>
+  <url>https://cjmont.github.io/pqc-vault/</url>
+  <inceptionYear>2026</inceptionYear>
+
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <id>cjmont</id>
+      <name>carlosmontanor</name>
+      <url>https://github.com/cjmont</url>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/cjmont/pqc-vault.git</connection>
+    <developerConnection>scm:git:https://github.com/cjmont/pqc-vault.git</developerConnection>
+    <url>https://github.com/cjmont/pqc-vault</url>
+  </scm>
+
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/cjmont/pqc-vault/issues</url>
+  </issueManagement>
+
+  <properties>
+    <!-- The library runs on Java 8 and newer. It is built with a newer JDK. -->
+    <maven.compiler.release>8</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <!-- Same timestamp in every archive, so a rebuild gives the same bytes. -->
+    <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
+
+    <!-- A native library file for the tests to load, instead of the one inside
+         the JAR: mvn test -Dpqcvault.library.path=/path/to/libpqc_vault_jni.so -->
+    <pqcvault.library.path></pqcvault.library.path>
+    <!-- Set by the build that assembles the published JAR: the tests then
+         require the library of every platform to be inside it. -->
+    <pqcvault.require.all.platforms>false</pqcvault.require.all.platforms>
+
+    <!-- Extra JVM options for the tests; see the profile "native-access". -->
+    <pqcvault.test.jvm.args></pqcvault.test.jvm.args>
+
+    <junit.version>5.14.5</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <!-- Only the properties file has placeholders. Native libraries are
+           copied byte for byte. -->
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+        <includes>
+          <include>**/*.properties</include>
+        </includes>
+      </resource>
+      <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <excludes>
+          <exclude>**/*.properties</exclude>
+        </excludes>
+      </resource>
+    </resources>
+
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:all,-options</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.7.0</version>
+        <configuration>
+          <systemPropertyVariables>
+            <pqcvault.library.path>${pqcvault.library.path}</pqcvault.library.path>
+            <pqcvault.require.all.platforms>${pqcvault.require.all.platforms}</pqcvault.require.all.platforms>
+            <pqcvault.repository>${project.basedir}/../..</pqcvault.repository>
+          </systemPropertyVariables>
+          <trimStackTrace>false</trimStackTrace>
+          <argLine>${pqcvault.test.jvm.args}</argLine>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>io.github.cjmont.pqcvault</Automatic-Module-Name>
+              <Implementation-Title>pqc-vault</Implementation-Title>
+              <Implementation-Version>${project.version}</Implementation-Version>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>attach-sources</id>
+            <goals>
+              <goal>jar-no-fork</goal>
+            </goals>
+            <configuration>
+              <!-- Sources, not binaries: the native libraries stay out. -->
+              <excludes>
+                <exclude>**/native/**</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <doclint>all</doclint>
+          <failOnWarnings>true</failOnWarnings>
+          <quiet>true</quiet>
+          <notimestamp>true</notimestamp>
+        </configuration>
+        <executions>
+          <execution>
+            <id>attach-javadocs</id>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-deploy-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- From JDK 24 the JVM warns when a library loads native code unless the
+         application allows it. The tests run the way an application should. -->
+    <profile>
+      <id>native-access</id>
+      <activation>
+        <jdk>[24,)</jdk>
+      </activation>
+      <properties>
+        <pqcvault.test.jvm.args>--enable-native-access=ALL-UNNAMED</pqcvault.test.jvm.args>
+      </properties>
+    </profile>
+
+    <!-- mvn -Prelease deploy: signs the artifacts and publishes them to Maven
+         Central. Needs a GPG key and the credentials of the server "central"
+         (a Central Portal user token) in settings.xml. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

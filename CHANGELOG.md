@@ -21,8 +21,25 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
   every wheel on its own platform and publishes with PyPI trusted publishing.
   Published on PyPI as `pqc-vault` 0.2.0: `pip install pqc-vault`.
 
+- A Java package, `io.github.cjmont:pqc-vault`, in `packages/pqc-vault-java`
+  with its JNI binding in `crates/pqc-vault-jni`, over the same core as the
+  other packages. It writes and reads the same sealed messages and signatures.
+  One JAR with no dependencies runs on Java 8 and newer and carries the native
+  library for Linux (glibc and musl), macOS and Windows, on x64 and arm64. The
+  library is unpacked and loaded on first use. Every method is static and
+  thread safe; failures are subclasses of `PqcVaultException` that carry the
+  same codes as the npm and Python packages. `.github/workflows/java.yml`
+  builds the eight libraries, runs the tests on every platform with the
+  library loaded from the JAR, and publishes to Maven Central. The build is
+  reproducible: the JAR that is signed is byte for byte the one that was
+  tested. At the time of this entry it is not on Maven Central yet.
+
 ### Documentation
 
+- A Java tutorial for pqc-vault in English and Spanish. The site leaves it out
+  until the package is on Maven Central (`AVAILABLE` in
+  `scripts/build-docs.mjs`); its examples already run in the tests of the Java
+  package.
 - Nine figures on the documentation site, in English and Spanish, each with a
   light and a dark variant: signature sizes, bytes sent to agree on a key, the
   layout of a sealed message, the hybrid key derivation, harvest now and

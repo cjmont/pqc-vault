@@ -44,3 +44,8 @@ __pycache__/
 crates/pqc-vault-py/python/pqc_vault/*.so
 crates/pqc-vault-py/python/pqc_vault/*.pyd
 crates/pqc-vault-py/dist/
+
+# Java
+packages/pqc-vault-java/target/
+# The native libraries the JAR carries: built per platform, never committed.
+packages/pqc-vault-java/src/main/resources/io/github/cjmont/pqcvault/native/

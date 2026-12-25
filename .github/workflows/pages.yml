@@ -72,8 +72,15 @@ jobs:
               "https://pypi.org/pypi/pqc-vault/$ver/json")
             echo "pqc-vault $ver: PyPI answered $pypi"
           fi
+          # Maven Central too, once the site names the Java package.
+          maven=200
+          if grep -Eq '^const AVAILABLE = \{.*maven: true' scripts/build-docs.mjs; then
+            maven=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              "https://repo1.maven.org/maven2/io/github/cjmont/pqc-vault/$ver/pqc-vault-$ver.pom")
+            echo "pqc-vault $ver: Maven Central answered $maven"
+          fi
           echo "pqc-vault $ver: npm answered $npm, crates.io answered $crate"
-          if [ "$npm" = "200" ] && [ "$crate" = "200" ] && [ "$pypi" = "200" ]; then
+          if [ "$npm" = "200" ] && [ "$crate" = "200" ] && [ "$pypi" = "200" ] && [ "$maven" = "200" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           elif [ "$FORCE" = "true" ]; then
             echo "::warning::deploying the documentation of $ver although it is not on every registry (asked for by hand)"
