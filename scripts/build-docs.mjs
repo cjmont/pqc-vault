@@ -11,7 +11,7 @@
 // carries schema.org data (the software, the article, the FAQ) built from the
 // same text a person reads, so the two cannot drift apart. Every page exists
 // in every language, with the same sections. The version and the date come
-// from package.json and CHANGELOG.md.
+// from package.json and CHANGELOG.md. Files in site/static/ are copied as they are.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -652,8 +652,18 @@ if (process.argv.includes("--run-examples")) {
   process.exit(0);
 }
 
+// Files served as they are, such as the ownership proofs that search engines ask for.
+const staticFiles = (() => {
+  try {
+    return readdirSync(join(ROOT, "site", "static")).sort();
+  } catch {
+    return [];
+  }
+})();
+
 const outputs = new Map([
   ["docs/.nojekyll", ""],
+  ...staticFiles.map((file) => [`docs/${file}`, read(`site/static/${file}`)]),
   ["docs/robots.txt", robots()],
   ["docs/sitemap.xml", sitemap()],
   ["docs/llms.txt", llmsIndex()],
