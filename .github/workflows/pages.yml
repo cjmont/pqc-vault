@@ -1,0 +1,106 @@
+name: Docs (GitHub Pages)
+
+# Publishes docs/ at https://cjmont.github.io/pqc-vault/.
+#
+# docs/ is generated from site/*.md by scripts/build-docs.mjs and committed, so
+# this workflow only checks that it is up to date and uploads it. After a
+# deploy it tells the search engines that take IndexNow (Bing and others, which
+# AI answer engines read from) that the pages changed.
+#
+# The site documents one version and tells the reader to install it. It is
+# therefore only deployed when that version is on npm and on crates.io: before
+# that, `npm install pqc-vault` would bring an older version with another API.
+# The run that finds it unpublished ends green with a warning, and the run that
+# follows the release deploys.
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "site/**", "scripts/build-docs.mjs", ".github/workflows/pages.yml"]
+  # After every release run, whatever its result: the registries decide.
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      deploy_unpublished:
+        description: "Deploy even if this version is not on npm and crates.io yet"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy the documentation site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The site is what its sources produce
+        run: node scripts/build-docs.mjs --check
+      - name: Is the version the site documents on npm and on crates.io?
+        id: published
+        env:
+          FORCE: ${{ inputs.deploy_unpublished }}
+        run: |
+          ver=$(node -p "require('./packages/pqc-vault/package.json').version")
+          npm=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            "https://registry.npmjs.org/pqc-vault/$ver")
+          crate=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --user-agent "pqc-vault-docs-workflow" \
+            "https://crates.io/api/v1/crates/pqc-vault/$ver")
+          echo "pqc-vault $ver: npm answered $npm, crates.io answered $crate"
+          if [ "$npm" = "200" ] && [ "$crate" = "200" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [ "$FORCE" = "true" ]; then
+            echo "::warning::deploying the documentation of $ver although it is not on both registries (asked for by hand)"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::pqc-vault $ver is not on npm and crates.io yet, so its documentation is not deployed. It is deployed after the release run."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        if: steps.published.outputs.deploy == 'true'
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.published.outputs.deploy == 'true'
+        with:
+          path: docs
+      - id: deploy
+        if: steps.published.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # The key is public by design: a file with the same name on the site
+      # proves that the site itself asked. A failure here changes nothing on
+      # the site, so it does not fail the deploy.
+      - name: Tell search engines the pages changed (IndexNow)
+        if: steps.published.outputs.deploy == 'true'
+        continue-on-error: true
+        run: |
+          key=""
+          for file in docs/*.txt; do
+            name=$(basename "$file" .txt)
+            if printf '%s' "$name" | grep -Eq '^[0-9a-f]{32}$'; then key=$name; fi
+          done
+          test -n "$key"
+          site="https://cjmont.github.io/pqc-vault/"
+          # Every page of the site, as the sitemap lists them.
+          urls=$(grep -o '<loc>[^<]*</loc>' docs/sitemap.xml | sed -e 's/<loc>/"/' -e 's/<\/loc>/"/' | paste -sd, -)
+          test -n "$urls"
+          curl --silent --show-error --fail-with-body \
+            --header "Content-Type: application/json; charset=utf-8" \
+            --data "{\"host\":\"cjmont.github.io\",\"key\":\"$key\",\"keyLocation\":\"${site}${key}.txt\",\"urlList\":[$urls]}" \
+            https://api.indexnow.org/indexnow
+          echo "IndexNow accepted $(echo "$urls" | tr ',' '\n' | wc -l) pages"

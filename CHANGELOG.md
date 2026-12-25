@@ -97,6 +97,12 @@ both versions run.
 - Node: `PqcVaultError` and the `PqcVaultErrorCode` type, exported.
 - Prebuilt binaries for four more platforms: Linux musl (Alpine) on x64 and
   arm64, macOS on Intel, Windows on arm64. Eight in total.
+- A documentation site, in English and Spanish:
+  <https://cjmont.github.io/pqc-vault/>. Besides the reference of the library
+  it has three guides (post-quantum encryption, quantum computing and
+  encryption, quantum encryption compared with post-quantum encryption) and
+  `llms.txt` / `llms-full.txt` for AI assistants. It is generated from
+  `site/` by `scripts/build-docs.mjs`.
 
 ### Changed
 
@@ -144,6 +150,11 @@ both versions run.
   four platforms and runs it.
 - Actions are pinned by commit. Dependabot watches Cargo, npm, the actions and
   the build image.
+- CI checks that the documentation site matches its sources and runs every
+  Node example printed on it. The site is deployed to GitHub Pages from
+  `main`, and only once the version it documents is on npm and on crates.io.
+- `publish-crate.yml` publishes the crate from an existing tag, by hand. It is
+  there for tags whose release workflow has no crate job (0.1.5).
 
 ## [0.1.5] - 2026-12-24
 

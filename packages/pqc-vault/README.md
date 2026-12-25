@@ -10,6 +10,8 @@
 
 **X25519 + ML-KEM-768** · **Ed25519 + ML-DSA-65** · AES-256-GCM · 150/150 NIST ACVP test vectors
 
+📖 **Documentación:** [cjmont.github.io/pqc-vault/es](https://cjmont.github.io/pqc-vault/es/) · **Documentation:** [cjmont.github.io/pqc-vault](https://cjmont.github.io/pqc-vault/)
+
 [🇪🇸 Español](#-español) · [🇬🇧 English](#-english)
 
 ---

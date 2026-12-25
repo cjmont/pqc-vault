@@ -10,6 +10,8 @@
 > el backend formalmente verificado libcrux. Pensada para fintech que debe
 > proteger datos **hoy** frente al ataque **harvest-now, decrypt-later**.
 
+📖 **Documentation:** [cjmont.github.io/pqc-vault](https://cjmont.github.io/pqc-vault/) · **Documentación:** [en español](https://cjmont.github.io/pqc-vault/es/)
+
 - **Encryption** (`seal`/`open`): **hybrid** X25519 (classical) + ML-KEM-768
   (post-quantum) → HKDF-SHA256 → AES-256-GCM. An attacker must break **both**.
 - **Signatures** (`sign`/`verify`): **hybrid** Ed25519 (classical) + ML-DSA-65

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/"/>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/"/>
+  </url>
+</urlset>

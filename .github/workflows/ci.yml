@@ -41,6 +41,8 @@ jobs:
         run: cargo clippy -p pqc-vault-napi --all-targets --features test-hooks --locked -- -D warnings
       - name: Crate, npm packages and lockfile carry the same version
         run: node scripts/check-versions.mjs
+      - name: The documentation site and the README sections match their sources
+        run: node scripts/build-docs.mjs --check
       - name: The crate packages and builds from its tarball
         run: cargo publish -p pqc-vault --dry-run --locked
 
@@ -141,6 +143,8 @@ jobs:
         run: npm test
       - name: Example
         run: node examples/protect-pii.mjs
+      - name: The Node examples of the documentation site run
+        run: node scripts/build-docs.mjs --run-examples
       - name: Package contents
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm pack --dry-run

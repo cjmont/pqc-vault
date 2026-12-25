@@ -31,3 +31,6 @@ testing pqc/
 fuzz/target/
 fuzz/corpus/
 fuzz/coverage/
+
+# examples of the documentation, written and removed by scripts/build-docs.mjs
+packages/*/.docs-examples/

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación postcuántica: qué es y cómo usarla hoy</title>
+<meta name="description" content="La encriptación postcuántica protege los datos frente a un atacante con una computadora cuántica. Algoritmos del NIST (ML-KEM, ML-DSA), modo híbrido y cómo usarla hoy.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación postcuántica: qué es y cómo usarla hoy">
+<meta property="og:description" content="La encriptación postcuántica protege los datos frente a un atacante con una computadora cuántica. Algoritmos del NIST (ML-KEM, ML-DSA), modo híbrido y cómo usarla hoy.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/#article",
+   "headline": "Encriptación postcuántica: qué es y cómo empezar a usarla",
+   "description": "La encriptación postcuántica protege los datos frente a un atacante con una computadora cuántica. Algoritmos del NIST (ML-KEM, ML-DSA), modo híbrido y cómo usarla hoy.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Post-quantum cryptography",
+    "sameAs": "https://en.wikipedia.org/wiki/Post-quantum_cryptography"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Es lo mismo la encriptación postcuántica que la encriptación cuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. La encriptación postcuántica es software normal que resiste los ataques de las computadoras cuánticas. La encriptación cuántica suele referirse a la distribución cuántica de claves, que usa física cuántica y hardware óptico dedicado para compartir claves. Para aplicaciones, bases de datos y API, la que se aplica es la postcuántica."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Necesito una computadora cuántica para usar encriptación postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Los algoritmos postcuánticos se ejecutan en procesadores normales, desde servidores hasta teléfonos. \"Postcuántico\" describe al atacante que están diseñados para resistir, no la máquina en la que se ejecutan."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Es AES-256 postcuántico?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "AES-256 se considera seguro frente a las computadoras cuánticas. El algoritmo de Grover acelera la búsqueda de la clave, pero contra una clave de 256 bits sigue dejando unos 128 bits de seguridad. Lo que una computadora cuántica rompe es el intercambio de clave pública con el que se entrega la clave AES, y esa es la parte que sustituye la encriptación postcuántica."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Es ML-KEM lo mismo que Kyber?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-KEM es la forma estandarizada de CRYSTALS-Kyber, publicada por el NIST como FIPS 203 en agosto de 2024. Tiene pequeños cambios respecto a la última versión de Kyber, así que no son interoperables. Los sistemas nuevos deben usar ML-KEM."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Es más lenta la encriptación postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En tiempo de cálculo, ML-KEM es más o menos igual de rápido que las curvas elípticas. El coste está en el tamaño: una clave pública ML-KEM-768 ocupa 1184 bytes y su texto cifrado 1088 bytes, mientras que X25519 necesita 32 bytes para cada uno. Para datos en reposo y para la mayoría de los protocolos es una sobrecarga pequeña."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuándo romperán RSA las computadoras cuánticas?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nadie lo sabe. Ninguna máquina construida hasta ahora puede hacerlo, y hace falta una computadora cuántica grande y con corrección de errores. Por el ataque de capturar ahora y descifrar después, los datos de larga vida están en riesgo antes de ese día, y por eso los organismos de estandarización recomiendan migrar ya."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación postcuántica: qué es y cómo empezar a usarla",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación postcuántica: qué es y cómo empezar a usarla</h1>
+<p class="tagline">Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">¿Qué es la encriptación postcuántica?</a></li>
+<li><a href="#why">Por qué importa ya</a></li>
+<li><a href="#algorithms">¿Qué algoritmos son postcuánticos?</a></li>
+<li><a href="#breaks">Qué rompe una computadora cuántica</a></li>
+<li><a href="#hybrid">Por qué se despliega en modo híbrido</a></li>
+<li><a href="#node">Cómo usar encriptación postcuántica en Node.js</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>¿Qué es la encriptación postcuántica?</h2>
+<p>La encriptación postcuántica es un cifrado construido sobre problemas matemáticos que ni las computadoras normales ni las computadoras cuánticas saben resolver de forma eficiente. Funciona en el hardware que ya tienes: no hace falta ningún dispositivo cuántico para usarla. También se la llama criptografía postcuántica (PQC), cifrado post-cuántico o poscuántico, y criptografía resistente a la computación cuántica.</p>
+<p>Sustituye la parte del cifrado actual que una computadora cuántica rompería: los algoritmos de clave pública con los que se acuerdan claves y se firma, como RSA, Diffie-Hellman y las curvas elípticas. Los cifrados simétricos que protegen los datos en sí, como AES-256, se mantienen.</p>
+</section>
+
+<section id="why">
+<h2>Por qué importa ya</h2>
+<p>Ninguna computadora cuántica puede romper todavía el cifrado actual. Aun así hay tres razones para actuar antes de que alguna pueda:</p>
+<ul>
+<li><strong>Capturar ahora, descifrar después.</strong> El tráfico y los archivos cifrados se pueden grabar hoy y descifrar cuando exista una computadora cuántica. Los datos que deben seguir siendo secretos durante diez o veinte años quedan expuestos desde el momento en que se envían o se guardan.</li>
+<li><strong>Las migraciones llevan años.</strong> Encontrar todos los puntos en los que un sistema usa criptografía de clave pública y sustituirla es un trabajo lento. Esperar a que la amenaza sea visible no deja tiempo.</li>
+<li><strong>Los estándares ya son definitivos, y el calendario también.</strong> El NIST publicó los tres primeros estándares postcuánticos en agosto de 2024. Su plan de transición (IR 8547, definitivo desde octubre de 2026) deja en desuso después de 2030 los algoritmos de clave pública vulnerables, entre ellos RSA y las curvas elípticas, y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas más sensibles al acuerdo de claves postcuántico antes de que termine 2030.</li>
+</ul>
+</section>
+
+<section id="algorithms">
+<h2>¿Qué algoritmos son postcuánticos?</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Estándar</th><th scope="col">Algoritmo</th><th scope="col">Antes conocido como</th><th scope="col">Para qué sirve</th><th scope="col">Se basa en</th></tr></thead>
+<tbody>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a></td><td>ML-KEM</td><td>CRYSTALS-Kyber</td><td>Acordar una clave de cifrado</td><td>Retículos</td></tr>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a></td><td>ML-DSA</td><td>CRYSTALS-Dilithium</td><td>Firmas digitales</td><td>Retículos</td></tr>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a></td><td>SLH-DSA</td><td>SPHINCS+</td><td>Firmas digitales</td><td>Funciones hash</td></tr>
+</tbody>
+</table></div>
+<p>El NIST ha seleccionado dos algoritmos más cuyos estándares aún se están redactando: Falcon, para firmas, y HQC, elegido en 2025 como segunda forma de acordar claves que no depende de los retículos. ML-KEM es el que se usa hoy de forma general, y el NIST recomienda ML-KEM-768 como su conjunto de parámetros por defecto.</p>
+</section>
+
+<section id="breaks">
+<h2>Qué rompe una computadora cuántica</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Algoritmo</th><th scope="col">Para qué se usa</th><th scope="col">Frente a una computadora cuántica</th></tr></thead>
+<tbody>
+<tr><td>RSA, Diffie-Hellman</td><td>Intercambio de claves, firmas</td><td>Los rompe el algoritmo de Shor</td></tr>
+<tr><td>Curvas elípticas (ECDH, ECDSA, X25519, Ed25519)</td><td>Intercambio de claves, firmas</td><td>Las rompe el algoritmo de Shor</td></tr>
+<tr><td>AES-256</td><td>Cifrar los datos</td><td>Resiste. El algoritmo de Grover deja unos 128 bits de seguridad</td></tr>
+<tr><td>SHA-256, SHA-3</td><td>Funciones hash</td><td>Resisten</td></tr>
+<tr><td>ML-KEM, ML-DSA, SLH-DSA</td><td>Acuerdo de claves, firmas</td><td>No se conoce ningún ataque cuántico</td></tr>
+</tbody>
+</table></div>
+<p>Los detalles están en <a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación</a>.</p>
+</section>
+
+<section id="hybrid">
+<h2>Por qué se despliega en modo híbrido</h2>
+<p>El cifrado híbrido ejecuta a la vez un intercambio de claves clásico y uno postcuántico, y deriva la clave de cifrado de los dos. Los datos siguen siendo confidenciales mientras uno de los dos no se rompa. Así se cubren dos riesgos a la vez: una futura computadora cuántica, que rompe la mitad clásica, y un fallo que se descubra en los algoritmos postcuánticos, más recientes y con menos años de análisis.</p>
+<p>Así es como se está implantando la encriptación postcuántica en la práctica. TLS 1.3 en los principales navegadores combina X25519 con ML-KEM-768, y Signal (<a href="https://signal.org/docs/specifications/pqxdh/">PQXDH</a>) e iMessage (<a href="https://security.apple.com/blog/imessage-pq3/">PQ3</a>) combinan del mismo modo un intercambio de curva elíptica con uno postcuántico. El plan de transición del NIST admite las técnicas híbridas, y señala que añaden complejidad y que se espera que sean un paso temporal hacia el uso de algoritmos postcuánticos solos.</p>
+</section>
+
+<section id="node">
+<h2>Cómo usar encriptación postcuántica en Node.js</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> es una librería de código abierto para Node.js y Rust que hace cifrado postcuántico híbrido en una sola llamada: X25519 y ML-KEM-768 para la clave, AES-256-GCM para los datos.</p>
+<pre><code class="language-bash">npm install pqc-vault</code></pre>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const cifrado = await seal(Buffer.from(&quot;historia clínica 4711&quot;), publicKey);
+const recuperado = await open(cifrado, secretKey);
+
+console.log(recuperado.toString()); // historia clínica 4711</code></pre>
+<p>La criptografía de debajo viene de libcrux, una implementación formalmente verificada de ML-KEM y ML-DSA. En Rust las mismas funciones están en el crate <code>pqc-vault</code> (<code>cargo add pqc-vault</code>). La instalación, la API completa y las firmas están en la <a href="https://cjmont.github.io/pqc-vault/es/">documentación de pqc-vault</a>.</p>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Es lo mismo la encriptación postcuántica que la encriptación cuántica?</h3>
+<p>No. La encriptación postcuántica es software normal que resiste los ataques de las computadoras cuánticas. La encriptación cuántica suele referirse a la distribución cuántica de claves, que usa física cuántica y hardware óptico dedicado para compartir claves. Para aplicaciones, bases de datos y API, la que se aplica es la postcuántica.</p>
+<h3>¿Necesito una computadora cuántica para usar encriptación postcuántica?</h3>
+<p>No. Los algoritmos postcuánticos se ejecutan en procesadores normales, desde servidores hasta teléfonos. &quot;Postcuántico&quot; describe al atacante que están diseñados para resistir, no la máquina en la que se ejecutan.</p>
+<h3>¿Es AES-256 postcuántico?</h3>
+<p>AES-256 se considera seguro frente a las computadoras cuánticas. El algoritmo de Grover acelera la búsqueda de la clave, pero contra una clave de 256 bits sigue dejando unos 128 bits de seguridad. Lo que una computadora cuántica rompe es el intercambio de clave pública con el que se entrega la clave AES, y esa es la parte que sustituye la encriptación postcuántica.</p>
+<h3>¿Es ML-KEM lo mismo que Kyber?</h3>
+<p>ML-KEM es la forma estandarizada de CRYSTALS-Kyber, publicada por el NIST como FIPS 203 en agosto de 2024. Tiene pequeños cambios respecto a la última versión de Kyber, así que no son interoperables. Los sistemas nuevos deben usar ML-KEM.</p>
+<h3>¿Es más lenta la encriptación postcuántica?</h3>
+<p>En tiempo de cálculo, ML-KEM es más o menos igual de rápido que las curvas elípticas. El coste está en el tamaño: una clave pública ML-KEM-768 ocupa 1184 bytes y su texto cifrado 1088 bytes, mientras que X25519 necesita 32 bytes para cada uno. Para datos en reposo y para la mayoría de los protocolos es una sobrecarga pequeña.</p>
+<h3>¿Cuándo romperán RSA las computadoras cuánticas?</h3>
+<p>Nadie lo sabe. Ninguna máquina construida hasta ahora puede hacerlo, y hace falta una computadora cuántica grande y con corrección de errores. Por el ataque de capturar ahora y descifrar después, los datos de larga vida están en riesgo antes de ese día, y por eso los organismos de estandarización recomiendan migrar ya.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">proyecto de criptografía postcuántica</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>CISA, NSA y NIST, <a href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">preparación cuántica: migración a la criptografía postcuántica</a> (en inglés)</li>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/">acuerdo de claves híbrido postcuántico ECDHE-MLKEM para TLS 1.3</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

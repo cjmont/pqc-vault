@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación cuántica vs. postcuántica: diferencias y cuál usar</title>
+<meta name="description" content="La encriptación cuántica (QKD) comparte claves con física cuántica y hardware dedicado. La postcuántica es software que resiste los ataques cuánticos.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación cuántica vs. postcuántica: diferencias y cuál usar">
+<meta property="og:description" content="La encriptación cuántica (QKD) comparte claves con física cuántica y hardware dedicado. La postcuántica es software que resiste los ataques cuánticos.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/#article",
+   "headline": "Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas",
+   "description": "La encriptación cuántica (QKD) comparte claves con física cuántica y hardware dedicado. La postcuántica es software que resiste los ataques cuánticos.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Quantum key distribution",
+    "sameAs": "https://en.wikipedia.org/wiki/Quantum_key_distribution"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Es irrompible la encriptación cuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Ningún sistema práctico lo es. La física en la que se basa la distribución cuántica de claves da, en teoría, una garantía fuerte para el intercambio de claves, pero los dispositivos reales han tenido fallos que un atacante podía aprovechar, y la QKD no confirma por sí sola la identidad de la otra parte."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Es lo mismo la criptografía cuántica que la criptografía postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. La criptografía cuántica usa física cuántica, y en la práctica significa distribución cuántica de claves con hardware dedicado. La criptografía postcuántica es software clásico diseñado para resistir los ataques de las computadoras cuánticas. Los nombres se parecen; las tecnologías no."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Usa una computadora cuántica la encriptación postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Funciona en computadoras y teléfonos normales. El nombre describe al atacante para el que está diseñada: uno que tiene una computadora cuántica."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es el cifrado resistente a la computación cuántica (quantum-safe)?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Es otro nombre de la encriptación postcuántica: un cifrado contra el que no se conoce ningún ataque cuántico eficiente. ML-KEM (FIPS 203), del NIST, es el algoritmo estándar de esa categoría para acordar claves."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Se pueden usar juntas la distribución cuántica de claves y la encriptación postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. Algunas redes usan las dos, con QKD en un enlace dedicado y algoritmos postcuánticos en todo lo demás. Para la mayoría de las aplicaciones se despliega solo la encriptación postcuántica, porque no necesita hardware especial."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</h1>
+<p class="tagline">Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#short">La respuesta corta</a></li>
+<li><a href="#compare">Comparación entre encriptación cuántica y postcuántica</a></li>
+<li><a href="#qkd">Qué es la encriptación cuántica</a></li>
+<li><a href="#pqc">Qué es la encriptación postcuántica</a></li>
+<li><a href="#which">¿Cuál necesitas?</a></li>
+<li><a href="#use">Usar encriptación postcuántica hoy</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="short">
+<h2>La respuesta corta</h2>
+<p>La encriptación cuántica (o criptografía cuántica) suele referirse a la distribución cuántica de claves (QKD): dos sedes comparten una clave secreta intercambiando estados cuánticos de luz por una fibra óptica o un enlace por satélite. La encriptación postcuántica es software normal, construido sobre problemas matemáticos que las computadoras cuánticas no saben resolver, y funciona en las computadoras y las redes que ya existen.</p>
+<p>Mucha gente dice &quot;encriptación cuántica&quot; cuando quiere decir un cifrado que sea seguro frente a las computadoras cuánticas. Si lo que proteges es una aplicación, una base de datos, una API o archivos guardados, eso es encriptación postcuántica.</p>
+</section>
+
+<section id="compare">
+<h2>Comparación entre encriptación cuántica y postcuántica</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Encriptación cuántica (QKD)</th><th scope="col">Encriptación postcuántica</th></tr></thead>
+<tbody>
+<tr><th scope="row">Qué es</th><td>Compartir claves por medio de la física cuántica</td><td>Algoritmos que resisten los ataques cuánticos</td></tr>
+<tr><th scope="row">Qué necesita</th><td>Hardware óptico y enlaces dedicados</td><td>Una actualización de software</td></tr>
+<tr><th scope="row">Funciona por internet</th><td>No. Enlaces punto a punto de distancia limitada</td><td>Sí</td></tr>
+<tr><th scope="row">Prueba con quién hablas</th><td>No. Necesita otro mecanismo para eso</td><td>Sí, con firmas como ML-DSA</td></tr>
+<tr><th scope="row">Estándares</th><td>Especificaciones de ETSI y de la UIT</td><td>NIST FIPS 203, 204 y 205</td></tr>
+<tr><th scope="row">La seguridad se apoya en</th><td>La física, y en dispositivos que se comporten según el modelo</td><td>Problemas matemáticos difíciles</td></tr>
+<tr><th scope="row">Uso típico</th><td>Enlaces entre unas pocas sedes fijas</td><td>Web, aplicaciones, mensajería, datos guardados</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="qkd">
+<h2>Qué es la encriptación cuántica</h2>
+<p>La distribución cuántica de claves envía los bits de una clave como estados cuánticos, normalmente de fotones individuales. Medir un estado cuántico lo altera, así que quien escucha en la línea deja un rastro que los dos extremos pueden detectar. El primer protocolo, BB84, lo publicaron Charles Bennett y Gilles Brassard en 1984.</p>
+<p>La QKD solo distribuye claves; después los datos se cifran con un cifrado normal como AES. Tiene límites prácticos: necesita su propio hardware en los dos extremos, funciona a distancias limitadas salvo que se añadan estaciones repetidoras de confianza, por sí sola no confirma quién está al otro lado, y los dispositivos reales han tenido debilidades que la teoría no cubre.</p>
+</section>
+
+<section id="pqc">
+<h2>Qué es la encriptación postcuántica</h2>
+<p>La encriptación postcuántica sustituye los algoritmos de clave pública que una computadora cuántica rompería (RSA, Diffie-Hellman, curvas elípticas) por algoritmos que no se sabe que rompa. El NIST estandarizó los primeros en 2024: ML-KEM para acordar claves, y ML-DSA y SLH-DSA para firmas. Funcionan en procesadores normales.</p>
+<p>La explicación completa está en <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica</a>, y lo que rompe una computadora cuántica en <a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación</a>.</p>
+</section>
+
+<section id="which">
+<h2>¿Cuál necesitas?</h2>
+<p>Para el software y para todo lo que viaja por internet, la encriptación postcuántica. Es la única de las dos que se puede desplegar como una actualización, que funciona entre dos partes cualesquiera y que cubre también la autenticación.</p>
+<p>Las agencias de seguridad dicen lo mismo. La NSA en Estados Unidos y el NCSC en el Reino Unido recomiendan la criptografía postcuántica como la forma de prepararse para las computadoras cuánticas, y no recomiendan depender de la QKD para ese fin. La QKD tiene su lugar en enlaces dedicados entre sedes fijas, junto a la criptografía postcuántica y no en su lugar.</p>
+</section>
+
+<section id="use">
+<h2>Usar encriptación postcuántica hoy</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> es una librería de código abierto para Node.js y Rust. Combina un intercambio de claves clásico y uno postcuántico (X25519 y ML-KEM-768) y cifra los datos con AES-256-GCM:</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const cifrado = await seal(Buffer.from(&quot;pasaporte escaneado, página 1&quot;), publicKey);
+const recuperado = await open(cifrado, secretKey);
+
+console.log(recuperado.toString()); // pasaporte escaneado, página 1</code></pre>
+<p>Se instala con <code>npm install pqc-vault</code> o <code>cargo add pqc-vault</code>. Lo demás está en la <a href="https://cjmont.github.io/pqc-vault/es/">documentación de pqc-vault</a>.</p>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Es irrompible la encriptación cuántica?</h3>
+<p>Ningún sistema práctico lo es. La física en la que se basa la distribución cuántica de claves da, en teoría, una garantía fuerte para el intercambio de claves, pero los dispositivos reales han tenido fallos que un atacante podía aprovechar, y la QKD no confirma por sí sola la identidad de la otra parte.</p>
+<h3>¿Es lo mismo la criptografía cuántica que la criptografía postcuántica?</h3>
+<p>No. La criptografía cuántica usa física cuántica, y en la práctica significa distribución cuántica de claves con hardware dedicado. La criptografía postcuántica es software clásico diseñado para resistir los ataques de las computadoras cuánticas. Los nombres se parecen; las tecnologías no.</p>
+<h3>¿Usa una computadora cuántica la encriptación postcuántica?</h3>
+<p>No. Funciona en computadoras y teléfonos normales. El nombre describe al atacante para el que está diseñada: uno que tiene una computadora cuántica.</p>
+<h3>¿Qué es el cifrado resistente a la computación cuántica (quantum-safe)?</h3>
+<p>Es otro nombre de la encriptación postcuántica: un cifrado contra el que no se conoce ningún ataque cuántico eficiente. ML-KEM (FIPS 203), del NIST, es el algoritmo estándar de esa categoría para acordar claves.</p>
+<h3>¿Se pueden usar juntas la distribución cuántica de claves y la encriptación postcuántica?</h3>
+<p>Sí. Algunas redes usan las dos, con QKD en un enlace dedicado y algoritmos postcuánticos en todo lo demás. Para la mayoría de las aplicaciones se despliega solo la encriptación postcuántica, porque no necesita hardware especial.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>NCSC (Reino Unido), <a href="https://www.ncsc.gov.uk/whitepaper/quantum-security-technologies">tecnologías de seguridad cuántica</a> (en inglés)</li>
+<li>NCSC (Reino Unido), <a href="https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography">próximos pasos en la preparación para la criptografía postcuántica</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">proyecto de criptografía postcuántica</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

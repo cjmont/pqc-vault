@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pqc-vault: cifrado post-cuántico híbrido para Node.js y Rust</title>
+<meta name="description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="pqc-vault: cifrado post-cuántico híbrido para Node.js y Rust">
+<meta property="og:description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/#article",
+   "headline": "pqc-vault: cifrado post-cuántico híbrido para Node.js y Rust",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Qué es pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "pqc-vault es una librería de código abierto (Apache-2.0) para Node.js y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es el cifrado post-cuántico híbrido?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El cifrado post-cuántico híbrido deriva una sola clave de cifrado de dos intercambios de claves: uno clásico (X25519 en pqc-vault) y uno post-cuántico (ML-KEM-768). Los datos siguen siendo confidenciales mientras uno de los dos no se rompa. Protege frente a un futuro ordenador cuántico sin renunciar a algoritmos que se han estudiado durante décadas."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué significa \"capturar ahora, descifrar después\" (harvest now, decrypt later)?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Es un ataque en el que los datos cifrados se graban hoy y se guardan hasta que un ordenador cuántico pueda romper el intercambio de claves que los protegía. Los datos que deben seguir siendo secretos durante años, como datos personales, registros financieros y documentos de identidad, ya están expuestos a él. Cifrar con un intercambio de claves post-cuántico como ML-KEM elimina esa exposición para todo lo que se cifre desde ese momento."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Es pqc-vault seguro frente a ordenadores cuánticos?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No se conoce ningún ataque cuántico contra ML-KEM-768 y ML-DSA-65, los algoritmos post-cuánticos que usa pqc-vault. El NIST los estandarizó en FIPS 203 y FIPS 204 y sitúa estos conjuntos de parámetros en la categoría de seguridad 3. Ningún algoritmo está demostrado irrompible, y por eso pqc-vault mantiene un algoritmo clásico en cada pareja. La librería no es un módulo validado FIPS 140-3 y no ha tenido una auditoría de seguridad independiente hecha por terceros."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cómo cifro datos con ML-KEM en Node.js?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Instala pqc-vault con npm install pqc-vault, crea un par de claves con generateKeypair() y llama a seal(data, publicKey). Para descifrar, llama a open(sealed, secretKey). seal hace un intercambio X25519 y una encapsulación ML-KEM-768, deriva de los dos una clave AES-256-GCM con HKDF-SHA256 y cifra los datos. El resultado ocupa 1155 bytes más que la entrada."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cómo firmo datos con ML-DSA en Node.js?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Crea un par de claves con generateSigningKeypair(), firma con sign(message, secretKey) y comprueba con verify(message, signature, publicKey), que devuelve true o false. La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65, 3379 bytes en total, y las dos deben verificar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué algoritmos usa pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "X25519 (RFC 7748) y ML-KEM-768 (FIPS 203) para el intercambio de claves, HKDF-SHA256 (RFC 5869) para derivar la clave, AES-256-GCM para cifrar, y Ed25519 (RFC 8032) con ML-DSA-65 (FIPS 204) para las firmas. ML-KEM es el estándar que salió de Kyber, y ML-DSA el que salió de Dilithium."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuánto ocupan las claves, los mensajes cifrados y las firmas?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Una clave pública de cifrado ocupa 1222 bytes y su clave secreta 2438 bytes. Un mensaje cifrado ocupa 1155 bytes más que los datos. Una clave pública de firma híbrida ocupa 1990 bytes, su clave secreta 70 bytes y una firma 3379 bytes."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué plataformas admite pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El crate de Rust necesita Rust 1.89 o superior."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Implementa pqc-vault la criptografía por su cuenta?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. ML-KEM y ML-DSA vienen de libcrux, que está formalmente verificado, y las primitivas clásicas vienen de los proyectos RustCrypto y dalek. pqc-vault es la capa de encima: los formatos de claves y mensajes, la construcción híbrida, la validación de las entradas y el empaquetado."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cómo se prueba pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El backend pasa 150 de 150 vectores ACVP del NIST y 1653 de 1653 vectores de Project Wycheproof. Las pruebas incluyen una reimplementación independiente de las construcciones híbridas, prueban cada cambio de un solo bit de un mensaje cifrado e incluyen objetivos de fuzzing. Cada uno de los ocho binarios precompilados se prueba en su propia plataforma antes de publicarse."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puede pqc-vault 0.2 leer datos escritos por 0.1?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. La versión 0.2.0 abre todos los mensajes, claves y firmas escritos por 0.1.x. Lo que 0.2.0 escribe por defecto es un formato más nuevo que 0.1.x no puede leer, así que actualiza primero todos los lectores. Mientras tanto, seal(data, key, { suite: 1 }) sigue escribiendo el formato antiguo."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Gestiona o guarda claves pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Crea claves y las usa, y deja a tu cargo guardarlas y rotarlas. Guarda la clave secreta en un HSM, un KMS o un gestor de secretos, nunca junto a los datos que protege."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/" hreflang="en" lang="en">English</a></p>
+<h1>pqc-vault</h1>
+<p class="tagline">Cifrado y firmas post-cuánticas híbridas para Node.js y Rust.</p>
+<p class="meta">Versión 0.2.0 · <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">¿Qué es pqc-vault?</a></li>
+<li><a href="#install">Instalación</a></li>
+<li><a href="#encrypt">Cifrar y descifrar en Node.js</a></li>
+<li><a href="#sign">Firmar y verificar en Node.js</a></li>
+<li><a href="#rust">Usarlo desde Rust</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#how">Cómo funciona</a></li>
+<li><a href="#sizes">Tamaños</a></li>
+<li><a href="#tested">Cómo se prueba</a></li>
+<li><a href="#limits">Qué no hace</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#links">Enlaces</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>¿Qué es pqc-vault?</h2>
+<p>pqc-vault es una librería de código abierto para Node.js y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper <strong>los dos</strong> algoritmos de cada pareja. Protege hoy los datos frente a &quot;capturar ahora, descifrar después&quot; (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.</p>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Clásico</th><th scope="col">Post-cuántico</th><th scope="col">Se combinan con</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cifrado (<code>seal</code> / <code>open</code>)</th><td>X25519</td><td>ML-KEM-768</td><td>HKDF-SHA256 y después AES-256-GCM</td></tr>
+<tr><th scope="row">Firmas (<code>sign</code> / <code>verify</code>)</th><td>Ed25519</td><td>ML-DSA-65</td><td>las dos firmas deben verificar</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Versión actual:</strong> 0.2.0 (2026-12-25), el mismo número en npm y en crates.io.</li>
+<li><strong>Licencia:</strong> Apache-2.0. Uso libre, también comercial.</li>
+<li><strong>Entornos:</strong> Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript) y Rust 1.89 o superior.</li>
+<li><strong>Estándares:</strong> ML-KEM-768 está especificado en <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a> y ML-DSA-65 en <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>. El NIST sitúa ambos conjuntos de parámetros en la categoría de seguridad 3.</li>
+<li><strong>Backend:</strong> ML-KEM y ML-DSA vienen de <a href="https://github.com/cryspen/libcrux">libcrux</a>, que está formalmente verificado. pqc-vault no implementa a mano ninguna primitiva criptográfica.</li>
+<li><strong>Código:</strong> <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a>. Paquetes en <a href="https://www.npmjs.com/package/pqc-vault">npm</a> y <a href="https://crates.io/crates/pqc-vault">crates.io</a>.</li>
+</ul>
+<p>Un ordenador cuántico que ejecute el algoritmo de Shor rompe X25519 y Ed25519. Contra ML-KEM y ML-DSA no se conoce ningún ataque cuántico de ese tipo. La mitad clásica se mantiene por si los esquemas basados en retículos, más recientes, resultan más débiles de lo esperado.</p>
+</section>
+
+<section id="install">
+<h2>Instalación</h2>
+<pre><code class="language-bash">npm install pqc-vault      # Node.js 20 o superior
+cargo add pqc-vault        # Rust 1.89 o superior</code></pre>
+<p><code>npm install</code> no compila nada. Se publican binarios precompilados para ocho plataformas:</p>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">x64</th><th scope="col">arm64</th></tr></thead>
+<tbody>
+<tr><th scope="row">Linux (glibc 2.17 o superior)</th><td>sí</td><td>sí</td></tr>
+<tr><th scope="row">Linux (musl, Alpine)</th><td>sí</td><td>sí</td></tr>
+<tr><th scope="row">macOS</th><td>sí (Intel)</td><td>sí (Apple silicon)</td></tr>
+<tr><th scope="row">Windows</th><td>sí</td><td>sí</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="encrypt">
+<h2>Cifrar y descifrar en Node.js</h2>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const registro = Buffer.from(JSON.stringify({ iban: &quot;ES91...&quot;, dni: &quot;12345678Z&quot; }));
+
+const cifrado = await seal(registro, publicKey); // se puede guardar o enviar
+const recuperado = await open(cifrado, secretKey); // solo lo abre la clave secreta
+
+console.log(JSON.parse(recuperado.toString()));</code></pre>
+<p><code>seal</code> solo necesita la clave pública, así que los servidores que cifran nunca tienen la clave que descifra. Un mensaje cifrado ocupa 1155 bytes más que los datos.</p>
+<h3>Atar un mensaje a su lugar con datos asociados</h3>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const datos = Buffer.from(&quot;titular: Ada Lovelace&quot;);
+
+const aad = Buffer.from(&quot;cliente:42/perfil&quot;);
+const cifrado = await seal(datos, publicKey, { aad });
+
+await open(cifrado, secretKey, { aad }); // correcto
+await open(cifrado, secretKey, { aad: Buffer.from(&quot;cliente:43/perfil&quot;) }).catch((error) =&gt; {
+  console.log(error.code); // ERR_PQC_DECRYPTION_FAILED
+});</code></pre>
+<p>Los datos asociados se autentican con el mensaje pero no se guardan en él. Un blob cifrado que se copia a otro registro, cliente o campo no se abre allí.</p>
+</section>
+
+<section id="sign">
+<h2>Firmar y verificar en Node.js</h2>
+<pre><code class="language-js">import { generateSigningKeypair, sign, verify } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+
+const orden = Buffer.from(&quot;transferir 1000 EUR&quot;);
+const firma = await sign(orden, secretKey);
+
+console.log(await verify(orden, firma, publicKey)); // true
+console.log(await verify(Buffer.from(&quot;transferir 9999 EUR&quot;), firma, publicKey)); // false</code></pre>
+<p>Una firma ocupa 3379 bytes: una firma Ed25519 seguida de una firma ML-DSA-65. Solo es válida si las dos verifican. <code>verify</code> devuelve <code>false</code> cuando la firma no verifica, así que comprueba siempre su resultado.</p>
+<h3>Indicar para qué es una firma con un contexto</h3>
+<pre><code class="language-js">import { generateSigningKeypair, sign, verify } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const mensaje = Buffer.from(&quot;reto 7f3a&quot;);
+
+const firma = await sign(mensaje, secretKey, { context: Buffer.from(&quot;login&quot;) });
+
+console.log(await verify(mensaje, firma, publicKey, { context: Buffer.from(&quot;login&quot;) })); // true
+console.log(await verify(mensaje, firma, publicKey, { context: Buffer.from(&quot;orden-de-pago&quot;) })); // false</code></pre>
+<p>Una firma solo verifica con el contexto con el que se hizo, así que un reto de inicio de sesión firmado no se puede reutilizar como orden de pago.</p>
+<h3>CommonJS</h3>
+<pre><code class="language-js">const { generateKeypair, seal, open } = require(&quot;pqc-vault&quot;);
+
+async function main() {
+  const { publicKey, secretKey } = await generateKeypair();
+  const cifrado = await seal(Buffer.from(&quot;hola&quot;), publicKey);
+  console.log((await open(cifrado, secretKey)).toString()); // hola
+}
+
+main();</code></pre>
+</section>
+
+<section id="rust">
+<h2>Usarlo desde Rust</h2>
+<pre><code class="language-rust">use pqc_vault::{ensure_valid, generate_keypair, generate_signing_keypair, open, seal, sign};
+
+fn main() -&gt; Result&lt;(), pqc_vault::Error&gt; {
+    // Cifrado: X25519 + ML-KEM-768 y después AES-256-GCM.
+    let (public_key, secret_key) = generate_keypair()?;
+    let sealed = seal(b&quot;registro de cliente&quot;, &amp;public_key)?;
+    assert_eq!(open(&amp;sealed, &amp;secret_key)?, b&quot;registro de cliente&quot;);
+
+    // Firmas: Ed25519 + ML-DSA-65.
+    let (verifying_key, signing_key) = generate_signing_keypair()?;
+    let signature = sign(b&quot;transferir 1000 EUR&quot;, &amp;signing_key)?;
+    ensure_valid(b&quot;transferir 1000 EUR&quot;, &amp;signature, &amp;verifying_key)?;
+    Ok(())
+}</code></pre>
+<p>El crate de Rust ofrece las mismas operaciones como funciones sobre bytes. La referencia completa está en <a href="https://docs.rs/pqc-vault">docs.rs</a>.</p>
+</section>
+
+<section id="api">
+<h2>API</h2>
+<p>En Node.js todas las funciones reciben <code>Uint8Array</code> o <code>Buffer</code> y devuelven una promesa.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Función</th><th scope="col">Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>generateKeypair()</code></td><td>Crea un par de claves de cifrado: <code>{ publicKey, secretKey }</code>.</td></tr>
+<tr><td><code>seal(data, publicKey, { aad?, suite? })</code></td><td>Cifra <code>data</code> para una clave pública.</td></tr>
+<tr><td><code>open(sealed, secretKey, { aad? })</code></td><td>Descifra un mensaje cifrado.</td></tr>
+<tr><td><code>generateSigningKeypair({ algorithm? })</code></td><td>Crea un par de claves de firma, híbrido por defecto.</td></tr>
+<tr><td><code>sign(message, secretKey, { context? })</code></td><td>Firma un mensaje.</td></tr>
+<tr><td><code>verify(message, signature, publicKey, { context? })</code></td><td>Devuelve <code>true</code> o <code>false</code>.</td></tr>
+<tr><td><code>publicKeyFromSecret(secretKey)</code></td><td>Recalcula la clave pública de una clave secreta.</td></tr>
+</tbody>
+</table></div>
+<p>Todo fallo es un <code>PqcVaultError</code> con un <code>code</code> estable, por ejemplo <code>ERR_PQC_INVALID_KEY</code> o <code>ERR_PQC_DECRYPTION_FAILED</code>. <code>open</code> da el mismo error para una clave equivocada, un mensaje modificado o unos datos asociados distintos, de modo que un atacante no puede distinguirlos.</p>
+</section>
+
+<section id="how">
+<h2>Cómo funciona</h2>
+<p><strong>Cifrado.</strong> <code>seal</code> comprueba la clave del destinatario, hace un intercambio X25519 efímero y una encapsulación ML-KEM-768, y deriva una clave AES-256-GCM de los dos secretos compartidos con HKDF-SHA256. Romper solo X25519 o solo ML-KEM no da la clave.</p>
+<pre><code class="language-text">seal(data, recipient_public_key, aad):
+  0. check the recipient key: ML-KEM key check, canonical X25519 encoding
+  1. ephemeral X25519   -&gt;  ss_x = DH(ephemeral_sk, recipient_x25519_pk)
+                            refused if the result is all-zero (low-order key)
+  2. ML-KEM-768 encaps  -&gt;  (kem_ct, ss_pq) = Encaps(recipient_mlkem_pk)
+  3. key = HKDF-SHA256(salt = &quot;pqc-vault/v2/salt&quot;,
+                       ikm  = ss_pq ‖ ss_x,
+                       info = &quot;pqc-vault/v2/seal&quot; ‖ suite ‖ kem_ct ‖ ephemeral_pk
+                              ‖ SHA-256(recipient public key))
+  4. body ‖ tag = AES-256-GCM(key, nonce, data, aad = header ‖ aad)</code></pre>
+<p><strong>Firmas.</strong> Las dos mitades firman el mismo mensaje derivado, que incluye el contexto y un hash de la clave pública del firmante. Ninguna de las dos mitades es una firma válida fuera de este esquema.</p>
+<pre><code class="language-text">sign(message, secret_key, context):
+  m' = &quot;pqc-vault/v2/hybrid-sign&quot; ‖ len(context) ‖ context
+       ‖ SHA-256(signer public key) ‖ SHA-512(message)
+  signature = Ed25519.sign(m') ‖ ML-DSA-65.sign(m')
+
+verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
+<p>Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas que se describen a sí mismas. La versión 0.2.0 lee todo lo que escribió 0.1.x.</p>
+</section>
+
+<section id="sizes">
+<h2>Tamaños</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Clave pública</th><th scope="col">Clave secreta</th><th scope="col">Salida</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cifrado</th><td>1222 bytes</td><td>2438 bytes</td><td>datos + 1155 bytes</td></tr>
+<tr><th scope="row">Firma híbrida</th><td>1990 bytes</td><td>70 bytes</td><td>3379 bytes</td></tr>
+<tr><th scope="row">Firma ML-DSA-65 (claves de 0.1.x)</th><td>1958 bytes</td><td>4038 bytes</td><td>3315 bytes</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="tested">
+<h2>Cómo se prueba</h2>
+<ul>
+<li><strong>Vectores ACVP del NIST:</strong> pasan 150 de 150 para ML-KEM-768 y ML-DSA-65 (generación de claves, encapsulación, desencapsulación, comprobación de claves, firma y verificación).</li>
+<li><strong>Vectores de Project Wycheproof:</strong> pasan 1653 de 1653 para X25519, Ed25519, AES-256-GCM, HKDF-SHA256, ML-KEM-768 y ML-DSA-65. Otros diecisiete vectores de ML-DSA necesitan una interfaz que el backend no expone y no se ejecutan.</li>
+<li><strong>Reimplementación independiente:</strong> las pruebas incluyen una segunda implementación de las construcciones híbridas; cada lado debe aceptar lo que produce el otro.</li>
+<li><strong>Manipulación:</strong> se prueba cada cambio de un solo bit de un mensaje cifrado y debe fallar, igual que las entradas truncadas, alargadas o corrompidas al azar.</li>
+<li><strong>Fuzzing:</strong> unas 340.000 ejecuciones antes de la versión 0.2.0 no encontraron ningún pánico, ningún bloqueo ni nada falsificado que se abriera o se verificara.</li>
+<li><strong>Todas las plataformas:</strong> cada uno de los ocho binarios precompilados se prueba en su propio sistema operativo y arquitectura antes de poder publicarse.</li>
+<li><strong>Versiones firmadas:</strong> los paquetes de npm llevan procedencia (provenance) y los binarios precompilados van firmados con cosign.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>Qué no hace</h2>
+<ul>
+<li>No guarda ni rota claves. Proteger la clave secreta es cosa tuya (un HSM, un KMS, un gestor de secretos).</li>
+<li><code>seal</code> no tiene secreto hacia adelante del lado del destinatario: quien consiga la clave secreta más tarde puede abrir todo lo cifrado para ella.</li>
+<li><code>seal</code> es anónimo. No prueba quién cifró un mensaje; firma además cuando el origen importe.</li>
+<li>Los mensajes se cifran en memoria, de una pieza. No hay modo de flujo (streaming).</li>
+<li>No es un módulo validado FIPS 140-3 y no ha tenido una auditoría de seguridad independiente hecha por terceros.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Qué es pqc-vault?</h3>
+<p>pqc-vault es una librería de código abierto (Apache-2.0) para Node.js y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.</p>
+<h3>¿Qué es el cifrado post-cuántico híbrido?</h3>
+<p>El cifrado post-cuántico híbrido deriva una sola clave de cifrado de dos intercambios de claves: uno clásico (X25519 en pqc-vault) y uno post-cuántico (ML-KEM-768). Los datos siguen siendo confidenciales mientras uno de los dos no se rompa. Protege frente a un futuro ordenador cuántico sin renunciar a algoritmos que se han estudiado durante décadas.</p>
+<h3>¿Qué significa &quot;capturar ahora, descifrar después&quot; (harvest now, decrypt later)?</h3>
+<p>Es un ataque en el que los datos cifrados se graban hoy y se guardan hasta que un ordenador cuántico pueda romper el intercambio de claves que los protegía. Los datos que deben seguir siendo secretos durante años, como datos personales, registros financieros y documentos de identidad, ya están expuestos a él. Cifrar con un intercambio de claves post-cuántico como ML-KEM elimina esa exposición para todo lo que se cifre desde ese momento.</p>
+<h3>¿Es pqc-vault seguro frente a ordenadores cuánticos?</h3>
+<p>No se conoce ningún ataque cuántico contra ML-KEM-768 y ML-DSA-65, los algoritmos post-cuánticos que usa pqc-vault. El NIST los estandarizó en FIPS 203 y FIPS 204 y sitúa estos conjuntos de parámetros en la categoría de seguridad 3. Ningún algoritmo está demostrado irrompible, y por eso pqc-vault mantiene un algoritmo clásico en cada pareja. La librería no es un módulo validado FIPS 140-3 y no ha tenido una auditoría de seguridad independiente hecha por terceros.</p>
+<h3>¿Cómo cifro datos con ML-KEM en Node.js?</h3>
+<p>Instala pqc-vault con <code>npm install pqc-vault</code>, crea un par de claves con <code>generateKeypair()</code> y llama a <code>seal(data, publicKey)</code>. Para descifrar, llama a <code>open(sealed, secretKey)</code>. <code>seal</code> hace un intercambio X25519 y una encapsulación ML-KEM-768, deriva de los dos una clave AES-256-GCM con HKDF-SHA256 y cifra los datos. El resultado ocupa 1155 bytes más que la entrada.</p>
+<h3>¿Cómo firmo datos con ML-DSA en Node.js?</h3>
+<p>Crea un par de claves con <code>generateSigningKeypair()</code>, firma con <code>sign(message, secretKey)</code> y comprueba con <code>verify(message, signature, publicKey)</code>, que devuelve <code>true</code> o <code>false</code>. La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65, 3379 bytes en total, y las dos deben verificar.</p>
+<h3>¿Qué algoritmos usa pqc-vault?</h3>
+<p>X25519 (RFC 7748) y ML-KEM-768 (FIPS 203) para el intercambio de claves, HKDF-SHA256 (RFC 5869) para derivar la clave, AES-256-GCM para cifrar, y Ed25519 (RFC 8032) con ML-DSA-65 (FIPS 204) para las firmas. ML-KEM es el estándar que salió de Kyber, y ML-DSA el que salió de Dilithium.</p>
+<h3>¿Cuánto ocupan las claves, los mensajes cifrados y las firmas?</h3>
+<p>Una clave pública de cifrado ocupa 1222 bytes y su clave secreta 2438 bytes. Un mensaje cifrado ocupa 1155 bytes más que los datos. Una clave pública de firma híbrida ocupa 1990 bytes, su clave secreta 70 bytes y una firma 3379 bytes.</p>
+<h3>¿Qué plataformas admite pqc-vault?</h3>
+<p>Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El crate de Rust necesita Rust 1.89 o superior.</p>
+<h3>¿Implementa pqc-vault la criptografía por su cuenta?</h3>
+<p>No. ML-KEM y ML-DSA vienen de libcrux, que está formalmente verificado, y las primitivas clásicas vienen de los proyectos RustCrypto y dalek. pqc-vault es la capa de encima: los formatos de claves y mensajes, la construcción híbrida, la validación de las entradas y el empaquetado.</p>
+<h3>¿Cómo se prueba pqc-vault?</h3>
+<p>El backend pasa 150 de 150 vectores ACVP del NIST y 1653 de 1653 vectores de Project Wycheproof. Las pruebas incluyen una reimplementación independiente de las construcciones híbridas, prueban cada cambio de un solo bit de un mensaje cifrado e incluyen objetivos de fuzzing. Cada uno de los ocho binarios precompilados se prueba en su propia plataforma antes de publicarse.</p>
+<h3>¿Puede pqc-vault 0.2 leer datos escritos por 0.1?</h3>
+<p>Sí. La versión 0.2.0 abre todos los mensajes, claves y firmas escritos por 0.1.x. Lo que 0.2.0 escribe por defecto es un formato más nuevo que 0.1.x no puede leer, así que actualiza primero todos los lectores. Mientras tanto, <code>seal(data, key, { suite: 1 })</code> sigue escribiendo el formato antiguo.</p>
+<h3>¿Gestiona o guarda claves pqc-vault?</h3>
+<p>No. Crea claves y las usa, y deja a tu cargo guardarlas y rotarlas. Guarda la clave secreta en un HSM, un KMS o un gestor de secretos, nunca junto a los datos que protege.</p>
+</section>
+
+<section id="links">
+<h2>Enlaces</h2>
+<ul>
+<li>Código, incidencias y registro de cambios: <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></li>
+<li>Paquete para Node.js: <a href="https://www.npmjs.com/package/pqc-vault">npmjs.com/package/pqc-vault</a></li>
+<li>Crate de Rust: <a href="https://crates.io/crates/pqc-vault">crates.io/crates/pqc-vault</a>, referencia en <a href="https://docs.rs/pqc-vault">docs.rs</a></li>
+<li>Reportar una vulnerabilidad: <a href="https://github.com/cjmont/pqc-vault/blob/main/SECURITY.md">SECURITY.md</a></li>
+<li>Estándares: <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203 (ML-KEM)</a>, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204 (ML-DSA)</a>, <a href="https://www.rfc-editor.org/rfc/rfc7748">RFC 7748 (X25519)</a>, <a href="https://www.rfc-editor.org/rfc/rfc8032">RFC 8032 (Ed25519)</a>, <a href="https://www.rfc-editor.org/rfc/rfc5869">RFC 5869 (HKDF)</a></li>
+<li>Esta documentación en Markdown plano, para modelos de lenguaje: <a href="https://cjmont.github.io/pqc-vault/llms-full.txt">llms-full.txt</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>
