@@ -10,7 +10,7 @@ readme = "README.md"
 keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "hybrid"]
 categories = ["cryptography"]
 exclude = ["tests/"]
-rust-version = "1.85"
+rust-version = "1.89"
 
 [dependencies]
 libcrux-ml-kem = "0.0.13"

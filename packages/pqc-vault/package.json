@@ -63,9 +63,9 @@
     ]
   },
   "scripts": {
-    "build:rust": "napi build --release --platform --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
-    "build:rust:debug": "napi build --platform --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
-    "build:rust:test": "napi build --features test-hooks --platform --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust": "napi build --release --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust:debug": "napi build --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust:test": "napi build --features test-hooks --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
     "build:ts": "tsup",
     "build": "npm run build:rust && npm run build:ts",
     "test": "node --test test/smoke.test.mjs test/api.test.mjs test/cjs.test.cjs"

@@ -6,6 +6,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Node.js (napi-rs) binding for pqc-vault."
+# Shipped inside the npm package; never published to crates.io.
+publish = false
 
 [lib]
 crate-type = ["cdylib"]

@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /packages/pqc-vault
+    schedule:
+      interval: weekly
+    ignore:
+      # The platform packages are this project's own; a release sets them.
+      - dependency-name: "@post-quantum-cryptography/*"
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Actions are pinned by commit; this keeps the pins current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The Alpine image the musl prebuilds are built and tested in.
+  - package-ecosystem: docker
+    directory: /.github/docker/musl
+    schedule:
+      interval: weekly
