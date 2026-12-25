@@ -32,7 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   material generated with 0.1.4, on top of the NIST ACVP vectors.
 - New `tests/classical.rs` pins X25519 (RFC 7748) and HKDF-SHA256 (RFC 5869) to their RFC test vectors,
   so a dependency bump that changed the classical half would fail the build.
-- Rust 1.85 or newer is required to build the crate (from `x25519-dalek` 3).
+- Rust 1.88 or newer is required to build the crate (from libcrux 0.0.13 and `sha2` 0.11.3).
 
 ## [0.1.0] - 2026-06-14
 
