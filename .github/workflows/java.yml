@@ -107,7 +107,7 @@ jobs:
           cargo build --release --locked -p pqc-vault-jni --target "${{ matrix.target }}"
           mkdir -p "staged/${{ matrix.platform }}"
           cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "staged/${{ matrix.platform }}/"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jni-${{ matrix.platform }}
           path: staged
@@ -136,7 +136,7 @@ jobs:
           file staged/*/libpqc_vault_jni.dylib
           file staged/macos-aarch64/libpqc_vault_jni.dylib | grep -q arm64
           file staged/macos-x86_64/libpqc_vault_jni.dylib | grep -q x86_64
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jni-macos
           path: staged
@@ -176,7 +176,7 @@ jobs:
           newest=$(objdump -T staged/*/libpqc_vault_jni.so | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1)
           echo "newest glibc symbol version needed: $newest"
           test "$(printf '%s\n' GLIBC_2.17 "$newest" | sort -V | tail -n 1)" = GLIBC_2.17
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jni-linux-${{ matrix.arch }}
           path: staged
@@ -222,7 +222,7 @@ jobs:
         run: |
           objdump -p staged/*/libpqc_vault_jni.so | grep NEEDED
           ! objdump -p staged/*/libpqc_vault_jni.so | grep NEEDED | grep -v 'libc\.'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jni-linux-musl-${{ matrix.arch }}
           path: staged
@@ -271,7 +271,7 @@ jobs:
           mkdir dist
           cp target/pqc-vault-*.jar pom.xml dist/
           (cd dist && sha256sum ./*.jar > SHA256SUMS && cat SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: java-dist
           path: ${{ env.JAVA_DIR }}/dist
