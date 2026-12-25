@@ -1,23 +1,43 @@
 #!/usr/bin/env node
-// Installs a published version of pqc-vault from the npm registry into an empty
-// project, the way a user would, and uses it through both entry points (ESM
-// and CommonJS). Run after a release:
+// Installs pqc-vault into an empty project, the way a user would, and uses it
+// through both entry points (ESM and CommonJS).
+//
+// After a release, from the npm registry:
 //
 //   node scripts/verify-published.mjs 0.2.0
 //
 // A version that was published seconds ago may not be visible everywhere yet,
 // so the install is retried for a few minutes.
+//
+// Before a release, from packed tarballs (the main package and the platform
+// package of this machine, as `npm pack` wrote them into one directory):
+//
+//   node scripts/verify-published.mjs 0.2.0 --tarballs <directory>
 
 import { execFileSync, execSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const version = process.argv[2];
-if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version ?? "")) {
-  console.error("usage: node scripts/verify-published.mjs <version>");
+const flag = process.argv[3];
+if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version ?? "") || (flag !== undefined && flag !== "--tarballs")) {
+  console.error("usage: node scripts/verify-published.mjs <version> [--tarballs <directory>]");
   process.exit(2);
+}
+
+let what = `pqc-vault@${version}`;
+let attempts = 12;
+if (flag === "--tarballs") {
+  const directory = resolve(process.argv[4] ?? "");
+  const tarballs = readdirSync(directory).filter((name) => name.endsWith(".tgz"));
+  if (tarballs.length === 0) {
+    console.error(`no .tgz files in ${directory}`);
+    process.exit(2);
+  }
+  what = tarballs.map((name) => JSON.stringify(join(directory, name))).join(" ");
+  attempts = 1;
 }
 
 const checks = `
@@ -69,10 +89,9 @@ try {
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "probe", private: true }));
   writeFileSync(join(dir, "check.mjs"), checks);
 
-  const attempts = 12;
   for (let attempt = 1; ; attempt += 1) {
     try {
-      execSync(`npm install --no-audit --no-fund --prefer-online pqc-vault@${version}`, {
+      execSync(`npm install --no-audit --no-fund --prefer-online ${what}`, {
         cwd: dir,
         stdio: "inherit",
       });

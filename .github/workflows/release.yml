@@ -9,6 +9,7 @@ name: Release
 #          advisory check;
 #        - builds the addon for every platform and tests each binary on a
 #          machine of that platform (build.yml);
+#        - installs the packed tarballs into an empty project and runs them;
 #        - publishes the platform packages and then the main package to npm,
 #          with provenance, signs the binaries (cosign keyless) and creates the
 #          GitHub release;
@@ -156,6 +157,18 @@ jobs:
       - name: Build TypeScript (ESM + CJS + d.ts)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:ts
+
+      # What is about to be published, installed the way a user installs it:
+      # the packed main package plus the platform package of this runner.
+      - name: The packed tarballs install and work
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          node ../../scripts/add-platform-packages.mjs
+          npm pack --pack-destination "$RUNNER_TEMP/tarballs"
+          npm pack ./npm/linux-x64-gnu --pack-destination "$RUNNER_TEMP/tarballs"
+          version=$(node -p "require('./package.json').version")
+          node ../../scripts/verify-published.mjs "$version" --tarballs "$RUNNER_TEMP/tarballs"
 
       - name: Sign prebuilt binaries (cosign keyless)
         if: env.PUBLISH == 'true'
