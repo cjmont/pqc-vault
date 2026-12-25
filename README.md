@@ -58,7 +58,7 @@ cargo add pqc-vault        # Rust 1.89 or newer
 
 | | x64 | arm64 |
 | --- | --- | --- |
-| Linux (glibc) | yes | yes |
+| Linux (glibc 2.17 or newer) | yes | yes |
 | Linux (musl, Alpine) | yes | yes |
 | macOS | yes (Intel) | yes (Apple silicon) |
 | Windows | yes | yes |
@@ -349,7 +349,7 @@ cargo add pqc-vault        # Rust 1.89 o superior
 
 | | x64 | arm64 |
 | --- | --- | --- |
-| Linux (glibc) | sí | sí |
+| Linux (glibc 2.17 o superior) | sí | sí |
 | Linux (musl, Alpine) | sí | sí |
 | macOS | sí (Intel) | sí (Apple silicon) |
 | Windows | sí | sí |

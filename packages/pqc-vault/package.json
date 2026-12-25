@@ -75,15 +75,5 @@
     "@types/node": "^22.0.0",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0"
-  },
-  "optionalDependencies": {
-    "@post-quantum-cryptography/pqc-vault-darwin-arm64": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-darwin-x64": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-linux-arm64-gnu": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-linux-arm64-musl": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-linux-x64-gnu": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-linux-x64-musl": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-win32-arm64-msvc": "0.2.0",
-    "@post-quantum-cryptography/pqc-vault-win32-x64-msvc": "0.2.0"
   }
 }

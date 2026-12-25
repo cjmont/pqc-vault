@@ -87,8 +87,8 @@ both versions run.
 
 ### Changed
 
-- Node: the two glibc binaries are linked against an old glibc, so they load on
-  distributions older than the build machine.
+- Node: the two glibc binaries need glibc 2.17 or newer (checked on every
+  build). Before, they needed the glibc of the build machine.
 - Node: `exports` carries separate type declarations for `import` and
   `require`.
 - Node: the supported range is tested on Node 20, 22, 24 and 26.

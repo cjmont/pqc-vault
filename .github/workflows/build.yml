@@ -82,10 +82,13 @@ jobs:
           --js-package-name @post-quantum-cryptography/pqc-vault
           --manifest-path ../../crates/pqc-vault-napi/Cargo.toml
           --js binding.js --dts binding.d.ts --output-dir .
-      - name: Newest glibc symbol version the binary needs
+      - name: The binary loads on glibc 2.17 and newer
         if: runner.os == 'Linux'
         working-directory: ${{ env.PACKAGE_DIR }}
-        run: objdump -T ./*.node | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1
+        run: |
+          newest=$(objdump -T ./*.node | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1)
+          echo "newest glibc symbol version needed: $newest"
+          test "$(printf '%s\n' GLIBC_2.17 "$newest" | sort -V | tail -n 1)" = GLIBC_2.17
       - name: Committed loader matches the generated one
         if: matrix.check-loader
         run: git diff --exit-code -- "$PACKAGE_DIR/binding.js" "$PACKAGE_DIR/binding.d.ts"

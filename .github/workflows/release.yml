@@ -200,6 +200,10 @@ jobs:
           if [ "$published" = "$ver" ]; then
             echo "skip already-published $name@$ver"
           else
+            # The platform packages become optionalDependencies only here: they
+            # exist on the registry now, and they are not committed.
+            node ../../scripts/add-platform-packages.mjs
+            node ../../scripts/check-versions.mjs
             npm publish --access public $flags
           fi
 

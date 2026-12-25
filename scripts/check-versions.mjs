@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Checks that everything that carries a version carries the same one: the Cargo
-// workspace, the npm package, its lockfile, every platform package and the
-// versions the npm package pins them at. With an argument (a tag such as
-// `v0.2.0`), that version must match too.
+// workspace, the npm package, its lockfile and every platform package. With an
+// argument (a tag such as `v0.2.0`), that version must match too.
+//
+// The platform packages are not committed as optionalDependencies (the release
+// adds them with add-platform-packages.mjs). If they are there, they must be
+// the complete set at the right version.
 //
 //   node scripts/check-versions.mjs [tag]
 
@@ -47,17 +50,20 @@ for (const dir of platformDirs) {
 
 const problems = [];
 const optional = pkg.optionalDependencies ?? {};
+if (Object.keys(optional).length > 0) {
+  for (const name of platformNames) {
+    if (!(name in optional)) problems.push(`${name} is not in optionalDependencies`);
+  }
+  for (const [name, version] of Object.entries(optional)) {
+    if (!platformNames.includes(name)) problems.push(`${name} has no directory under npm/`);
+    add(`optionalDependencies ${name}`, version);
+  }
+}
 const lockedOptional = npmLock.packages?.[""]?.optionalDependencies ?? {};
-for (const name of platformNames) {
-  if (!(name in optional)) problems.push(`${name} is not in optionalDependencies`);
-  if (!(name in lockedOptional)) problems.push(`${name} is not in package-lock.json`);
-}
-for (const [name, version] of Object.entries(optional)) {
-  if (!platformNames.includes(name)) problems.push(`${name} has no directory under npm/`);
-  add(`optionalDependencies ${name}`, version);
-}
-for (const [name, version] of Object.entries(lockedOptional)) {
-  add(`package-lock.json optionalDependencies ${name}`, version);
+for (const name of Object.keys(lockedOptional)) {
+  if (platformNames.includes(name)) {
+    problems.push(`${name} is in package-lock.json: platform packages are not locked`);
+  }
 }
 if (platformDirs.length !== (pkg.napi?.targets ?? []).length) {
   problems.push(
