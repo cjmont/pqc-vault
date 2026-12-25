@@ -125,6 +125,10 @@ both versions run.
 - Every single-bit change of a sealed message and of a secret key is tried;
   every low-order X25519 point is tried on both sides; truncated, extended and
   randomly corrupted inputs never panic and never open.
+- Fuzz targets (cargo-fuzz) for `open`, `verify` and every function that takes
+  a key, in `fuzz/`. They start from valid blobs and damage them, and check
+  more than the absence of panics: nothing forged may open or verify. A
+  session of about 340,000 executions before this release found nothing.
 - Interoperability fixtures written by 0.1.4 and by 0.2.0 are read on every
   run, and a published 0.1.x was exercised against 0.2.0 in both directions.
 

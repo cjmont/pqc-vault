@@ -4,6 +4,8 @@ members = [
     "crates/pqc-vault-core",
     "crates/pqc-vault-napi",
 ]
+# Fuzz targets: their own workspace, built with nightly (see fuzz/README.md).
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.2.0"

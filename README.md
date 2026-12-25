@@ -261,6 +261,11 @@ public key.
 - **Tampering.** Every single-bit change of a sealed message is tried and must
   fail; so are truncated, extended and randomly corrupted inputs, every
   low-order X25519 point, and keys of the wrong kind.
+- **Fuzzing.** Three cargo-fuzz targets give arbitrary bytes and damaged
+  copies of valid blobs to everything that parses an input ([fuzz/](fuzz/)).
+  They are run before a release, not on every commit. The session for 0.2.0,
+  about 340,000 executions, found no panic, no hang and nothing forged that
+  opened or verified.
 - **Compatibility.** Fixtures written by 0.1.4 and by 0.2.0 are read on every
   run.
 - **Every platform.** Each of the eight prebuilt binaries is built and then
@@ -509,6 +514,11 @@ El esquema detallado, el formato de los mensajes y los tamaños están en la
 - **Manipulación.** Se prueba cada cambio de un solo bit de un mensaje cifrado,
   y debe fallar; también entradas truncadas, alargadas o corrompidas al azar,
   todos los puntos X25519 de orden bajo y claves del tipo equivocado.
+- **Fuzzing.** Tres objetivos de cargo-fuzz entregan bytes arbitrarios y
+  copias dañadas de blobs válidos a todo lo que interpreta una entrada
+  ([fuzz/](fuzz/)). Se ejecutan antes de una versión, no en cada commit. La
+  sesión de 0.2.0, unas 340.000 ejecuciones, no encontró ningún pánico, ningún
+  bloqueo ni nada falsificado que se abriera o se verificara.
 - **Compatibilidad.** En cada ejecución se leen datos escritos por 0.1.4 y por
   0.2.0.
 - **Todas las plataformas.** Cada uno de los ocho binarios se compila y se

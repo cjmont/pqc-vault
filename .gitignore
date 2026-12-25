@@ -26,3 +26,8 @@ LLM/
 
 # local test app
 testing pqc/
+
+# cargo-fuzz working files
+fuzz/target/
+fuzz/corpus/
+fuzz/coverage/
