@@ -24,7 +24,7 @@ jobs:
           - target: x86_64-pc-windows-msvc
             os: windows-latest
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-latest
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
           - target: aarch64-unknown-linux-gnu
@@ -82,6 +82,22 @@ jobs:
           cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
       - uses: sigstore/cosign-installer@v3
 
+      # Before anything is signed or published: an expired token stops the
+      # release here, with nothing half done.
+      - name: npm token is valid
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::The NPM_TOKEN secret is not set."
+            exit 1
+          fi
+          if ! npm whoami >/dev/null; then
+            echo "::error::npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
+            exit 1
+          fi
+          echo "npm token accepted"
+
       - name: Verify tag matches package version
         run: |
           TAG="${GITHUB_REF_NAME#v}"
@@ -133,13 +149,20 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
         run: |
+          # `latest` must keep pointing at the newest version: a fix for an older
+          # line is published under its own dist-tag (release-0.1, ...).
+          dist_tag() {
+            current=$(npm view "$1" dist-tags.latest 2>/dev/null || echo 0.0.0)
+            newest=$(printf '%s\n' "$current" "$2" | sort -V | tail -n 1)
+            if [ "$newest" = "$2" ]; then echo latest; else echo "release-${2%.*}"; fi
+          }
           for dir in npm/*/; do
             name=$(node -p "require('./${dir}package.json').name")
             ver=$(node -p "require('./${dir}package.json').version")
             if npm view "$name@$ver" version >/dev/null 2>&1; then
               echo "skip already-published $name@$ver"
             else
-              npm publish "$dir" --access public
+              npm publish "$dir" --access public --tag "$(dist_tag "$name" "$ver")"
               sleep 10
             fi
           done
@@ -150,10 +173,17 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
         run: |
+          # `latest` must keep pointing at the newest version: a fix for an older
+          # line is published under its own dist-tag (release-0.1, ...).
+          dist_tag() {
+            current=$(npm view "$1" dist-tags.latest 2>/dev/null || echo 0.0.0)
+            newest=$(printf '%s\n' "$current" "$2" | sort -V | tail -n 1)
+            if [ "$newest" = "$2" ]; then echo latest; else echo "release-${2%.*}"; fi
+          }
           name=$(node -p "require('./package.json').name")
           ver=$(node -p "require('./package.json').version")
           if npm view "$name@$ver" version >/dev/null 2>&1; then
             echo "skip already-published $name@$ver"
           else
-            npm publish --access public
+            npm publish --access public --tag "$(dist_tag "$name" "$ver")"
           fi
