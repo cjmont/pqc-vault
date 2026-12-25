@@ -221,6 +221,93 @@ test("wrong argument types reject the promise instead of throwing", async () => 
   }
 });
 
+test("misplaced or misspelt options are refused instead of ignored", async () => {
+  const { publicKey, secretKey } = await generateKeypair();
+  const signer = await generateSigningKeypair();
+  const data = text("x");
+  const sealed = await seal(data, publicKey);
+  const signature = await sign(data, signer.secretKey);
+  class Options {
+    constructor() {
+      this.aad = text("a");
+    }
+  }
+
+  const calls = [
+    // Bytes passed positionally (as the Rust API takes them).
+    () => seal(data, publicKey, text("customer:1")),
+    () => open(sealed, secretKey, text("customer:1")),
+    () => sign(data, signer.secretKey, text("login")),
+    () => verify(data, signature, signer.publicKey, text("login")),
+    () => seal(data, publicKey, new Uint8Array(4).buffer),
+    () => seal(data, publicKey, new DataView(new ArrayBuffer(4))),
+    // Misspelt keys.
+    () => seal(data, publicKey, { AAD: text("a") }),
+    () => seal(data, publicKey, { Suite: 1 }),
+    () => open(sealed, secretKey, { ad: text("a") }),
+    () => sign(data, signer.secretKey, { ctx: text("login") }),
+    () => verify(data, signature, signer.publicKey, { Context: text("login") }),
+    () => generateSigningKeypair({ algo: "ml-dsa-65" }),
+    // An option of another function.
+    () => open(sealed, secretKey, { suite: 2 }),
+    () => sign(data, signer.secretKey, { aad: text("a") }),
+    // Objects that are not plain.
+    () => seal(data, publicKey, new Map([["aad", text("a")]])),
+    () => seal(data, publicKey, new Date()),
+    () => seal(data, publicKey, [text("a")]),
+    () => seal(data, publicKey, new Options()),
+  ];
+  for (const run of calls) {
+    await rejectsWith(run, "ERR_PQC_INVALID_ARGUMENT");
+  }
+
+  // The mistake this guards against: a context passed positionally used to be
+  // dropped, so a signature made "for login" verified "for transfer".
+  await rejectsWith(
+    () => verify(data, signature, signer.publicKey, text("transfer")),
+    "ERR_PQC_INVALID_ARGUMENT",
+  );
+});
+
+test("options are read from the object itself, never from its prototype", async () => {
+  const { publicKey, secretKey } = await generateKeypair();
+  const polluted = { suite: 1, algorithm: "ml-dsa-65", aad: text("polluted"), context: text("p") };
+  for (const [key, value] of Object.entries(polluted)) {
+    Object.defineProperty(Object.prototype, key, { value, configurable: true, writable: true });
+  }
+  try {
+    const sealed = await seal(text("x"), publicKey);
+    assert.equal(sealed[5], 2);
+    assert.equal((await seal(text("x"), publicKey, {}))[5], 2);
+    const signer = await generateSigningKeypair();
+    assert.equal(signer.publicKey.length, 6 + 32 + 1952);
+    const signature = await sign(text("x"), signer.secretKey, {});
+    for (const key of Object.keys(polluted)) delete Object.prototype[key];
+    // Neither the associated data nor the context was picked up.
+    assert.equal((await open(sealed, secretKey)).toString(), "x");
+    assert.equal(await verify(text("x"), signature, signer.publicKey), true);
+  } finally {
+    for (const key of Object.keys(polluted)) delete Object.prototype[key];
+  }
+});
+
+test("plain objects without a prototype or from another realm are options too", async () => {
+  const { publicKey, secretKey } = await generateKeypair();
+  const aad = text("record-1");
+  const bare = Object.assign(Object.create(null), { aad });
+  const foreign = vm.runInNewContext("({})");
+  foreign.aad = aad;
+
+  const sealed = await seal(text("x"), publicKey, bare);
+  assert.equal((await open(sealed, secretKey, foreign)).toString(), "x");
+  await rejectsWith(() => open(sealed, secretKey), "ERR_PQC_DECRYPTION_FAILED");
+
+  // An explicitly undefined option is an absent option.
+  const plain = await seal(text("x"), publicKey, { aad: undefined, suite: undefined });
+  assert.equal(plain[5], 2);
+  assert.equal((await open(plain, secretKey, { aad: undefined })).toString(), "x");
+});
+
 test("typed arrays from another realm and views over shared memory are accepted", async () => {
   const { publicKey, secretKey } = await generateKeypair();
   const foreign = vm.runInNewContext("new Uint8Array([1, 2, 3])");

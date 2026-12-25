@@ -27,7 +27,8 @@ pub enum Error {
     /// Decryption failed. Intentionally uniform: covers AEAD tag failure,
     /// wrong recipient key, and any other cryptographic failure during `open`.
     DecryptionFailed,
-    /// A signature failed to verify or was malformed.
+    /// A signature did not verify. Returned by `ensure_valid` and
+    /// `ensure_valid_with_context`; `verify` reports the same as `Ok(false)`.
     VerificationFailed,
     /// The system RNG could not be read.
     RandomnessUnavailable,

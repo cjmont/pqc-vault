@@ -149,7 +149,7 @@ Every rejection is a `PqcVaultError` with a stable `code`:
 
 | `code` | Meaning |
 | --- | --- |
-| `ERR_PQC_INVALID_ARGUMENT` | An argument has the wrong type or value. |
+| `ERR_PQC_INVALID_ARGUMENT` | An argument has the wrong type or value, or the options object has a name the function does not know. |
 | `ERR_PQC_INVALID_KEY` | Not a key of the expected kind, or key material that fails validation. |
 | `ERR_PQC_INVALID_CIPHERTEXT` | Not a sealed message (bad magic, version, suite or length). |
 | `ERR_PQC_DECRYPTION_FAILED` | Wrong key, modified message, or different associated data. The cause is deliberately not told apart. |
@@ -255,8 +255,10 @@ public key.
 - **Compatibility.** Fixtures written by 0.1.4 and by 0.2.0 are read on every
   run.
 - **Every platform.** Each of the eight prebuilt binaries is built and then
-  tested on a machine of its own platform before it can be published; the core
-  tests also run on x86-64 and arm64.
+  tested on its own operating system and architecture before it can be
+  published (the Intel macOS binary runs under Rosetta); the core tests also
+  run on x86-64 and arm64. Before publishing, the packed npm tarballs are
+  installed into an empty project and used.
 - **Signed releases.** npm packages carry **provenance** (verify with
   `npm audit signatures`); prebuilt binaries are signed with **cosign**
   (keyless) and attached to each GitHub release.
@@ -426,7 +428,7 @@ Todo rechazo es un `PqcVaultError` con un `code` estable:
 
 | `code` | Significado |
 | --- | --- |
-| `ERR_PQC_INVALID_ARGUMENT` | Un argumento tiene un tipo o un valor incorrecto. |
+| `ERR_PQC_INVALID_ARGUMENT` | Un argumento tiene un tipo o un valor incorrecto, o el objeto de opciones trae un nombre que la función no conoce. |
 | `ERR_PQC_INVALID_KEY` | No es una clave del tipo esperado, o no supera la validación. |
 | `ERR_PQC_INVALID_CIPHERTEXT` | No es un mensaje cifrado (cabecera, versión, suite o longitud incorrectas). |
 | `ERR_PQC_DECRYPTION_FAILED` | Clave equivocada, mensaje modificado o datos asociados distintos. A propósito no se distingue la causa. |
@@ -491,7 +493,10 @@ El esquema detallado, el formato de los mensajes y los tamaños están en la
 - **Compatibilidad.** En cada ejecución se leen datos escritos por 0.1.4 y por
   0.2.0.
 - **Todas las plataformas.** Cada uno de los ocho binarios se compila y se
-  prueba en una máquina de su propia plataforma antes de poder publicarse.
+  prueba en su propio sistema operativo y arquitectura antes de poder
+  publicarse (el binario de macOS Intel se ejecuta bajo Rosetta). Antes de
+  publicar, los paquetes npm ya empaquetados se instalan en un proyecto vacío
+  y se usan.
 - **Publicaciones firmadas.** Los paquetes npm llevan **provenance** (se
   verifica con `npm audit signatures`); los binarios van firmados con
   **cosign** y adjuntos a cada release de GitHub.

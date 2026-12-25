@@ -41,6 +41,8 @@ Rust 1.89 or newer · Rust 1.89 o superior.
 | `verify(message, signature, public) -> Result<bool>` | Verify a signature (`Ok(false)` if invalid). |
 | `sign_with_context(message, secret, context) -> Result<Vec<u8>>` | Sign for one purpose (`context`, up to 255 bytes). |
 | `verify_with_context(message, signature, public, context) -> Result<bool>` | Verify; `Ok(false)` under any other context. |
+| `ensure_valid(message, signature, public) -> Result<()>` | Verify with `?`: `Err(Error::VerificationFailed)` if invalid. |
+| `ensure_valid_with_context(message, signature, public, context) -> Result<()>` | The same, for one `context`. |
 | `public_key_from_secret(secret) -> Result<Vec<u8>>` | Recompute the public key of a secret key. |
 | `seal_v1`, `generate_signing_keypair_ml_dsa` | Write the 0.1.x formats, for peers not upgraded yet. |
 

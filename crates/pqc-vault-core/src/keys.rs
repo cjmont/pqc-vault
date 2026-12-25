@@ -92,8 +92,12 @@ pub(crate) fn check_header(blob: &[u8], keytype: u8, total: usize) -> Result<()>
 
 /// True if `u` is the canonical encoding of a Curve25519 u-coordinate: bit 255
 /// clear and the value below p = 2^255 - 19. X25519 itself accepts the other
-/// encodings as aliases, which would let two different key blobs name the same
-/// key. Public data only, so no constant-time requirement.
+/// encodings as aliases of a canonical one; refusing them removes that family
+/// of look-alike key blobs. It does not make a key blob unique: a key shifted
+/// by a low-order point is another canonical u-coordinate with the same
+/// Diffie-Hellman results. That is what binding the public key blob into the
+/// key derivation (suite 2) is for. Public data only, so no constant-time
+/// requirement.
 fn is_canonical_x25519(u: &[u8; X25519_PK]) -> bool {
     if u[31] & 0x80 != 0 {
         return false;

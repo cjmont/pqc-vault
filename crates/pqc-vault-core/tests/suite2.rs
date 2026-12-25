@@ -236,6 +236,33 @@ fn public_key_is_recomputed_from_the_secret_key() {
     assert_eq!(public_key_from_secret(&sk[..100]), Err(Error::InvalidKey));
 }
 
+/// The library derives the ML-DSA key through libcrux's portable entry point, which writes into a
+/// buffer the library wipes. The platform-optimised default entry point must give the same key
+/// pair, and the Ed25519 half must be the key of its seed.
+#[test]
+fn hybrid_keys_are_the_keys_the_primitives_derive_from_the_seeds() {
+    for _ in 0..8 {
+        let (public, secret) = generate_signing_keypair().unwrap();
+        let ed_seed: [u8; 32] = secret[HDR..HDR + 32].try_into().unwrap();
+        let mldsa_seed: [u8; 32] = secret[HDR + 32..].try_into().unwrap();
+
+        let ed_public = ed25519_dalek::SigningKey::from_bytes(&ed_seed).verifying_key();
+        assert_eq!(&public[HDR..HDR + 32], ed_public.as_bytes());
+
+        let expected = ml_dsa_65::generate_key_pair(mldsa_seed);
+        assert_eq!(&public[HDR + 32..], expected.verification_key.as_slice());
+
+        // A signature made with the library's copy of the signing key verifies under that
+        // independently derived public key, with the raw primitives.
+        let message = b"same key pair";
+        let signature = sign(message, &secret).unwrap();
+        assert_eq!(
+            reference_verify_halves(message, &signature, &public, b""),
+            (true, true)
+        );
+    }
+}
+
 // ------------------------------------------------------------------ signatures
 
 /// Split a hybrid signature and a hybrid public key and check each half with its own primitive,

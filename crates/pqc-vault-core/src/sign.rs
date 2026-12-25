@@ -92,18 +92,38 @@ const HSIGN_DOMAIN: &[u8] = b"pqc-vault/v2/hybrid-sign";
 const MAX_CONTEXT: usize = 255;
 
 /// An ML-DSA signing key that wipes itself on drop (the libcrux type does not).
-struct SigningKey(MLDSA65SigningKey);
+///
+/// The key lives on the heap: moving the guard moves a pointer, never the 4032
+/// key bytes, so returning it from a function leaves no copy on the stack.
+struct SigningKey(Box<MLDSA65SigningKey>);
 
 impl SigningKey {
-    /// Copy key material straight into the guarded buffer, so no unguarded
-    /// copy of the key is left behind.
+    fn zeroed() -> Self {
+        SigningKey(Box::new(MLDSA65SigningKey::zero()))
+    }
+
+    /// Copy key material straight into the guarded buffer.
     fn from_slice(material: &[u8]) -> Result<Self> {
-        let mut key = SigningKey(MLDSA65SigningKey::zero());
         if material.len() != SIGN_SK {
             return Err(Error::InvalidKey);
         }
+        let mut key = Self::zeroed();
         key.0.as_mut_slice().copy_from_slice(material);
         Ok(key)
+    }
+
+    /// Derive the key pair of `seed`, writing the signing key straight into
+    /// the guarded buffer. Returns it with the public key.
+    ///
+    /// This calls libcrux's portable implementation, the entry point that
+    /// writes into a caller-provided buffer: the default one returns the key
+    /// by value and leaves a copy of it on the stack. Key generation is
+    /// deterministic, so both give the same key pair.
+    fn derive(seed: &[u8; MLDSA_SEED]) -> (Self, [u8; SIGN_PK]) {
+        let mut key = Self::zeroed();
+        let mut public = [0u8; SIGN_PK];
+        ml_dsa_65::portable::generate_key_pair_mut(*seed, key.0.as_ref_mut(), &mut public);
+        (key, public)
     }
 }
 
@@ -127,7 +147,8 @@ fn is_signature(blob: &[u8], suite: u8, total: usize) -> bool {
 // ---------------------------------------------------------------- hybrid
 
 /// A hybrid secret key expanded from its two seeds. Everything secret in here
-/// wipes itself on drop.
+/// wipes itself on drop. (Moving the Ed25519 key can still leave a copy of its
+/// 32-byte seed on the stack; Rust offers no way to prevent that.)
 struct HybridSecret {
     ed25519: EdSigningKey,
     mldsa: SigningKey,
@@ -144,13 +165,12 @@ fn expand_hybrid(secret_blob: &[u8]) -> Result<HybridSecret> {
     mldsa_seed.copy_from_slice(&secret_blob[HDR + ED_SEED..]);
 
     let ed25519 = EdSigningKey::from_bytes(&ed_seed);
-    let kp = ml_dsa_65::generate_key_pair(*mldsa_seed);
-    let mldsa = SigningKey(kp.signing_key);
+    let (mldsa, mldsa_public) = SigningKey::derive(&mldsa_seed);
 
     let mut public_blob = Vec::with_capacity(HSIGN_PUBLIC_BLOB);
     keys::write_header(&mut public_blob, KT_HSIGN_PUBLIC);
     public_blob.extend_from_slice(ed25519.verifying_key().as_bytes());
-    public_blob.extend_from_slice(kp.verification_key.as_ref());
+    public_blob.extend_from_slice(&mldsa_public);
 
     Ok(HybridSecret {
         ed25519,
@@ -326,16 +346,15 @@ pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
 pub fn generate_signing_keypair_ml_dsa() -> Result<(Vec<u8>, Vec<u8>)> {
     // The seed is the whole signing key in compressed form: wipe it like one.
     let seed = rng::secret_array::<MLDSA_SEED>()?;
-    let kp = ml_dsa_65::generate_key_pair(*seed);
-    let signing_key = SigningKey(kp.signing_key);
+    let (signing_key, verification_key) = SigningKey::derive(&seed);
 
     let mut public = Vec::with_capacity(SIGN_PUBLIC_BLOB);
     keys::write_header(&mut public, KT_SIGN_PUBLIC);
-    public.extend_from_slice(kp.verification_key.as_ref());
+    public.extend_from_slice(&verification_key);
 
     let mut secret = Vec::with_capacity(SIGN_SECRET_BLOB);
     keys::write_header(&mut secret, KT_SIGN_SECRET);
-    secret.extend_from_slice(signing_key.0.as_ref());
+    secret.extend_from_slice(signing_key.0.as_slice());
 
     Ok((public, secret))
 }
@@ -399,7 +418,8 @@ pub fn sign_with_context(message: &[u8], secret_blob: &[u8], context: &[u8]) -> 
 /// Verify `signature_blob` over `message` against a signing public-key blob.
 ///
 /// Returns `Ok(true)` when the signature is valid for this exact message and
-/// `Ok(false)` when it is not. A malformed signature blob is treated as
+/// `Ok(false)` when it is not: check the boolean. [`ensure_valid`] returns an
+/// error instead, for callers that rely on `?`. A malformed signature blob is treated as
 /// untrusted input and also yields `Ok(false)`. A malformed public-key blob is a
 /// caller error and returns `Err(InvalidKey)`. Equivalent to
 /// [`verify_with_context`] with an empty context.
@@ -453,6 +473,63 @@ pub fn verify_with_context(
             Ok(valid && context.is_empty())
         }
         _ => Err(Error::InvalidKey),
+    }
+}
+
+/// Verify a signature and turn "not valid" into an error.
+///
+/// `Ok(())` when the signature is valid, `Err(Error::VerificationFailed)` when
+/// it is not. Use it where a failed verification should stop the caller through
+/// `?`: with [`verify`], `verify(..)?;` compiles and silently discards the
+/// `false` of a forged signature.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{ensure_valid, generate_signing_keypair, sign, Error};
+///
+/// let (public, secret) = generate_signing_keypair()?;
+/// let order = br#"{"to":"wallet_88","amount_eur":250}"#;
+/// let signature = sign(order, &secret)?;
+///
+/// ensure_valid(order, &signature, &public)?; // continues only if valid
+///
+/// let altered = br#"{"to":"wallet_88","amount_eur":9000}"#;
+/// assert_eq!(ensure_valid(altered, &signature, &public), Err(Error::VerificationFailed));
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
+pub fn ensure_valid(message: &[u8], signature_blob: &[u8], public_blob: &[u8]) -> Result<()> {
+    ensure_valid_with_context(message, signature_blob, public_blob, &[])
+}
+
+/// Like [`ensure_valid`], for a signature made with [`sign_with_context`].
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{ensure_valid_with_context, generate_signing_keypair, sign_with_context, Error};
+///
+/// let (public, secret) = generate_signing_keypair()?;
+/// let challenge = b"login challenge 4f2a";
+/// let signature = sign_with_context(challenge, &secret, b"login")?;
+///
+/// ensure_valid_with_context(challenge, &signature, &public, b"login")?;
+/// assert_eq!(
+///     ensure_valid_with_context(challenge, &signature, &public, b"transfer"),
+///     Err(Error::VerificationFailed)
+/// );
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
+pub fn ensure_valid_with_context(
+    message: &[u8],
+    signature_blob: &[u8],
+    public_blob: &[u8],
+    context: &[u8],
+) -> Result<()> {
+    if verify_with_context(message, signature_blob, public_blob, context)? {
+        Ok(())
+    } else {
+        Err(Error::VerificationFailed)
     }
 }
 

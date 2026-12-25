@@ -283,8 +283,8 @@ pub use error::{Error, Result};
 pub use hybrid::{open, open_with_aad, seal, seal_v1, seal_with_aad};
 pub use keys::generate_keypair;
 pub use sign::{
-    generate_signing_keypair, generate_signing_keypair_ml_dsa, sign, sign_with_context, verify,
-    verify_with_context,
+    ensure_valid, ensure_valid_with_context, generate_signing_keypair,
+    generate_signing_keypair_ml_dsa, sign, sign_with_context, verify, verify_with_context,
 };
 
 /// Recompute the public-key blob that belongs to a secret-key blob.

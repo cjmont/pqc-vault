@@ -20,8 +20,8 @@ name: Release
 #      can be re-run.
 #
 # Running it by hand (workflow_dispatch) is a rehearsal: it does all of the
-# above with `--dry-run`, signs nothing and publishes nothing. It does check
-# that the npm token is still valid.
+# above with `--dry-run`, signs nothing and publishes nothing. It reports an
+# npm token that is no longer valid as a warning.
 #
 # Credentials. Each registry accepts either a stored token or trusted
 # publishing (OIDC), which needs no secret and does not expire:
@@ -114,11 +114,17 @@ jobs:
             echo "::notice::No NPM_TOKEN secret: publishing relies on npm trusted publishing (OIDC)."
             exit 0
           fi
-          if ! npm whoami >/dev/null; then
-            echo "::error::npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
+          if npm whoami >/dev/null; then
+            echo "npm token accepted"
+            exit 0
+          fi
+          message="npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
+          if [ "$PUBLISH" = "true" ]; then
+            echo "::error::$message"
             exit 1
           fi
-          echo "npm token accepted"
+          # A rehearsal publishes nothing: report it and check the other steps.
+          echo "::warning::$message"
 
       - name: Install deps
         working-directory: ${{ env.PACKAGE_DIR }}

@@ -9,7 +9,9 @@
  * All functions accept any `Uint8Array` (a Node `Buffer` is a `Uint8Array`, so
  * Buffers work too) and resolve to a `Buffer` (which is itself a `Uint8Array`).
  * Every function returns a promise and never throws synchronously: a wrong
- * argument rejects the promise like any other failure. Every rejection is a
+ * argument rejects the promise like any other failure. Options are a plain
+ * object (`{ aad }`, `{ context }`); bytes passed in their place or a key the
+ * function does not know are refused, never ignored. Every rejection is a
  * {@link PqcVaultError} with a stable `code`.
  */
 
@@ -114,12 +116,39 @@ function optionalBytes(name: string, value: unknown): Uint8Array | undefined {
   return value === undefined ? undefined : bytes(name, value);
 }
 
-function options<T extends object>(name: string, value: T | undefined): T {
-  if (value === undefined) return {} as T;
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw invalidArgument(`${name} must be an object`);
+/**
+ * Read an options argument. Only a plain object with known keys is accepted.
+ * Anything else is a mistake (bytes passed where `{ aad }` or `{ context }` was
+ * meant, a misspelt key), and ignoring it would silently drop the associated
+ * data or the context the caller wanted.
+ */
+function options<T extends object>(
+  name: string,
+  value: T | undefined,
+  known: readonly (keyof T & string)[],
+): Partial<T> {
+  // No prototype: an option is only read if the caller's own object has it.
+  const read = Object.create(null) as Record<string, unknown>;
+  if (value === undefined) return read as Partial<T>;
+  const example = `{ ${known[0]} }`;
+  if (value === null || typeof value !== "object") {
+    throw invalidArgument(`${name} must be an object such as ${example}`);
   }
-  return value;
+  if (ArrayBuffer.isView(value) || types.isAnyArrayBuffer(value)) {
+    throw invalidArgument(`${name} must be an object such as ${example}, not bytes`);
+  }
+  // A plain object: its prototype is Object.prototype (of any realm) or null.
+  const prototype = Object.getPrototypeOf(value) as object | null;
+  if (prototype !== null && Object.getPrototypeOf(prototype) !== null) {
+    throw invalidArgument(`${name} must be a plain object such as ${example}`);
+  }
+  for (const key of Object.keys(value)) {
+    if (!(known as readonly string[]).includes(key)) {
+      throw invalidArgument(`${name}.${key} is not an option here (known: ${known.join(", ")})`);
+    }
+    read[key] = (value as Record<string, unknown>)[key];
+  }
+  return read as Partial<T>;
 }
 
 /** Run a native call, converting whatever it rejects with. */
@@ -181,7 +210,7 @@ export async function seal(
 ): Promise<Buffer> {
   const message = bytes("data", data);
   const publicKey = bytes("recipientPublicKey", recipientPublicKey);
-  const { aad, suite = 2 } = options("options", sealOptions);
+  const { aad, suite = 2 } = options("options", sealOptions, ["aad", "suite"]);
   const associated = optionalBytes("options.aad", aad);
   if (suite !== 1 && suite !== 2) {
     throw invalidArgument("options.suite must be 1 or 2");
@@ -208,7 +237,7 @@ export async function open(
 ): Promise<Buffer> {
   const sealed = bytes("ciphertext", ciphertext);
   const secretKey = bytes("recipientSecretKey", recipientSecretKey);
-  const { aad } = options("options", openOptions);
+  const { aad } = options("options", openOptions, ["aad"]);
   const associated = optionalBytes("options.aad", aad);
   return call(() => native.open(sealed, secretKey, associated));
 }
@@ -242,7 +271,7 @@ export interface SignatureOptions {
 export async function generateSigningKeypair(
   keypairOptions?: SigningKeypairOptions,
 ): Promise<KeyPair> {
-  const { algorithm = "hybrid" } = options("options", keypairOptions);
+  const { algorithm = "hybrid" } = options("options", keypairOptions, ["algorithm"]);
   if (algorithm !== "hybrid" && algorithm !== "ml-dsa-65") {
     throw invalidArgument('options.algorithm must be "hybrid" or "ml-dsa-65"');
   }
@@ -261,7 +290,7 @@ export async function sign(
 ): Promise<Buffer> {
   const signed = bytes("message", message);
   const key = bytes("secretKey", secretKey);
-  const { context } = options("options", signatureOptions);
+  const { context } = options("options", signatureOptions, ["context"]);
   const purpose = optionalBytes("options.context", context);
   return call(() => native.sign(signed, key, purpose));
 }
@@ -282,7 +311,7 @@ export async function verify(
   const signed = bytes("message", message);
   const candidate = bytes("signature", signature);
   const key = bytes("publicKey", publicKey);
-  const { context } = options("options", signatureOptions);
+  const { context } = options("options", signatureOptions, ["context"]);
   const purpose = optionalBytes("options.context", context);
   return call(() => native.verify(signed, candidate, key, purpose));
 }

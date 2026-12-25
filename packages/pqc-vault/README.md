@@ -132,7 +132,7 @@ try {
 
 | `code` | Significado |
 | --- | --- |
-| `ERR_PQC_INVALID_ARGUMENT` | Un argumento tiene un tipo o un valor incorrecto. |
+| `ERR_PQC_INVALID_ARGUMENT` | Un argumento tiene un tipo o un valor incorrecto, o el objeto de opciones trae un nombre que la función no conoce. |
 | `ERR_PQC_INVALID_KEY` | No es una clave del tipo esperado, o no supera la validación. |
 | `ERR_PQC_INVALID_CIPHERTEXT` | No es un mensaje cifrado por pqc-vault. |
 | `ERR_PQC_DECRYPTION_FAILED` | Clave equivocada, datos manipulados o `aad` distinto. A propósito no dice cuál (para no dar pistas a un atacante). |
@@ -274,7 +274,7 @@ try {
 
 | `code` | Meaning |
 | --- | --- |
-| `ERR_PQC_INVALID_ARGUMENT` | An argument has the wrong type or value. |
+| `ERR_PQC_INVALID_ARGUMENT` | An argument has the wrong type or value, or the options object has a name the function does not know. |
 | `ERR_PQC_INVALID_KEY` | Not a key of the expected kind, or it fails validation. |
 | `ERR_PQC_INVALID_CIPHERTEXT` | Not a message sealed by pqc-vault. |
 | `ERR_PQC_DECRYPTION_FAILED` | Wrong key, tampered data or a different `aad`. It deliberately does not say which (so an attacker learns nothing). |

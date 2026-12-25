@@ -35,6 +35,11 @@ both versions run.
   (`ERR_PQC_...`). Code that matched on `error.code === "GenericFailure"` or on
   message text must switch to the new codes. A wrong argument type now rejects
   the returned promise instead of throwing synchronously.
+- **Node options.** The last argument of `seal`, `open`, `sign`, `verify` and
+  `generateSigningKeypair` is an options object and is checked: an unknown
+  name, or bytes passed where the object goes, is refused with
+  `ERR_PQC_INVALID_ARGUMENT`. 0.1.x took no options and ignored extra
+  arguments.
 - **Rust errors.** `Error` is `#[non_exhaustive]` and has three new variants
   (`MessageTooLarge`, `ContextTooLong`, `Unsupported`): add a wildcard arm to
   exhaustive matches.
@@ -56,10 +61,15 @@ both versions run.
 - **Signatures are hybrid.** A signature made with a 0.2.0 key is valid only if
   its Ed25519 half and its ML-DSA-65 half both verify, so forging one takes
   breaking both. 0.1.x signatures were ML-DSA-65 only.
-- **Secrets are wiped on every path.** Shared secrets, derived keys, seeds and
-  decoded secret keys are zeroized when they go out of scope, on error paths
-  too. This is best effort: it covers the copies this library holds, not the
-  ones your application keeps.
+- **Secrets are wiped on every path.** Shared secrets, derived keys, seeds,
+  decoded secret keys and expanded signing keys are zeroized when they go out
+  of scope, on error paths too. This is best effort: it covers the copies this
+  library holds, not the ones your application keeps or the ones a primitive
+  leaves on its own stack.
+- **Node options are never silently ignored.** A misspelt option name, or a
+  context passed directly instead of as `{ context }`, is refused. Ignoring it
+  would sign or verify without the context the caller meant. Options are read
+  from the object itself, never from its prototype.
 - **A panic no longer takes the Node process down.** The addon was built with
   `panic = "abort"`; a panic anywhere in native code ended the process. Panics
   now unwind, are caught at the boundary, and reject the promise with
@@ -81,6 +91,9 @@ both versions run.
   context it was made with.
 - `publicKeyFromSecret(secretKey)` (Rust: `public_key_from_secret`) recomputes
   the public key of an encryption or hybrid signing secret key.
+- Rust: `ensure_valid` and `ensure_valid_with_context` return
+  `Err(Error::VerificationFailed)` for a signature that is not valid, so a
+  check can be written with `?`. `verify` keeps returning `Ok(false)`.
 - Node: `PqcVaultError` and the `PqcVaultErrorCode` type, exported.
 - Prebuilt binaries for four more platforms: Linux musl (Alpine) on x64 and
   arm64, macOS on Intel, Windows on arm64. Eight in total.

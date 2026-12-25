@@ -8,8 +8,8 @@
 //!
 //! Three properties this layer adds on top of the core:
 //!
-//! * **No secret outlives its task.** Copies of secret keys and of plaintext
-//!   held by a task are wiped when the task is dropped.
+//! * **No secret buffer outlives its task.** The copies of secret keys and of
+//!   plaintext that a task holds are wiped when the task is dropped.
 //! * **A panic never takes the process down.** Each computation runs inside
 //!   `catch_unwind`; a panic in this crate or in a dependency rejects the
 //!   promise with the generic `internal error` instead of aborting Node.
