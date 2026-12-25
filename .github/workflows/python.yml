@@ -306,40 +306,60 @@ jobs:
   # One wheel serves every CPython from 3.9 on: prove it on the oldest and on
   # each later version.
   compat:
-    name: Python ${{ matrix.python }} (${{ matrix.os }})
+    name: Python ${{ matrix.python }} (Linux)
     needs: wheels
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    # The official image of each Python: an old Python must not depend on what
+    # the runner image still ships.
+    container: python:${{ matrix.python }}-slim
+    env:
+      PIP_ROOT_USER_ACTION: ignore
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.14"]
-        artifact: [python-wheel-linux-x86_64]
-        include:
-          - os: windows-latest
-            python: "3.9"
-            artifact: python-wheel-windows-x64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: python-wheel-linux-x86_64
+          path: dist
+      - name: Test the wheel
+        run: |
+          python --version
+          python -m pip install --quiet pytest
+          python -m pip install --no-index --find-links dist pqc-vault
+          python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+
+  compat-windows:
+    name: Python 3.9 (Windows)
+    needs: wheels
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.9"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ${{ matrix.artifact }}
+          name: python-wheel-windows-x64
           path: dist
       - name: Test the wheel
         shell: bash
         run: |
+          python --version
           python -m pip install --quiet pytest
           python -m pip install --no-index --find-links dist pqc-vault
           python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
 
   assemble:
     name: Every file of the release, checked
-    needs: [source, wheels, musllinux, macos, compat]
+    needs: [source, wheels, musllinux, macos, compat, compat-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
