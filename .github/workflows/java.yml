@@ -311,11 +311,22 @@ jobs:
           distribution: ${{ matrix.distribution }}
           java-version: "21"
       - name: Test, with the library loaded from the class path
+        if: runner.os != 'Windows'
         working-directory: ${{ env.JAVA_DIR }}
-        shell: bash
         run: |
           java -XshowSettings:properties -version 2>&1 | grep -E 'os\.(name|arch)|java\.version '
           ./mvnw -B -ntp test -Dpqcvault.require.all.platforms=true
+      # On Windows the wrapper is mvnw.cmd, which is what a Windows developer
+      # runs. The Unix script under Git Bash rejected the checksum of its own
+      # download on the hosted runners.
+      - name: Test, with the library loaded from the class path (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ env.JAVA_DIR }}
+        shell: pwsh
+        run: |
+          java -XshowSettings:properties -version 2>&1 | Select-String 'os\.(name|arch)|java\.version '
+          .\mvnw.cmd -B -ntp test "-Dpqcvault.require.all.platforms=true"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   # macOS, both architectures in one job. An Intel JDK on Apple silicon runs
   # under Rosetta and loads the Intel library.
