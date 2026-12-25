@@ -6,6 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-24
+
+### Security
+
+- Backend updated from libcrux 0.0.9 to **0.0.13** (`libcrux-ml-kem`, `libcrux-ml-dsa`, and transitively
+  `libcrux-sha3` 0.0.13 and `libcrux-secrets` 0.0.9). This picks up the fixes for RUSTSEC-2026-0207 and
+  RUSTSEC-2026-0208 (`libcrux-sha3`) and RUSTSEC-2026-0212 (`libcrux-secrets`: constant-time swap/select
+  on aarch64, which is the path Android and Apple Silicon builds take).
+
+### Compatibility
+
+- No API or wire-format change. Key blobs, sealed messages and signatures from 0.1.4 keep working, and
+  0.1.4 peers accept what 0.1.5 produces: a new `tests/interop.rs` checks both directions against
+  material generated with 0.1.4, on top of the NIST ACVP vectors.
+
 ## [0.1.0] - 2026-06-14
 
 ### Added
