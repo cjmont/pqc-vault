@@ -60,7 +60,7 @@ Estas fechas obligan primero a los gobiernos y a sus proveedores. Las demás org
 
 ## Empezar por los datos guardados en Node.js {#use}
 
-[pqc-vault]({{page:index}}) cubre el paso de los datos guardados en Node.js y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.
+[pqc-vault]({{page:index}}) cubre el paso de los datos guardados en Node.js, Python y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

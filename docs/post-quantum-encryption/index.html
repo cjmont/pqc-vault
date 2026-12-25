@@ -84,17 +84,19 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "@type": "SoftwareSourceCode",
    "@id": "https://cjmont.github.io/pqc-vault/#software",
    "name": "pqc-vault",
-   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python and Rust, built on libcrux.",
    "url": "https://cjmont.github.io/pqc-vault/",
    "codeRepository": "https://github.com/cjmont/pqc-vault",
    "programmingLanguage": [
     "Rust",
     "TypeScript",
-    "JavaScript"
+    "JavaScript",
+    "Python"
    ],
    "runtimePlatform": [
     "Node.js",
-    "Rust"
+    "Rust",
+    "Python"
    ],
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "version": "0.2.0",
@@ -109,7 +111,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "https://github.com/cjmont/pqc-vault",
     "https://www.npmjs.com/package/pqc-vault",
     "https://crates.io/crates/pqc-vault",
-    "https://docs.rs/pqc-vault"
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/"
    ],
    "keywords": [
     "post-quantum cryptography",
@@ -124,7 +127,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "FIPS 204",
     "harvest now, decrypt later",
     "Node.js",
-    "Rust"
+    "Rust",
+    "Python"
    ]
   },
   {
@@ -243,7 +247,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/" hreflang="es" lang="es">Español</a></p>
 <h1>Post-quantum encryption: what it is and how to start using it</h1>
 <p class="tagline">Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</p>
-<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
 </div>
 </header>
 <nav aria-label="Contents">
@@ -318,7 +322,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 
 <section id="node">
 <h2>How to use post-quantum encryption in Node.js</h2>
-<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> is an open-source library for Node.js and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.</p>
+<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> is an open-source library for Node.js, Python and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.</p>
 <pre><code class="language-bash">npm install pqc-vault</code></pre>
 <pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
 
@@ -370,6 +374,7 @@ console.log(recovered.toString()); // medical record 4711</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python: a step-by-step tutorial</a><span>From pip install to encrypted records and signed messages, with code you can paste and run.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>

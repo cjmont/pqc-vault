@@ -57,7 +57,7 @@ The data at risk is the data that must stay secret for a long time: personal and
 - **Plan the signatures.** A signature cannot be forged retroactively, so this is less urgent than encryption, but keys and certificates that must be trusted for many years should move to ML-DSA (FIPS 204).
 - **Use a vetted implementation.** Do not write these algorithms yourself.
 
-In Node.js and Rust, [pqc-vault]({{page:index}}) does the hybrid construction in one call, for encryption and for signatures:
+In Node.js, Python and Rust, [pqc-vault]({{page:index}}) does the hybrid construction in one call, for encryption and for signatures:
 
 ```js
 import { generateSigningKeypair, sign, verify } from "pqc-vault";

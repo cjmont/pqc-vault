@@ -46,7 +46,7 @@ Security agencies say the same. The NSA in the United States and the NCSC in the
 
 ## Using post-quantum encryption today {#use}
 
-[pqc-vault]({{page:index}}) is an open-source library for Node.js and Rust. It combines a classical and a post-quantum key exchange (X25519 and ML-KEM-768) and encrypts the data with AES-256-GCM:
+[pqc-vault]({{page:index}}) is an open-source library for Node.js, Python and Rust. It combines a classical and a post-quantum key exchange (X25519 and ML-KEM-768) and encrypts the data with AES-256-GCM:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

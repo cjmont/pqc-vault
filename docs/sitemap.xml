@@ -109,6 +109,15 @@
     </image:image>
   </url>
   <url>
+    <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/"/>
@@ -244,6 +253,15 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"/>
     <image:image>
       <image:loc>https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg</image:loc>
     </image:image>
   </url>
   <url>

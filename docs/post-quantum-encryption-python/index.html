@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum encryption in Python: step-by-step tutorial</title>
+<meta name="description" content="Encrypt and sign data in Python with post-quantum cryptography. Install pqc-vault, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Post-quantum encryption in Python: step-by-step tutorial">
+<meta property="og:description" content="Encrypt and sign data in Python with post-quantum cryptography. Install pqc-vault, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/#article",
+   "headline": "Post-quantum encryption in Python: a step-by-step tutorial",
+   "description": "Encrypt and sign data in Python with post-quantum cryptography. Install pqc-vault, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Python",
+    "sameAs": "https://en.wikipedia.org/wiki/Python_(programming_language)"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does Python support post-quantum cryptography?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not in the standard library, which has no ML-KEM or ML-DSA functions. Packages add it. pqc-vault gives a complete encryption and signature construction with pip install pqc-vault, on Python 3.9 and newer."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Python versions and platforms does pqc-vault support?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "CPython 3.9 and newer, on Linux (glibc and musl), macOS and Windows, on x64 and arm64. One prebuilt wheel per platform works with every supported Python version."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need Rust or a C compiler to install it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The wheels are already compiled. Only a platform without a wheel builds from the source distribution, and that needs a Rust toolchain."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I call it from threads and from asyncio?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The functions release the global interpreter lock, so threads run them in parallel. They are blocking functions, so in asynchronous code call them with asyncio.to_thread."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can Python open data that Node.js or Rust encrypted?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The three packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is the data safe against quantum computers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Post-quantum encryption in Python: a step-by-step tutorial",
+     "item": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/" hreflang="es" lang="es">Español</a></p>
+<h1>Post-quantum encryption in Python: a step-by-step tutorial</h1>
+<p class="tagline">From pip install to encrypted records and signed messages, with code you can paste and run.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#goal">What you will build</a></li>
+<li><a href="#install">Step 1: install</a></li>
+<li><a href="#keys">Step 2: create a key pair</a></li>
+<li><a href="#encrypt">Step 3: encrypt and decrypt a record</a></li>
+<li><a href="#errors">Step 4: handle failures</a></li>
+<li><a href="#sign">Step 5: sign and verify</a></li>
+<li><a href="#async">Threads and asyncio</a></li>
+<li><a href="#interop">The same format in Node.js and Rust</a></li>
+<li><a href="#builtin">What about the standard library?</a></li>
+<li><a href="#production">Before production</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>What you will build</h2>
+<p>A small Python program that encrypts a record so that only the holder of a secret key can read it, refuses a record that was moved or modified, and signs a message. The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key, and AES-256-GCM encrypts the data. You need Python 3.9 or newer.</p>
+</section>
+
+<section id="install">
+<h2>Step 1: install</h2>
+<pre><code class="language-bash">pip install pqc-vault</code></pre>
+<p>The package is imported as <code>pqc_vault</code>. It ships prebuilt wheels for Linux (glibc and musl, so Alpine works), macOS and Windows, on x64 and arm64, so nothing is compiled during the install. It has no dependencies and it includes type hints.</p>
+</section>
+
+<section id="keys">
+<h2>Step 2: create a key pair</h2>
+<p>A key pair has a public key, which encrypts, and a secret key, which decrypts. Create it once and store the two halves in different places.</p>
+<pre><code class="language-python">import base64
+
+import pqc_vault
+
+public_key, secret_key = pqc_vault.generate_keypair()
+print(len(public_key), len(secret_key))  # 1222 2438
+
+# Keys are bytes. Store them as base64 text, for example in a secret manager.
+stored = base64.b64encode(secret_key).decode()
+restored = base64.b64decode(stored)
+
+# The public key can always be recomputed from the secret key.
+print(pqc_vault.public_key_from_secret(restored) == public_key)  # True</code></pre>
+<p>Give the public key to every service that writes data. Keep the secret key only where data is read, in a secret manager or a key management service, and never in the repository.</p>
+</section>
+
+<section id="encrypt">
+<h2>Step 3: encrypt and decrypt a record</h2>
+<p><code>seal</code> encrypts to the public key and <code>open</code> decrypts with the secret key. The associated data, <code>aad</code>, says where the record belongs. It is not stored in the result, but the record only opens with the same value.</p>
+<pre><code class="language-python">import json
+
+import pqc_vault
+
+public_key, secret_key = pqc_vault.generate_keypair()
+
+record = json.dumps({&quot;name&quot;: &quot;Ada Lovelace&quot;, &quot;iban&quot;: &quot;ES9121000418450200051332&quot;}).encode()
+aad = b&quot;customers/842&quot;
+
+sealed = pqc_vault.seal(record, public_key, aad=aad)
+print(len(sealed) - len(record))  # 1155
+
+# Store `sealed` in a binary column, or as base64 text.
+opened = pqc_vault.open(sealed, secret_key, aad=aad)
+print(json.loads(opened)[&quot;name&quot;])  # Ada Lovelace</code></pre>
+<p>The functions take <code>bytes</code>, <code>bytearray</code> or <code>memoryview</code> and return <code>bytes</code>. Call them as <code>pqc_vault.open</code>, with the module name: importing <code>open</code> on its own would hide the built-in function that opens files.</p>
+<figure>
+<div class="figure"><img src="../figures/sealed-message.en.svg" alt="Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphertext 1088 bytes, X25519 public key 32 bytes, nonce 12 bytes, the encrypted data with the same length as the input, authentication tag 16 bytes. The fixed parts add up to 1155 bytes." width="680" height="266" loading="lazy" decoding="async"></div>
+<figcaption>The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.</figcaption>
+</figure>
+</section>
+
+<section id="errors">
+<h2>Step 4: handle failures</h2>
+<p>Every failure is a subclass of <code>PqcVaultError</code> with a stable <code>code</code>. <code>open</code> raises the same error for a wrong key, a modified message and different associated data, so an attacker learns nothing from the difference.</p>
+<pre><code class="language-python">import pqc_vault
+
+public_key, secret_key = pqc_vault.generate_keypair()
+sealed = pqc_vault.seal(b&quot;balance 1250.00&quot;, public_key, aad=b&quot;accounts/7&quot;)
+
+try:
+    # The record was copied to another account.
+    pqc_vault.open(sealed, secret_key, aad=b&quot;accounts/8&quot;)
+except pqc_vault.DecryptionFailedError as error:
+    print(&quot;refused&quot;, error.code)  # refused ERR_PQC_DECRYPTION_FAILED</code></pre>
+<p>An argument of the wrong type raises <code>TypeError</code> and an option with a value that does not exist raises <code>ValueError</code>, as in the rest of Python.</p>
+</section>
+
+<section id="sign">
+<h2>Step 5: sign and verify</h2>
+<p>Signatures use a separate key pair. They are hybrid as well: Ed25519 and ML-DSA-65, and both must verify.</p>
+<pre><code class="language-python">import json
+
+import pqc_vault
+
+public_key, secret_key = pqc_vault.generate_signing_keypair()
+message = json.dumps({&quot;event&quot;: &quot;payout.approved&quot;, &quot;id&quot;: &quot;po_3301&quot;}).encode()
+
+signature = pqc_vault.sign(message, secret_key, context=b&quot;webhook&quot;)
+print(len(signature))  # 3379
+
+print(pqc_vault.verify(message, signature, public_key, context=b&quot;webhook&quot;))  # True
+print(pqc_vault.verify(message, signature, public_key, context=b&quot;invoice&quot;))  # False</code></pre>
+<p><code>verify</code> returns <code>False</code> when a signature does not verify. It does not raise, so check its result.</p>
+</section>
+
+<section id="async">
+<h2>Threads and asyncio</h2>
+<p>The functions are ordinary blocking functions, and they release the global interpreter lock while they work, so several threads encrypt at the same time. In asynchronous code, run them in a thread so that the event loop keeps serving other requests.</p>
+<pre><code class="language-python">import asyncio
+
+import pqc_vault
+
+
+async def main():
+    public_key, secret_key = await asyncio.to_thread(pqc_vault.generate_keypair)
+    sealed = await asyncio.to_thread(pqc_vault.seal, b&quot;hello&quot;, public_key)
+    print(await asyncio.to_thread(pqc_vault.open, sealed, secret_key))  # b'hello'
+
+
+asyncio.run(main())</code></pre>
+</section>
+
+<section id="interop">
+<h2>The same format in Node.js and Rust</h2>
+<p>The Python package, the npm package and the Rust crate are the same Rust code underneath and write the same bytes. A record sealed in Python opens in Node.js and in Rust, and a signature made in one verifies in the others. The repository tests this with fixed vectors that every package must read.</p>
+<p>The steps are the same in the other two languages: <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js</a> and <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust</a>.</p>
+</section>
+
+<section id="builtin">
+<h2>What about the standard library?</h2>
+<p>Python's standard library has no functions for ML-KEM or ML-DSA. Its <code>ssl</code> module uses the OpenSSL that Python is linked with, and OpenSSL 3.5 and newer offer the hybrid key exchange X25519MLKEM768 in TLS 1.3 by default. That protects a connection while it lasts.</p>
+<p>It does not protect what you store. To encrypt a record that will sit in a database or a file for years, you need the construction of this tutorial: a post-quantum key encapsulation combined with a classical exchange, a derived key, an authenticated cipher and a format that says what is what.</p>
+</section>
+
+<section id="production">
+<h2>Before production</h2>
+<ul>
+<li><strong>Separate the keys.</strong> Services that only write data need the public key. Only the service that reads holds the secret key.</li>
+<li><strong>Name your keys.</strong> Store a key identifier next to each sealed record, so that keys can be rotated.</li>
+<li><strong>Bind records to their place.</strong> Use the associated data for the tenant, the table and the row.</li>
+<li><strong>Mind the sizes.</strong> A sealed record is 1155 bytes longer than the data, and a signature is 3379 bytes.</li>
+<li><strong>Do not log secrets.</strong> Never write secret keys or decrypted data to logs. A key pair prints its secret half as redacted, but the bytes themselves are yours to guard.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Does Python support post-quantum cryptography?</h3>
+<p>Not in the standard library, which has no ML-KEM or ML-DSA functions. Packages add it. pqc-vault gives a complete encryption and signature construction with <code>pip install pqc-vault</code>, on Python 3.9 and newer.</p>
+<h3>Which Python versions and platforms does pqc-vault support?</h3>
+<p>CPython 3.9 and newer, on Linux (glibc and musl), macOS and Windows, on x64 and arm64. One prebuilt wheel per platform works with every supported Python version.</p>
+<h3>Do I need Rust or a C compiler to install it?</h3>
+<p>No. The wheels are already compiled. Only a platform without a wheel builds from the source distribution, and that needs a Rust toolchain.</p>
+<h3>Can I call it from threads and from asyncio?</h3>
+<p>Yes. The functions release the global interpreter lock, so threads run them in parallel. They are blocking functions, so in asynchronous code call them with <code>asyncio.to_thread</code>.</p>
+<h3>Can Python open data that Node.js or Rust encrypted?</h3>
+<p>Yes. The three packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them.</p>
+<h3>Is the data safe against quantum computers?</h3>
+<p>The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a>: the full API, sizes and error codes</li>
+<li><a href="https://pypi.org/project/pqc-vault/">pqc-vault on PyPI</a></li>
+<li>Python, <a href="https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread">asyncio.to_thread</a></li>
+<li>OpenSSL, <a href="https://github.com/openssl/openssl/blob/openssl-3.5/NEWS.md">release notes of OpenSSL 3.5</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

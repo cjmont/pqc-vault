@@ -62,7 +62,7 @@ Ninguna máquina construida hasta ahora se acerca a esas cifras en tamaño y tas
 
 La defensa es dejar de depender de la factorización y de los logaritmos discretos. ML-KEM y ML-DSA, los estándares postcuánticos del NIST, se apoyan en problemas sobre retículos, para los que no se conoce ningún algoritmo cuántico eficiente. Como el tráfico grabado se puede descifrar más adelante, lo primero que debe cambiar es el intercambio de claves. Más detalles en [Capturar ahora, descifrar después]({{page:harvest-now-decrypt-later}}).
 
-En Node.js y Rust, [pqc-vault]({{page:index}}) combina X25519 con ML-KEM-768, así que romper la curva elíptica con el algoritmo de Shor no basta para leer los datos:
+En Node.js, Python y Rust, [pqc-vault]({{page:index}}) combina X25519 con ML-KEM-768, así que romper la curva elíptica con el algoritmo de Shor no basta para leer los datos:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

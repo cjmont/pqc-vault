@@ -37,7 +37,7 @@ const PYPI = "https://pypi.org/project/pqc-vault/";
 // never names a package that cannot be installed yet. --drafts previews the
 // site with everything switched on. When switching one on, also add it to the
 // pages that list where pqc-vault runs (the home page and the Java guide).
-const AVAILABLE = { pypi: false };
+const AVAILABLE = { pypi: true };
 const DRAFTS = process.argv.includes("--drafts");
 function available(what) {
   if (!(what in AVAILABLE)) throw new Error(`nothing is known about "${what}"`);

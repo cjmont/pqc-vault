@@ -1,6 +1,6 @@
 # pqc-vault
 
-> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.
+> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python and Rust, built on libcrux.
 
 - **Current version:** 0.2.0 (2026-12-25), the same number on npm and on crates.io.
 - **License:** Apache-2.0. Free to use, also commercially.
@@ -17,6 +17,7 @@
 - [Documentation site, Spanish](https://cjmont.github.io/pqc-vault/es/): the same content in Spanish
 - [Node.js guide](https://github.com/cjmont/pqc-vault/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
 - [Rust guide](https://github.com/cjmont/pqc-vault/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
+- [Python guide](https://github.com/cjmont/pqc-vault/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio
 - [Rust API reference](https://docs.rs/pqc-vault): every function and type of the crate
 
 ## Guides
@@ -31,6 +32,7 @@
 - [NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained](https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/): What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.
 - [Post-quantum encryption in Node.js: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/): From an empty project to encrypted records and signed messages, with code you can paste and run.
 - [Post-quantum encryption: what it is and how to start using it](https://cjmont.github.io/pqc-vault/post-quantum-encryption/): Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.
+- [Post-quantum encryption in Python: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/): From pip install to encrypted records and signed messages, with code you can paste and run.
 - [Quantum computing and encryption: what a quantum computer can and cannot break](https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/): Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.
 - [Quantum encryption vs post-quantum encryption: the difference, and which one you need](https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/): Two things with similar names. One needs special hardware, the other is a software update.
 - [Post-quantum encryption in Rust: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/): From cargo add to encrypted records and signed messages, with programs you can compile and run.
@@ -49,6 +51,7 @@
 - [Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados](https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/): Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.
 - [Encriptación postcuántica en Node.js: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/): De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.
 - [Encriptación postcuántica: qué es y cómo empezar a usarla](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/): Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.
+- [Encriptación postcuántica en Python: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/): De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.
 - [Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no](https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/): Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.
 - [Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas](https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/): Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.
 - [Encriptación postcuántica en Rust: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/): De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.
@@ -59,6 +62,7 @@
 - [Repository](https://github.com/cjmont/pqc-vault): source code, tests, test vectors, fuzz targets
 - [npm package](https://www.npmjs.com/package/pqc-vault): `npm install pqc-vault`
 - [crates.io crate](https://crates.io/crates/pqc-vault): `cargo add pqc-vault`
+- [PyPI package](https://pypi.org/project/pqc-vault/): `pip install pqc-vault`
 
 ## Optional
 

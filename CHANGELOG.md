@@ -19,7 +19,7 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
   while it works, and raises subclasses of `PqcVaultError` that carry the same
   codes as the npm package. `.github/workflows/python.yml` builds it, tests
   every wheel on its own platform and publishes with PyPI trusted publishing.
-  At the time of this entry it is not on PyPI yet.
+  Published on PyPI as `pqc-vault` 0.2.0: `pip install pqc-vault`.
 
 ### Documentation
 
@@ -34,9 +34,8 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
   for post-quantum cryptography and since which version, with ML-KEM and
   ML-DSA examples that CI runs on JDK 25. It says plainly that pqc-vault has
   no Java package.
-- A Python tutorial in English and Spanish. The site leaves it out until the
-  package is on PyPI (`AVAILABLE` in `scripts/build-docs.mjs`); its examples
-  already run in the tests of the Python package.
+- A Python tutorial in English and Spanish, and Python on the home page and in
+  the README. Their examples run in the tests of the Python package.
 
 - Ten more guides on the documentation site, each in English and Spanish: the
   NIST standards, ML-KEM and Kyber, ML-DSA signatures, hybrid encryption,

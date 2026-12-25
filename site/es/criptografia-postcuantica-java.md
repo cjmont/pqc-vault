@@ -108,9 +108,9 @@ Eso protege una conexión mientras dura. No protege lo que escribes en una base 
 
 ## pqc-vault y Java {#pqc-vault}
 
-pqc-vault es esa construcción, ya hecha y probada, para Node.js y Rust. Los dos paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.
+pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python y Rust. Los tres paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.
 
-Si el servicio que guarda o lee los registros sensibles corre en Node.js o en Rust, los tutoriales son [Encriptación postcuántica en Node.js]({{page:node-tutorial}}) y [Encriptación postcuántica en Rust]({{page:rust-tutorial}}).
+Si el servicio que guarda o lee los registros sensibles corre en Node.js, en Python o en Rust, los tutoriales son [Encriptación postcuántica en Node.js]({{page:node-tutorial}}), [Encriptación postcuántica en Python]({{page:python-tutorial}}) y [Encriptación postcuántica en Rust]({{page:rust-tutorial}}).
 
 ## Preguntas frecuentes {#faq}
 

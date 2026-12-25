@@ -54,7 +54,7 @@ This is how post-quantum encryption is being rolled out in practice. TLS 1.3 in 
 
 ## How to use post-quantum encryption in Node.js {#node}
 
-[pqc-vault]({{page:index}}) is an open-source library for Node.js and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.
+[pqc-vault]({{page:index}}) is an open-source library for Node.js, Python and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.
 
 ```bash
 npm install pqc-vault
