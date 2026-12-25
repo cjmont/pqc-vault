@@ -23,6 +23,8 @@ El ataque no necesita hoy ninguna computadora cuántica, solo almacenamiento. Po
 
 Después no hay nada que hacer. Los datos enviados con un intercambio de claves clásico quedan expuestos mientras alguien conserve una copia.
 
+![El mismo tráfico grabado con un acuerdo de clave clásico y con uno híbrido, antes y después de que exista una gran computadora cuántica.](figure:harvest-timeline)
+
 ## Qué datos corren riesgo {#data}
 
 El riesgo depende de cuánto tiempo deben seguir siendo secretos los datos:
@@ -41,6 +43,8 @@ El riesgo depende de cuánto tiempo deben seguir siendo secretos los datos:
 Michele Mosca resumió la cuestión en una desigualdad. Sea X el número de años que los datos deben seguir siendo secretos, Y el número de años que se tarda en migrar tus sistemas, y Z el número de años que faltan para que una computadora cuántica pueda romper la criptografía de clave pública actual. Si X más Y es mayor que Z, los datos ya están en riesgo.
 
 Nadie conoce Z. Tú sí conoces X e Y, y para los datos de vida larga su suma suele superar los diez años.
+
+![La desigualdad de Mosca: los datos quedan expuestos cuando su tiempo de secreto más el de la migración supera el tiempo hasta una computadora cuántica.](figure:mosca)
 
 ## A qué no afecta {#limits}
 

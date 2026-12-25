@@ -1,52 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://cjmont.github.io/pqc-vault/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/grover-security.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/harvest-timeline.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/mosca.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-migration/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-migration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/migration-deadlines.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/signature-sizes.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/migration-deadlines.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/</loc>
@@ -59,12 +92,18 @@
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/harvest-timeline.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/shor-estimates.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/</loc>
@@ -83,54 +122,90 @@
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/shors-algorithm/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/shor-estimates.en.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/grover-security.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/mosca.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-migration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/migration-deadlines.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/signature-sizes.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/migration-deadlines.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/</loc>
@@ -143,12 +218,18 @@
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/shor-estimates.es.svg</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/</loc>
@@ -167,5 +248,8 @@
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/shors-algorithm/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/shor-estimates.es.svg</image:loc>
+    </image:image>
   </url>
 </urlset>

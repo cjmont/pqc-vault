@@ -28,6 +28,8 @@ Migrating to post-quantum cryptography means replacing RSA, Diffie-Hellman and e
 
 These dates bind governments and their suppliers first. Other organisations inherit them through contracts, audits and sector rules, and they are a sound reference for any plan.
 
+![Post-quantum migration deadlines of NIST, the UK NCSC and the European Union, from 2024 to 2035.](figure:migration-deadlines)
+
 ## What to migrate first {#order}
 
 | Priority | What | Why |

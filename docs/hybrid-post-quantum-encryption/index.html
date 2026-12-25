@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Hybrid cryptosystem",
@@ -273,6 +281,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><strong>Encryption.</strong> It encrypts the data with the derived key and an authenticated cipher such as AES-256-GCM.</li>
 </ul>
 <p>How the two secrets are combined matters. Careful combiners, such as X-Wing, also mix public values of the exchange into the derivation, which ties the key to this exchange and to this recipient.</p>
+<figure>
+<div class="figure"><img src="../figures/hybrid-key.en.svg" alt="Diagram. X25519, a classical elliptic-curve key exchange, and ML-KEM-768, a post-quantum key encapsulation, each produce a 32-byte secret. HKDF-SHA256 mixes the two secrets and binds the public key of the recipient, and produces a 256-bit key. AES-256-GCM uses that key to encrypt the data and detect any change to it." width="680" height="410" loading="lazy" decoding="async"></div>
+<figcaption>How pqc-vault combines X25519 and ML-KEM-768 into one AES-256-GCM key.</figcaption>
+</figure>
 </section>
 
 <section id="where">
@@ -292,6 +304,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <h2>What it costs</h2>
 <p>Mostly bytes. X25519 adds 32 bytes to a message and ML-KEM-768 adds a ciphertext of 1088 bytes. The public key also grows, to a little over 1.2 kB. Computing time is small: both operations take well under a millisecond on current processors.</p>
 <p>For data at rest and for most protocols this overhead is negligible. It matters most where many small messages are exchanged, or where a handshake no longer fits in one network packet.</p>
+<figure>
+<div class="figure"><img src="../figures/sealed-message.en.svg" alt="Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphertext 1088 bytes, X25519 public key 32 bytes, nonce 12 bytes, the encrypted data with the same length as the input, authentication tag 16 bytes. The fixed parts add up to 1155 bytes." width="680" height="266" loading="lazy" decoding="async"></div>
+<figcaption>The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.</figcaption>
+</figure>
 </section>
 
 <section id="positions">

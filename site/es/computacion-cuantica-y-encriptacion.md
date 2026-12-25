@@ -39,6 +39,8 @@ El resultado es desigual. Los algoritmos que acuerdan claves y firman quedan rot
 
 Ninguna computadora cuántica construida hasta ahora puede romper RSA-2048 ni las curvas elípticas en uso. Para eso hace falta una máquina grande y con corrección de errores, a la que se suele llamar computadora cuántica criptográficamente relevante. Las estimaciones publicadas de su tamaño han ido bajando con los años; una estimación de 2025 sitúa la factorización de una clave RSA de 2048 bits en menos de un millón de cúbits con ruido. Ninguna máquina existente se acerca a eso en tamaño y tasa de error.
 
+![Dos estimaciones publicadas de los cúbits necesarios para factorizar RSA-2048 con el algoritmo de Shor.](figure:shor-estimates)
+
 Nadie puede dar una fecha fiable. Los organismos de estandarización planifican como si pudiera ocurrir dentro de la vida útil de los datos actuales: el plan de transición del NIST deja en desuso después de 2030 los algoritmos de clave pública vulnerables y los prohíbe en sus estándares después de 2035.
 
 ## Capturar ahora, descifrar después {#hndl}

@@ -22,6 +22,8 @@ No quantum computer can break today's encryption yet. There are still three reas
 - **Migrations take years.** Finding every place where a system uses public-key cryptography and replacing it is slow work. Waiting for the threat to be visible leaves no time.
 - **The standards are final, and so is the timetable.** NIST published the first three post-quantum standards in August 2024. Its transition plan (IR 8547, final since October 2026) deprecates the quantum-vulnerable public-key algorithms, RSA and elliptic curves among them, after 2030 and disallows them under NIST standards after 2035. United States federal agencies must move their most sensitive systems to post-quantum key establishment by the end of 2030.
 
+![Harvest now, decrypt later: what happens to recorded traffic under a classical and under a hybrid key agreement.](figure:harvest-timeline)
+
 ## Which algorithms are post-quantum? {#algorithms}
 
 | Standard | Algorithm | Known before as | Used for | Built on |

@@ -5,6 +5,8 @@
 //   node scripts/build-docs.mjs --check          fail if they are not what the sources produce
 //   node scripts/build-docs.mjs --run-examples   run every JavaScript example of the pages
 //                                                against the built package
+//   node scripts/build-docs.mjs --drafts         preview the site with the pages that wait for
+//                                                something (see AVAILABLE), in target/docs-preview/
 //
 // The site is plain HTML with no script: crawlers that do not run JavaScript,
 // which is most of the ones behind AI answers, read everything. Each page
@@ -12,11 +14,13 @@
 // same text a person reads, so the two cannot drift apart. Every page exists
 // in every language, with the same sections. The version and the date come
 // from package.json and CHANGELOG.md. Files in site/static/ are copied as they are.
+// The figures are drawn from their data by scripts/figures.mjs, once per language.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FIGURES } from "./figures.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://cjmont.github.io/pqc-vault/";
@@ -24,6 +28,19 @@ const REPO = "https://github.com/cjmont/pqc-vault";
 const NPM = "https://www.npmjs.com/package/pqc-vault";
 const CRATE = "https://crates.io/crates/pqc-vault";
 const DOCS_RS = "https://docs.rs/pqc-vault";
+const PYPI = "https://pypi.org/project/pqc-vault/";
+// What exists outside this repository. A page whose front matter says
+// "requires: pypi" is built only once this says so, and the same switch adds
+// the Python package to the links, the structured data and llms.txt: the site
+// never names a package that cannot be installed yet. --drafts previews the
+// site with everything switched on.
+const AVAILABLE = { pypi: false };
+const DRAFTS = process.argv.includes("--drafts");
+function available(what) {
+  if (!(what in AVAILABLE)) throw new Error(`nothing is known about "${what}"`);
+  return DRAFTS || AVAILABLE[what];
+}
+const PYTHON = available("pypi");
 const AUTHOR = { "@type": "Person", name: "carlosmontanor", url: "https://github.com/cjmont" };
 // IndexNow key: public by design, it only proves that this site asked to be crawled.
 const INDEXNOW_KEY = "aa050c91c25ccccf0f364619ae369dc7";
@@ -38,6 +55,7 @@ const LANGS = {
     version: "Version",
     updated: "Updated",
     guides: "Guides",
+    figure: "Figure",
     library: "pqc-vault documentation",
     libraryNote: "Install, examples, API, sizes and FAQ of the library.",
     footer: "pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository.",
@@ -51,6 +69,7 @@ const LANGS = {
     version: "Versión",
     updated: "Actualizado",
     guides: "Guías",
+    figure: "Figura",
     library: "Documentación de pqc-vault",
     libraryNote: "Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.",
     footer: "pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio.",
@@ -154,6 +173,10 @@ function parse(markdown, where) {
       if (i === lines.length) throw new Error(`${where}: a code block is not closed`);
       i++;
       blocks.push({ type: "code", lang: match[1], text: body.join("\n") });
+    } else if ((match = /^!\[([^\]]+)\]\(figure:([a-z0-9-]+)\)$/.exec(line))) {
+      // A figure of scripts/figures.mjs, with the caption shown under it.
+      blocks.push({ type: "figure", name: match[2], caption: match[1] });
+      i++;
     } else if ((match = /^(#{2,3}) (.+?)(?: \{#([a-z0-9-]+)\})?$/.exec(line))) {
       blocks.push({ type: match[1] === "##" ? "h2" : "h3", text: match[2], id: match[3] });
       i++;
@@ -168,7 +191,7 @@ function parse(markdown, where) {
       const items = [];
       for (; i < lines.length && lines[i].startsWith("- "); i++) items.push(lines[i].slice(2));
       blocks.push({ type: "ul", items });
-    } else if (/^(#|>|\* |\s|```)/.test(line)) {
+    } else if (/^(#|>|!|\* |\s|```)/.test(line)) {
       throw new Error(`${where}: not understood: ${line}`);
     } else {
       blocks.push({ type: "p", text: line });
@@ -210,6 +233,9 @@ function load(page, pagesOfLang) {
     });
   if (body.includes("{{")) throw new Error(`${where}: a placeholder was not replaced`);
   const blocks = parse(body, where);
+  for (const block of blocks) {
+    if (block.type === "figure" && !FIGURES[block.name]) throw new Error(`${where}: no figure "${block.name}"`);
+  }
 
   // Sections: every h2 opens one and must have an id, the same ids in every language.
   const sections = [];
@@ -242,7 +268,9 @@ const byLang = Object.fromEntries(
     const found = readdirSync(join(ROOT, "site", lang))
       .filter((file) => file.endsWith(".md"))
       .sort()
-      .map((file) => frontMatter(lang, file));
+      .map((file) => frontMatter(lang, file))
+      // A page that waits for something outside the repository is left out until it exists.
+      .filter((page) => !page.meta.requires || available(page.meta.requires));
     // The home page first, then the guides in the order of their keys.
     found.sort((a, b) => (a.key === HOME ? -1 : b.key === HOME ? 1 : a.key.localeCompare(b.key)));
     return [lang, found.map((page) => load(page, found))];
@@ -252,9 +280,13 @@ const pages = Object.values(byLang).flat();
 const pageOf = (lang, key) => byLang[lang].find((page) => page.key === key);
 const guidesOf = (lang) => byLang[lang].filter((page) => page.key !== HOME);
 
-// Every page exists in every language with the same sections, questions and blocks.
+// Every page exists in every language with the same sections, questions, blocks and figures.
 const shape = (page) =>
-  JSON.stringify([page.sections.map((section) => section.id), page.faq.length, page.blocks.map((block) => block.type)]);
+  JSON.stringify([
+    page.sections.map((section) => section.id),
+    page.faq.length,
+    page.blocks.map((block) => (block.type === "figure" ? `figure:${block.name}` : block.type)),
+  ]);
 const [firstLang, ...otherLangs] = Object.keys(LANGS);
 for (const lang of otherLangs) {
   const keys = (code) => byLang[code].map((page) => page.key).join(",");
@@ -266,10 +298,46 @@ for (const lang of otherLangs) {
   }
 }
 
+// ---- Figures ----
+
+const figuresOf = (page) => [...new Set(page.blocks.filter((block) => block.type === "figure").map((block) => block.name))];
+const usedFigures = [...new Set(pages.flatMap(figuresOf))].sort();
+for (const name of Object.keys(FIGURES)) {
+  if (!usedFigures.includes(name)) throw new Error(`scripts/figures.mjs: no page uses the figure "${name}"`);
+}
+
+// One drawing per figure and language: the file, its size, and its description
+// in words, which is what a reader who cannot see the image gets.
+const drawn = new Map();
+function figure(name, lang) {
+  const id = `${name}.${lang}`;
+  if (!drawn.has(id)) {
+    const svg = FIGURES[name](lang);
+    const size = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+    const description = /<desc[^>]*>([^<]+)<\/desc>/.exec(svg);
+    if (!size || !description) throw new Error(`figure ${id}: no size or no description`);
+    if (/[\u2013\u2014]/.test(svg)) throw new Error(`figure ${id}: a dash in its text`);
+    drawn.set(id, {
+      path: `figures/${id}.svg`,
+      svg,
+      width: Math.round(Number(size[1])),
+      height: Math.round(Number(size[2])),
+      description: description[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"),
+    });
+  }
+  return drawn.get(id);
+}
+
 // ---- HTML ----
 
-function blockHtml(block) {
+function blockHtml(block, page) {
   switch (block.type) {
+    case "figure": {
+      const { path, width, height, description } = figure(block.name, page.lang);
+      // A relative address, so that a preview on disk shows the image too.
+      const up = "../".repeat(page.url.slice(SITE.length).split("/").filter(Boolean).length);
+      return `<figure>\n<div class="figure"><img src="${up}${path}" alt="${esc(description)}" width="${width}" height="${height}" loading="lazy" decoding="async"></div>\n<figcaption>${inlineHtml(block.caption)}</figcaption>\n</figure>`;
+    }
     case "h3":
       return `<h3${block.id ? ` id="${block.id}"` : ""}>${inlineHtml(block.text)}</h3>`;
     case "p":
@@ -333,6 +401,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -355,15 +427,15 @@ function structuredData(page) {
     description: home.meta.description,
     url: home.url,
     codeRepository: REPO,
-    programmingLanguage: ["Rust", "TypeScript", "JavaScript"],
-    runtimePlatform: ["Node.js", "Rust"],
+    programmingLanguage: ["Rust", "TypeScript", "JavaScript", ...(PYTHON ? ["Python"] : [])],
+    runtimePlatform: ["Node.js", "Rust", ...(PYTHON ? ["Python"] : [])],
     license: "https://www.apache.org/licenses/LICENSE-2.0",
     version,
     dateModified: date,
     isAccessibleForFree: true,
     author: AUTHOR,
-    sameAs: [REPO, NPM, CRATE, DOCS_RS],
-    keywords: SOFTWARE_KEYWORDS,
+    sameAs: [REPO, NPM, CRATE, DOCS_RS, ...(PYTHON ? [PYPI] : [])],
+    keywords: [...SOFTWARE_KEYWORDS, ...(PYTHON ? ["Python"] : [])],
   };
   const article = {
     "@type": "TechArticle",
@@ -378,6 +450,8 @@ function structuredData(page) {
     author: AUTHOR,
     isPartOf: { "@id": `${SITE}#website` },
   };
+  const images = figuresOf(page).map((name) => SITE + figure(name, lang).path);
+  if (images.length) article.image = images;
   if (isHome) {
     article.about = { "@id": `${SITE}#software` };
   } else {
@@ -438,10 +512,10 @@ function pageHtml(page) {
   const sections = page.sections
     .map(
       (section) =>
-        `<section id="${section.id}">\n<h2>${inlineHtml(section.title)}</h2>\n${section.blocks.map(blockHtml).join("\n")}\n</section>`,
+        `<section id="${section.id}">\n<h2>${inlineHtml(section.title)}</h2>\n${section.blocks.map((block) => blockHtml(block, page)).join("\n")}\n</section>`,
     )
     .join("\n\n");
-  const links = `<a href="${REPO}">GitHub</a> · <a href="${NPM}">npm</a> · <a href="${CRATE}">crates.io</a> · <a href="${DOCS_RS}">docs.rs</a>`;
+  const links = `<a href="${REPO}">GitHub</a> · <a href="${NPM}">npm</a> · <a href="${CRATE}">crates.io</a>${PYTHON ? ` · <a href="${PYPI}">PyPI</a>` : ""} · <a href="${DOCS_RS}">docs.rs</a>`;
   const metaLine = isHome
     ? `${esc(strings.version)} ${version} · <time datetime="${date}">${date}</time> · ${links}`
     : `${esc(strings.updated)} <time datetime="${date}">${date}</time> · pqc-vault ${version} · ${links}`;
@@ -510,14 +584,23 @@ ${guidesHtml(page)}
 
 // ---- Text for language models, crawlers and the README ----
 
-const plainMarkdown = (body) => body.replace(/ \{#[a-z0-9-]+\}$/gm, "").replace(/^```cjs$/gm, "```js").trim();
+// A figure becomes its image and its description in words.
+const plainMarkdown = (page) =>
+  page.body
+    .replace(/ \{#[a-z0-9-]+\}$/gm, "")
+    .replace(/^```cjs$/gm, "```js")
+    .replace(/^!\[([^\]]+)\]\(figure:([a-z0-9-]+)\)$/gm, (_, caption, name) => {
+      const { path, description } = figure(name, page.lang);
+      return `![${caption}](${SITE}${path})\n\n${LANGS[page.lang].figure}: ${description}`;
+    })
+    .trim();
 
 // Everything on the site in one Markdown file, per language.
 function llmsFull(lang) {
   return `${byLang[lang]
     .map(
       (page) =>
-        `# ${page.meta.headline === "pqc-vault" ? page.meta.title : page.meta.headline}\n\n> ${page.meta.description}\n\nPage: ${page.url}. pqc-vault ${version}, ${date}. Source: ${REPO}.\n\n${plainMarkdown(page.body)}`,
+        `# ${page.meta.headline === "pqc-vault" ? page.meta.title : page.meta.headline}\n\n> ${page.meta.description}\n\nPage: ${page.url}. pqc-vault ${version}, ${date}. Source: ${REPO}.\n\n${plainMarkdown(page)}`,
     )
     .join("\n\n---\n\n")}\n`;
 }
@@ -543,7 +626,7 @@ ${facts.items.map((item) => `- ${item}`).join("\n")}
 - [Documentation site, Spanish](${SITE}es/): the same content in Spanish
 - [Node.js guide](${REPO}/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
 - [Rust guide](${REPO}/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
-- [Rust API reference](${DOCS_RS}): every function and type of the crate
+${PYTHON ? `- [Python guide](${REPO}/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio\n` : ""}- [Rust API reference](${DOCS_RS}): every function and type of the crate
 
 ## Guides
 
@@ -559,7 +642,7 @@ ${guideLinks("es")}
 - [Repository](${REPO}): source code, tests, test vectors, fuzz targets
 - [npm package](${NPM}): \`npm install pqc-vault\`
 - [crates.io crate](${CRATE}): \`cargo add pqc-vault\`
-
+${PYTHON ? `- [PyPI package](${PYPI}): \`pip install pqc-vault\`\n` : ""}
 ## Optional
 
 - [Changelog](${REPO}/blob/main/CHANGELOG.md): what changed in each version
@@ -573,11 +656,14 @@ function sitemap() {
       const alternates = Object.keys(LANGS)
         .map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${pageOf(code, page.key).url}"/>`)
         .join("\n");
-      return `  <url>\n    <loc>${page.url}</loc>\n    <lastmod>${date}</lastmod>\n${alternates}\n  </url>`;
+      const images = figuresOf(page)
+        .map((name) => `\n    <image:image>\n      <image:loc>${SITE}${figure(name, page.lang).path}</image:loc>\n    </image:image>`)
+        .join("");
+      return `  <url>\n    <loc>${page.url}</loc>\n    <lastmod>${date}</lastmod>\n${alternates}${images}\n  </url>`;
     })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls}
 </urlset>
 `;
@@ -670,10 +756,25 @@ const outputs = new Map([
   ...Object.keys(LANGS).map((lang) => [`docs/${LANGS[lang].path}llms-full.txt`, llmsFull(lang)]),
   [`docs/${INDEXNOW_KEY}.txt`, INDEXNOW_KEY],
   ...pages.map((page) => [`docs/${page.url.slice(SITE.length)}index.html`, pageHtml(page)]),
+  ...usedFigures.flatMap((name) => Object.keys(LANGS).map((lang) => [`docs/${figure(name, lang).path}`, figure(name, lang).svg])),
   ["README.md", readme()],
 ]);
 
-if (process.argv.includes("--check")) {
+if (DRAFTS) {
+  // A preview: nothing of the repository changes.
+  if (process.argv.includes("--check")) throw new Error("--drafts is a preview, there is nothing to check");
+  const preview = join(ROOT, "target", "docs-preview");
+  rmSync(preview, { recursive: true, force: true });
+  let count = 0;
+  for (const [path, content] of outputs) {
+    if (!path.startsWith("docs/")) continue;
+    const file = join(preview, path.slice("docs/".length));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+    count++;
+  }
+  console.log(`preview: ${count} files in target/docs-preview, ${pages.length} pages, with everything in AVAILABLE switched on`);
+} else if (process.argv.includes("--check")) {
   const stale = [...outputs].filter(([path, content]) => {
     try {
       return read(path) !== content;

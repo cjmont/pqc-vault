@@ -2,7 +2,7 @@ name: Docs (GitHub Pages)
 
 # Publishes docs/ at https://cjmont.github.io/pqc-vault/.
 #
-# docs/ is generated from site/*.md by scripts/build-docs.mjs and committed, so
+# docs/ is generated from site/ by scripts/build-docs.mjs and committed, so
 # this workflow only checks that it is up to date and uploads it. After a
 # deploy it tells the search engines that take IndexNow (Bing and others, which
 # AI answer engines read from) that the pages changed.
@@ -10,13 +10,15 @@ name: Docs (GitHub Pages)
 # The site documents one version and tells the reader to install it. It is
 # therefore only deployed when that version is on npm and on crates.io: before
 # that, `npm install pqc-vault` would bring an older version with another API.
+# Once the site names the Python package (AVAILABLE in scripts/build-docs.mjs),
+# the version has to be on PyPI as well.
 # The run that finds it unpublished ends green with a warning, and the run that
 # follows the release deploys.
 
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "site/**", "scripts/build-docs.mjs", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "site/**", "scripts/build-docs.mjs", "scripts/figures.mjs", ".github/workflows/pages.yml"]
   # After every release run, whatever its result: the registries decide.
   workflow_run:
     workflows: ["Release"]
@@ -24,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_unpublished:
-        description: "Deploy even if this version is not on npm and crates.io yet"
+        description: "Deploy even if this version is not on every registry the site names yet"
         type: boolean
         default: false
 
@@ -52,7 +54,7 @@ jobs:
           persist-credentials: false
       - name: The site is what its sources produce
         run: node scripts/build-docs.mjs --check
-      - name: Is the version the site documents on npm and on crates.io?
+      - name: Is the version the site documents on every registry it names?
         id: published
         env:
           FORCE: ${{ inputs.deploy_unpublished }}
@@ -63,14 +65,21 @@ jobs:
           crate=$(curl --silent --output /dev/null --write-out '%{http_code}' \
             --user-agent "pqc-vault-docs-workflow" \
             "https://crates.io/api/v1/crates/pqc-vault/$ver")
+          # PyPI counts from the moment the site names the Python package.
+          pypi=200
+          if grep -Eq '^const AVAILABLE = \{.*pypi: true' scripts/build-docs.mjs; then
+            pypi=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              "https://pypi.org/pypi/pqc-vault/$ver/json")
+            echo "pqc-vault $ver: PyPI answered $pypi"
+          fi
           echo "pqc-vault $ver: npm answered $npm, crates.io answered $crate"
-          if [ "$npm" = "200" ] && [ "$crate" = "200" ]; then
+          if [ "$npm" = "200" ] && [ "$crate" = "200" ] && [ "$pypi" = "200" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           elif [ "$FORCE" = "true" ]; then
-            echo "::warning::deploying the documentation of $ver although it is not on both registries (asked for by hand)"
+            echo "::warning::deploying the documentation of $ver although it is not on every registry (asked for by hand)"
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::pqc-vault $ver is not on npm and crates.io yet, so its documentation is not deployed. It is deployed after the release run."
+            echo "::warning::pqc-vault $ver is not on every registry the site names yet, so its documentation is not deployed. It is deployed after the release run."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

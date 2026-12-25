@@ -22,6 +22,8 @@ Ninguna computadora cuántica puede romper todavía el cifrado actual. Aun así 
 - **Las migraciones llevan años.** Encontrar todos los puntos en los que un sistema usa criptografía de clave pública y sustituirla es un trabajo lento. Esperar a que la amenaza sea visible no deja tiempo.
 - **Los estándares ya son definitivos, y el calendario también.** El NIST publicó los tres primeros estándares postcuánticos en agosto de 2024. Su plan de transición (IR 8547, definitivo desde octubre de 2026) deja en desuso después de 2030 los algoritmos de clave pública vulnerables, entre ellos RSA y las curvas elípticas, y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas más sensibles al acuerdo de claves postcuántico antes de que termine 2030.
 
+![Capturar ahora, descifrar después: qué pasa con el tráfico grabado con un acuerdo de clave clásico y con uno híbrido.](figure:harvest-timeline)
+
 ## ¿Qué algoritmos son postcuánticos? {#algorithms}
 
 | Estándar | Algoritmo | Antes conocido como | Para qué sirve | Se basa en |

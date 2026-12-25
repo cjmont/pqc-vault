@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/shor-estimates.en.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Quantum computing",
@@ -290,6 +297,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <section id="when">
 <h2>How close are quantum computers to breaking encryption?</h2>
 <p>No quantum computer built so far can break RSA-2048 or the elliptic curves in use. That takes a large machine with error correction, often called a cryptographically relevant quantum computer. Published estimates of its size have fallen over the years; a 2025 estimate puts factoring a 2048-bit RSA key at under a million noisy qubits. No existing machine is close to that in size and error rate.</p>
+<figure>
+<div class="figure"><img src="../figures/shor-estimates.en.svg" alt="Two published estimates of the resources to factor a 2048-bit RSA key with Shor's algorithm. In 2019 Gidney and Ekerå estimated 20 million noisy qubits and 8 hours. In 2025 Gidney estimated under 1 million noisy qubits and under a week." width="680" height="228" loading="lazy" decoding="async"></div>
+<figcaption>Two published estimates of the qubits needed to factor RSA-2048 with Shor's algorithm.</figcaption>
+</figure>
 <p>Nobody can give a reliable date. Standards bodies plan as if it could happen within the useful life of today's data: NIST's transition plan deprecates the quantum-vulnerable public-key algorithms after 2030 and disallows them under its standards after 2035.</p>
 </section>
 

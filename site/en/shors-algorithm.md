@@ -47,6 +47,8 @@ Running Shor's algorithm against real keys needs a fault-tolerant quantum comput
 
 No machine built so far is close to these numbers in size and error rate. Demonstrations on real hardware have only factored very small numbers, such as 15 and 21. The estimates keep going down, and nobody can give a reliable date.
 
+![Two published estimates of the qubits needed to factor RSA-2048 with Shor's algorithm.](figure:shor-estimates)
+
 ## Shor's algorithm and Grover's algorithm {#grover}
 
 | | Shor's algorithm | Grover's algorithm |

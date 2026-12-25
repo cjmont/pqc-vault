@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg"
+   ],
    "about": {
     "@id": "https://cjmont.github.io/pqc-vault/#software"
    }
@@ -452,6 +460,10 @@ fn main() -&gt; Result&lt;(), pqc_vault::Error&gt; {
 
 verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <p>Keys, sealed messages and signatures are versioned byte strings that describe themselves. Version 0.2.0 reads everything that 0.1.x wrote.</p>
+<figure>
+<div class="figure"><img src="figures/hybrid-key.en.svg" alt="Diagram. X25519, a classical elliptic-curve key exchange, and ML-KEM-768, a post-quantum key encapsulation, each produce a 32-byte secret. HKDF-SHA256 mixes the two secrets and binds the public key of the recipient, and produces a 256-bit key. AES-256-GCM uses that key to encrypt the data and detect any change to it." width="680" height="410" loading="lazy" decoding="async"></div>
+<figcaption>How pqc-vault combines X25519 and ML-KEM-768 into one AES-256-GCM key.</figcaption>
+</figure>
 </section>
 
 <section id="sizes">
@@ -464,6 +476,10 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <tr><th scope="row">ML-DSA-65 signature (keys from 0.1.x)</th><td>1958 bytes</td><td>4038 bytes</td><td>3315 bytes</td></tr>
 </tbody>
 </table></div>
+<figure>
+<div class="figure"><img src="figures/sealed-message.en.svg" alt="Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphertext 1088 bytes, X25519 public key 32 bytes, nonce 12 bytes, the encrypted data with the same length as the input, authentication tag 16 bytes. The fixed parts add up to 1155 bytes." width="680" height="266" loading="lazy" decoding="async"></div>
+<figcaption>The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.</figcaption>
+</figure>
 </section>
 
 <section id="tested">

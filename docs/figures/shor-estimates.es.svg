@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 228" width="680" height="228" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">Factorizar RSA-2048: la estimación sigue bajando</title>
+<desc id="figure-desc">Dos estimaciones publicadas de los recursos para factorizar una clave RSA de 2048 bits con el algoritmo de Shor. En 2019 Gidney y Ekerå estimaron 20 millones de cúbits ruidosos y 8 horas. En 2025 Gidney estimó menos de 1 millón de cúbits ruidosos y menos de una semana.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="228" rx="10"/>
+<text x="24" y="36" class="title">Factorizar RSA-2048: la estimación sigue bajando</text>
+<text x="24" y="58" class="sub">Cúbits físicos para factorizar una clave RSA de 2048 bits, según dos estimaciones publicadas.</text>
+<g transform="translate(0 78)">
+<rect class="card" x="24" y="6" width="298" height="104" rx="6"/>
+<text x="42" y="32" class="small dim">2019 · Gidney y Ekerå</text>
+<text x="42" y="68" class="hero">20 millones</text>
+<text x="42" y="92" class="dim">cúbits ruidosos, en 8 horas</text>
+<rect class="card" x="358" y="6" width="298" height="104" rx="6"/>
+<text x="376" y="32" class="small dim">2025 · Gidney</text>
+<text x="376" y="68" class="hero">menos de 1 millón</text>
+<text x="376" y="92" class="dim">cúbits ruidosos, en menos de una semana</text>
+<line class="flow" x1="330" y1="58" x2="343" y2="58"/><polygon class="flowhead" points="350,58 343,54.4 343,61.6"/>
+</g>
+<text x="24" y="214" class="tiny">Fuentes: arXiv:1905.09749 (2019), arXiv:2505.15917 (2025) · cjmont.github.io/pqc-vault</text>
+</svg>

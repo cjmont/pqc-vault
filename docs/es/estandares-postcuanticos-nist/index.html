@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/migration-deadlines.es.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "NIST Post-Quantum Cryptography Standardization",
@@ -300,6 +307,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <section id="deadlines">
 <h2>Los plazos</h2>
 <p>El plan de transición del NIST, el IR 8547, es definitivo desde octubre de 2026. Deja en desuso después de 2030 los algoritmos de clave pública vulnerables a la computación cuántica y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas de alto valor y alto impacto al acuerdo de claves postcuántico antes del 31 de diciembre de 2030, y a las firmas postcuánticas antes del 31 de diciembre de 2031. Cómo planificar una migración completa está en <a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica</a>.</p>
+<figure>
+<div class="figure"><img src="../../figures/migration-deadlines.es.svg" alt="Línea de tiempo de 2024 a 2035. Estados Unidos, NIST: FIPS 203, 204 y 205 publicados en 2024; los algoritmos de clave pública vulnerables a la computación cuántica quedan en desuso después de 2030 y prohibidos después de 2035. Reino Unido, NCSC: inventario y plan para 2028, sistemas prioritarios migrados para 2031, migración completa para 2035. Unión Europea, hoja de ruta coordinada: todos los Estados miembros han empezado antes de que acabe 2026, usos de alto riesgo migrados antes de que acabe 2030." width="680" height="348" loading="lazy" decoding="async"></div>
+<figcaption>Plazos de migración postcuántica del NIST, el NCSC del Reino Unido y la Unión Europea, de 2024 a 2035.</figcaption>
+</figure>
 </section>
 
 <section id="use">

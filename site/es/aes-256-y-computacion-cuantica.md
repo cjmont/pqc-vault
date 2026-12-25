@@ -24,6 +24,8 @@ Sobre el papel, eso reduce a la mitad la longitud efectiva de la clave. En la pr
 - **Cada paso es caro.** Cada uno de esos pasos es un cálculo completo de AES sobre cúbits con corrección de errores, y los pasos se ejecutan uno tras otro durante todo el ataque.
 - **El NIST espera poco de él.** La orientación del NIST es que el algoritmo de Grover muy probablemente dará poca o ninguna ventaja para atacar AES.
 
+![Seguridad de AES-128, AES-192 y AES-256 en bits, frente a una computadora clásica y frente al algoritmo de Grover.](figure:grover-security)
+
 ## Los algoritmos simétricos frente a una computadora cuántica {#table}
 
 | Algoritmo | Tamaño de clave o de salida | Frente al algoritmo de Grover, sobre el papel | Veredicto |

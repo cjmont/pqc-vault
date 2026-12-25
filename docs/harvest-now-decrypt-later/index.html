@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/harvest-timeline.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/mosca.en.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Harvest now, decrypt later",
@@ -263,6 +271,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><strong>Decrypt.</strong> With the session key, the recorded data is decrypted, even though the symmetric cipher, such as AES-256, was never broken.</li>
 </ul>
 <p>Nothing can be done afterwards. Data that was sent under a classical key exchange stays exposed for as long as someone holds a copy.</p>
+<figure>
+<div class="figure"><img src="../figures/harvest-timeline.en.svg" alt="Timeline from today to a time when a large quantum computer exists. Traffic protected by RSA or elliptic curves is recorded and stored unreadable, and is decrypted once that computer exists. Traffic protected by the hybrid key agreement X25519 plus ML-KEM-768 is recorded and stored unreadable, and stays unreadable. No date is implied." width="680" height="304" loading="lazy" decoding="async"></div>
+<figcaption>The same recorded traffic under a classical and under a hybrid key agreement, before and after a large quantum computer exists.</figcaption>
+</figure>
 </section>
 
 <section id="data">
@@ -285,6 +297,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <h2>Mosca's rule</h2>
 <p>Michele Mosca put the question in one inequality. Let X be the number of years the data must stay secret, Y the number of years it takes to migrate your systems, and Z the number of years until a quantum computer can break today's public-key cryptography. If X plus Y is greater than Z, the data is already at risk.</p>
 <p>Nobody knows Z. X and Y are known to you, and for long-lived data their sum is often more than ten years.</p>
+<figure>
+<div class="figure"><img src="../figures/mosca.en.svg" alt="Schematic of Mosca's inequality. One bar is X, the years the data must stay secret, followed by Y, the years the migration takes. A second bar is Z, the years until a quantum computer breaks the keys in use today. Where X plus Y reaches past the end of Z, the data is exposed. The lengths are not estimates." width="680" height="278" loading="lazy" decoding="async"></div>
+<figcaption>Mosca's inequality: data is exposed when its secrecy lifetime plus the migration time is longer than the time until a quantum computer.</figcaption>
+</figure>
 </section>
 
 <section id="limits">

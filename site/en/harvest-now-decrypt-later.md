@@ -23,6 +23,8 @@ The attack needs no quantum computer today, only storage. That makes it the main
 
 Nothing can be done afterwards. Data that was sent under a classical key exchange stays exposed for as long as someone holds a copy.
 
+![The same recorded traffic under a classical and under a hybrid key agreement, before and after a large quantum computer exists.](figure:harvest-timeline)
+
 ## Which data is at risk {#data}
 
 The risk depends on how long the data must stay secret:
@@ -41,6 +43,8 @@ The risk depends on how long the data must stay secret:
 Michele Mosca put the question in one inequality. Let X be the number of years the data must stay secret, Y the number of years it takes to migrate your systems, and Z the number of years until a quantum computer can break today's public-key cryptography. If X plus Y is greater than Z, the data is already at risk.
 
 Nobody knows Z. X and Y are known to you, and for long-lived data their sum is often more than ten years.
+
+![Mosca's inequality: data is exposed when its secrecy lifetime plus the migration time is longer than the time until a quantum computer.](figure:mosca)
 
 ## What it does not affect {#limits}
 

@@ -32,6 +32,8 @@ For each message, the sender does four things:
 
 How the two secrets are combined matters. Careful combiners, such as X-Wing, also mix public values of the exchange into the derivation, which ties the key to this exchange and to this recipient.
 
+![How pqc-vault combines X25519 and ML-KEM-768 into one AES-256-GCM key.](figure:hybrid-key)
+
 ## Where it is used {#where}
 
 | Where | Combination | Status |
@@ -46,6 +48,8 @@ How the two secrets are combined matters. Careful combiners, such as X-Wing, als
 Mostly bytes. X25519 adds 32 bytes to a message and ML-KEM-768 adds a ciphertext of 1088 bytes. The public key also grows, to a little over 1.2 kB. Computing time is small: both operations take well under a millisecond on current processors.
 
 For data at rest and for most protocols this overhead is negligible. It matters most where many small messages are exchanged, or where a handshake no longer fits in one network packet.
+
+![The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.](figure:sealed-message)
 
 ## What the standards bodies say {#positions}
 

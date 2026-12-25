@@ -189,6 +189,8 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify
 
 Keys, sealed messages and signatures are versioned byte strings that describe themselves. Version 0.2.0 reads everything that 0.1.x wrote.
 
+![How pqc-vault combines X25519 and ML-KEM-768 into one AES-256-GCM key.](figure:hybrid-key)
+
 ## Sizes {#sizes}
 
 | | Public key | Secret key | Output |
@@ -196,6 +198,8 @@ Keys, sealed messages and signatures are versioned byte strings that describe th
 | Encryption | 1222 bytes | 2438 bytes | data + 1155 bytes |
 | Hybrid signature | 1990 bytes | 70 bytes | 3379 bytes |
 | ML-DSA-65 signature (keys from 0.1.x) | 1958 bytes | 4038 bytes | 3315 bytes |
+
+![The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.](figure:sealed-message)
 
 ## How it is tested {#tested}
 

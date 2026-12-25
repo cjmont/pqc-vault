@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/migration-deadlines.en.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Post-quantum cryptography",
@@ -269,6 +276,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 </tbody>
 </table></div>
 <p>These dates bind governments and their suppliers first. Other organisations inherit them through contracts, audits and sector rules, and they are a sound reference for any plan.</p>
+<figure>
+<div class="figure"><img src="../figures/migration-deadlines.en.svg" alt="Timeline from 2024 to 2035. United States, NIST: FIPS 203, 204 and 205 published in 2024; quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035. United Kingdom, NCSC: discovery and a plan by 2028, priority systems migrated by 2031, migration complete by 2035. European Union, coordinated roadmap: every member state has started by the end of 2026, high-risk uses migrated by the end of 2030." width="680" height="348" loading="lazy" decoding="async"></div>
+<figcaption>Post-quantum migration deadlines of NIST, the UK NCSC and the European Union, from 2024 to 2035.</figcaption>
+</figure>
 </section>
 
 <section id="order">
