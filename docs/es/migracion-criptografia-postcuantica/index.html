@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migración a la criptografía postcuántica: plazos y pasos</title>
+<meta name="description" content="Cómo migrar a la criptografía postcuántica: los plazos del NIST, del NCSC británico y de la Unión Europea, qué cambiar primero y una lista de pasos.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Migración a la criptografía postcuántica: plazos y pasos">
+<meta property="og:description" content="Cómo migrar a la criptografía postcuántica: los plazos del NIST, del NCSC británico y de la Unión Europea, qué cambiar primero y una lista de pasos.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/#article",
+   "headline": "Migración a la criptografía postcuántica: plazos y lista de pasos",
+   "description": "Cómo migrar a la criptografía postcuántica: los plazos del NIST, del NCSC británico y de la Unión Europea, qué cambiar primero y una lista de pasos.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Post-quantum cryptography",
+    "sameAs": "https://en.wikipedia.org/wiki/Post-quantum_cryptography"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Cuándo tengo que migrar a la criptografía postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Para los sistemas federales de alto valor de Estados Unidos, antes de que termine 2030 para el acuerdo de claves y antes de que termine 2031 para las firmas. El NIST prohíbe los algoritmos antiguos después de 2035, el Reino Unido se propone terminar en 2035, y la Unión Europea pide que los casos de uso de alto riesgo estén protegidos al final de 2030."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es un inventario criptográfico?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Es una lista de todos los puntos en los que un sistema usa criptografía, con el algoritmo, el tamaño de clave, la librería y los datos que protege. Es el primer paso de cualquier plan de migración, porque no se puede sustituir nada hasta encontrarlo."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es la criptoagilidad?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La criptoagilidad es la capacidad de cambiar un algoritmo criptográfico sin rediseñar el sistema. En la práctica significa formatos con versión, identificadores de algoritmo guardados junto a los datos y la criptografía detrás de una sola interfaz."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Las empresas pequeñas tienen que migrar?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí, si guardan datos que deben seguir siendo secretos durante años, o si venden a clientes sujetos a estos plazos. La mayor parte del trabajo es actualizar el software y activar lo que ya admite."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cuánto tarda una migración?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Años en una organización grande, sobre todo por el inventario, los proveedores y los sistemas heredados. Una sola aplicación que guarda datos sensibles puede proteger los datos nuevos en días, y por ahí conviene empezar."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Migración a la criptografía postcuántica: plazos y lista de pasos",
+     "item": "https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/" hreflang="en" lang="en">English</a></p>
+<h1>Migración a la criptografía postcuántica: plazos y lista de pasos</h1>
+<p class="tagline">Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#why">Por qué migrar ya</a></li>
+<li><a href="#deadlines">Los plazos</a></li>
+<li><a href="#order">Qué migrar primero</a></li>
+<li><a href="#steps">Lista de pasos</a></li>
+<li><a href="#mistakes">Errores habituales</a></li>
+<li><a href="#use">Empezar por los datos guardados en Node.js</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="why">
+<h2>Por qué migrar ya</h2>
+<p>Migrar a la criptografía postcuántica significa sustituir RSA, Diffie-Hellman y las curvas elípticas por algoritmos que una computadora cuántica no sabe romper. Esa computadora todavía no existe, pero hay dos cosas que hacen que el trabajo sea actual. Los datos cifrados que se graban hoy se podrán descifrar más adelante, y encontrar y sustituir cada uso de criptografía de clave pública en un sistema lleva años.</p>
+</section>
+
+<section id="deadlines">
+<h2>Los plazos</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Quién</th><th scope="col">Fecha</th><th scope="col">Qué</th></tr></thead>
+<tbody>
+<tr><td>NIST, Estados Unidos</td><td>Después de 2030</td><td>Los algoritmos de clave pública vulnerables quedan en desuso</td></tr>
+<tr><td>NIST, Estados Unidos</td><td>Después de 2035</td><td>Quedan prohibidos en los estándares del NIST</td></tr>
+<tr><td>Agencias federales de Estados Unidos</td><td>31 de diciembre de 2030</td><td>Acuerdo de claves postcuántico en los sistemas de alto valor y alto impacto</td></tr>
+<tr><td>Agencias federales de Estados Unidos</td><td>31 de diciembre de 2031</td><td>Firmas postcuánticas en esos sistemas</td></tr>
+<tr><td>NCSC, Reino Unido</td><td>2028</td><td>Inventario hecho y plan de migración definido</td></tr>
+<tr><td>NCSC, Reino Unido</td><td>2031</td><td>Migraciones de máxima prioridad realizadas</td></tr>
+<tr><td>NCSC, Reino Unido</td><td>2035</td><td>Migración completa</td></tr>
+<tr><td>Hoja de ruta de la Unión Europea</td><td>Final de 2026</td><td>Todos los Estados miembros han empezado la transición</td></tr>
+<tr><td>Hoja de ruta de la Unión Europea</td><td>Final de 2030</td><td>Los casos de uso de alto riesgo están protegidos</td></tr>
+</tbody>
+</table></div>
+<p>Estas fechas obligan primero a los gobiernos y a sus proveedores. Las demás organizaciones las heredan a través de contratos, auditorías y normas sectoriales, y son una buena referencia para cualquier plan.</p>
+</section>
+
+<section id="order">
+<h2>Qué migrar primero</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Prioridad</th><th scope="col">Qué</th><th scope="col">Por qué</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>El intercambio de claves de los datos que deben ser secretos durante años</td><td>Se puede grabar hoy y descifrar más adelante</td></tr>
+<tr><td>2</td><td>Los datos guardados cuyas claves están envueltas con RSA o curvas elípticas</td><td>Una copia de los datos y de la clave envuelta basta para un ataque posterior</td></tr>
+<tr><td>3</td><td>Las claves de firma de vida larga: raíces, firmware, firma de código</td><td>Deben seguir siendo de confianza cuando existan computadoras cuánticas</td></tr>
+<tr><td>4</td><td>Todo lo demás: firmas de vida corta, autenticación interna</td><td>Solo corre riesgo cuando exista una computadora cuántica</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="steps">
+<h2>Lista de pasos</h2>
+<ul>
+<li><strong>Haz un inventario.</strong> Anota dónde se usa criptografía de clave pública: TLS, SSH, VPN, gestión de claves, datos guardados, tokens, certificados, firma de código, servicios de terceros.</li>
+<li><strong>Clasifica los datos.</strong> Para cada tipo de dato, apunta cuántos años debe seguir siendo secreto.</li>
+<li><strong>Activa el intercambio de claves híbrido.</strong> Habilita X25519 con ML-KEM-768 en TLS 1.3 y en SSH allí donde tu software lo admita. A menudo es un cambio de configuración o una actualización.</li>
+<li><strong>Protege los datos guardados.</strong> Cifra los registros de vida larga hacia una clave pública postcuántica o híbrida, y vuelve a envolver las claves de datos existentes.</li>
+<li><strong>Planifica las firmas.</strong> Empieza por las claves que no se pueden sustituir fácilmente una vez desplegadas.</li>
+<li><strong>Diseña para poder cambiar.</strong> Registra qué algoritmo protegió cada dato, para que el próximo cambio sea una migración y no una reescritura.</li>
+<li><strong>Mide.</strong> Las claves, los textos cifrados y las firmas son más grandes. Revisa las columnas de la base de datos, los límites de tamaño de los mensajes y el tamaño de los saludos iniciales.</li>
+<li><strong>Pregunta a tus proveedores.</strong> Los proveedores de nube, los procesadores de pagos y los fabricantes de módulos de seguridad de hardware tienen sus propios calendarios, y el tuyo depende de los suyos.</li>
+</ul>
+</section>
+
+<section id="mistakes">
+<h2>Errores habituales</h2>
+<ul>
+<li><strong>Esperar a que se anuncie una computadora cuántica.</strong> Para entonces, los datos grabados ya se pueden leer.</li>
+<li><strong>Escribir los algoritmos por tu cuenta.</strong> Usa implementaciones revisadas y probadas. Los errores sutiles en este código filtran claves.</li>
+<li><strong>Sustituir AES.</strong> AES-256 resiste. El trabajo está en las partes de clave pública.</li>
+<li><strong>Quitar de golpe el algoritmo clásico.</strong> Un híbrido te mantiene a salvo si se descubre un fallo en el algoritmo más reciente.</li>
+<li><strong>Olvidar los datos antiguos.</strong> Las copias de seguridad y los archivos cifrados hace años conservan su protección original hasta que alguien los vuelve a cifrar.</li>
+</ul>
+</section>
+
+<section id="use">
+<h2>Empezar por los datos guardados en Node.js</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> cubre el paso de los datos guardados en Node.js y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const claves = { &quot;2026-12&quot;: await generateKeypair() };
+const actual = &quot;2026-12&quot;;
+
+// Sellar: recuerda qué clave se usó y lígala al mensaje.
+const fila = {
+  idClave: actual,
+  sellado: await seal(Buffer.from(&quot;IBAN ES9121000418450200051332&quot;), claves[actual].publicKey, {
+    aad: Buffer.from(`clientes/842/iban/${actual}`),
+  }),
+};
+
+// Abrir: elige la clave por su identificador.
+const abierto = await open(fila.sellado, claves[fila.idClave].secretKey, {
+  aad: Buffer.from(`clientes/842/iban/${fila.idClave}`),
+});
+console.log(abierto.toString()); // IBAN ES9121000418450200051332</code></pre>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Cuándo tengo que migrar a la criptografía postcuántica?</h3>
+<p>Para los sistemas federales de alto valor de Estados Unidos, antes de que termine 2030 para el acuerdo de claves y antes de que termine 2031 para las firmas. El NIST prohíbe los algoritmos antiguos después de 2035, el Reino Unido se propone terminar en 2035, y la Unión Europea pide que los casos de uso de alto riesgo estén protegidos al final de 2030.</p>
+<h3>¿Qué es un inventario criptográfico?</h3>
+<p>Es una lista de todos los puntos en los que un sistema usa criptografía, con el algoritmo, el tamaño de clave, la librería y los datos que protege. Es el primer paso de cualquier plan de migración, porque no se puede sustituir nada hasta encontrarlo.</p>
+<h3>¿Qué es la criptoagilidad?</h3>
+<p>La criptoagilidad es la capacidad de cambiar un algoritmo criptográfico sin rediseñar el sistema. En la práctica significa formatos con versión, identificadores de algoritmo guardados junto a los datos y la criptografía detrás de una sola interfaz.</p>
+<h3>¿Las empresas pequeñas tienen que migrar?</h3>
+<p>Sí, si guardan datos que deben seguir siendo secretos durante años, o si venden a clientes sujetos a estos plazos. La mayor parte del trabajo es actualizar el software y activar lo que ya admite.</p>
+<h3>¿Cuánto tarda una migración?</h3>
+<p>Años en una organización grande, sobre todo por el inventario, los proveedores y los sistemas heredados. Una sola aplicación que guarda datos sensibles puede proteger los datos nuevos en días, y por ahí conviene empezar.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>NCSC (Reino Unido), <a href="https://www.ncsc.gov.uk/guidance/pqc-migration-timelines">plazos para la migración a la criptografía postcuántica</a> (en inglés)</li>
+<li>Comisión Europea, <a href="https://digital-strategy.ec.europa.eu/es/policies/post-quantum-cryptography">criptografía postcuántica</a></li>
+<li>Comisión Europea, <a href="https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography">hoja de ruta de aplicación coordinada para la transición a la criptografía postcuántica</a> (en inglés)</li>
+<li>CISA, NSA y NIST, <a href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">preparación cuántica: migración a la criptografía postcuántica</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

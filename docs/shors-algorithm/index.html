@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shor's algorithm: how quantum computers break RSA</title>
+<meta name="description" content="Shor's algorithm factors numbers and solves discrete logarithms on a quantum computer, which breaks RSA and elliptic curves. How it works and what resists it.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/shors-algorithm/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/shors-algorithm/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/shors-algorithm/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Shor's algorithm: how quantum computers break RSA">
+<meta property="og:description" content="Shor's algorithm factors numbers and solves discrete logarithms on a quantum computer, which breaks RSA and elliptic curves. How it works and what resists it.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/shors-algorithm/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/shors-algorithm/#article",
+   "headline": "Shor's algorithm: how a quantum computer breaks RSA and elliptic curves",
+   "description": "Shor's algorithm factors numbers and solves discrete logarithms on a quantum computer, which breaks RSA and elliptic curves. How it works and what resists it.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/shors-algorithm/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/shors-algorithm/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Shor's algorithm",
+    "sameAs": "https://en.wikipedia.org/wiki/Shor%27s_algorithm"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/shors-algorithm/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Has Shor's algorithm broken RSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The algorithm is proven to work, but no quantum computer is large and reliable enough to run it against a real key. Only tiny numbers have been factored on real hardware."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How many qubits does it take to break RSA-2048?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The most recent estimate cited here, from 2025, is under a million noisy physical qubits running for under a week. Earlier estimates were around 20 million. These are qubits of a quality, and with an error-correction scheme, that no machine has demonstrated at that scale."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Shor's algorithm break elliptic curves too?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. A variant solves the elliptic-curve discrete logarithm problem, which breaks ECDH, ECDSA, X25519 and Ed25519. Elliptic-curve keys are shorter, so they need fewer qubits to break than RSA keys of comparable strength."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does making RSA keys longer help?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not in a useful way. The work for Shor's algorithm grows slowly with the key size, while the cost of using the key grows quickly. Keys large enough to resist would be impractical, which is why the answer is to change algorithm."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Shor's algorithm break AES-256?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Shor's algorithm needs the mathematical structure of public-key cryptography, which AES does not have. AES is affected only by Grover's algorithm, and AES-256 keeps about 128 bits of security against it."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Shor's algorithm: how a quantum computer breaks RSA and elliptic curves",
+     "item": "https://cjmont.github.io/pqc-vault/shors-algorithm/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/" hreflang="es" lang="es">Español</a></p>
+<h1>Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</h1>
+<p class="tagline">The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#what">What is Shor's algorithm?</a></li>
+<li><a href="#how">How it works, in plain terms</a></li>
+<li><a href="#breaks">What it breaks and what it does not</a></li>
+<li><a href="#resources">How big a quantum computer it needs</a></li>
+<li><a href="#grover">Shor's algorithm and Grover's algorithm</a></li>
+<li><a href="#defence">The defence</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>What is Shor's algorithm?</h2>
+<p>Shor's algorithm is a quantum algorithm, published by Peter Shor in 1994, that finds the prime factors of a large number and computes discrete logarithms in polynomial time. No algorithm for an ordinary computer is known to do either efficiently, and the security of RSA, Diffie-Hellman and elliptic-curve cryptography depends on exactly that.</p>
+<p>On a large enough quantum computer, the algorithm turns a public key into its private key. It is the reason post-quantum cryptography exists.</p>
+</section>
+
+<section id="how">
+<h2>How it works, in plain terms</h2>
+<p>Factoring a number can be turned into another problem: finding the period of a function, that is, how often it repeats. Shor's algorithm uses a quantum computer for that one step.</p>
+<ul>
+<li><strong>Reduce to period finding.</strong> For the number N to factor, pick a number a and consider the sequence a, a squared, a cubed and so on, each taken modulo N. The sequence repeats with some period r.</li>
+<li><strong>Find the period with a quantum computer.</strong> A quantum register is put in a superposition of many exponents at once, and a quantum Fourier transform makes the period show up when the register is measured.</li>
+<li><strong>Finish on an ordinary computer.</strong> Knowing r, a short classical calculation with greatest common divisors gives the factors of N with high probability.</li>
+</ul>
+<p>The same idea, applied to points on a curve instead of numbers modulo N, solves the discrete logarithm problem that elliptic curves rely on.</p>
+</section>
+
+<section id="breaks">
+<h2>What it breaks and what it does not</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Algorithm</th><th scope="col">Problem it rests on</th><th scope="col">Against Shor's algorithm</th></tr></thead>
+<tbody>
+<tr><td>RSA</td><td>Factoring</td><td>Broken</td></tr>
+<tr><td>Diffie-Hellman, DSA</td><td>Discrete logarithm</td><td>Broken</td></tr>
+<tr><td>ECDH, ECDSA, X25519, Ed25519</td><td>Elliptic-curve discrete logarithm</td><td>Broken</td></tr>
+<tr><td>AES, ChaCha20</td><td>No structure for it to exploit</td><td>Not affected</td></tr>
+<tr><td>SHA-2, SHA-3</td><td>No structure for it to exploit</td><td>Not affected</td></tr>
+<tr><td>ML-KEM, ML-DSA</td><td>Lattice problems</td><td>Not affected, and no quantum attack is known</td></tr>
+</tbody>
+</table></div>
+<p>Symmetric ciphers and hashes are affected only by Grover's algorithm, which is far weaker. See <a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe?</a>.</p>
+</section>
+
+<section id="resources">
+<h2>How big a quantum computer it needs</h2>
+<p>Running Shor's algorithm against real keys needs a fault-tolerant quantum computer: one with enough qubits, of good enough quality, to correct its own errors for the whole computation.</p>
+<ul>
+<li>A 2019 estimate by Craig Gidney and Martin Ekerå put factoring a 2048-bit RSA key at about 20 million noisy qubits and 8 hours.</li>
+<li>A 2025 estimate by Craig Gidney brought it down to under a million noisy qubits and under a week.</li>
+<li>For elliptic curves, a 2017 estimate found that a 256-bit curve needs about 2330 logical qubits, fewer than RSA keys of similar strength.</li>
+</ul>
+<p>No machine built so far is close to these numbers in size and error rate. Demonstrations on real hardware have only factored very small numbers, such as 15 and 21. The estimates keep going down, and nobody can give a reliable date.</p>
+</section>
+
+<section id="grover">
+<h2>Shor's algorithm and Grover's algorithm</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Shor's algorithm</th><th scope="col">Grover's algorithm</th></tr></thead>
+<tbody>
+<tr><th scope="row">What it does</th><td>Factors numbers and solves discrete logarithms</td><td>Searches through unsorted possibilities</td></tr>
+<tr><th scope="row">Speed-up</th><td>From practically impossible to feasible</td><td>Quadratic: the square root of the work</td></tr>
+<tr><th scope="row">Affects</th><td>Public-key cryptography: RSA, Diffie-Hellman, elliptic curves</td><td>Symmetric ciphers and hashes</td></tr>
+<tr><th scope="row">Remedy</th><td>Replace the algorithm</td><td>Use long keys, such as AES-256</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="defence">
+<h2>The defence</h2>
+<p>The defence is to stop relying on factoring and discrete logarithms. ML-KEM and ML-DSA, the NIST post-quantum standards, rest on lattice problems, for which no efficient quantum algorithm is known. Because recorded traffic can be decrypted later, the key exchange should change first. More in <a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later</a>.</p>
+<p>In Node.js and Rust, <a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> combines X25519 with ML-KEM-768, so breaking the elliptic curve with Shor's algorithm is not enough to read the data:</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const sealed = await seal(Buffer.from(&quot;account 4711, balance 1250.00&quot;), publicKey);
+
+console.log((await open(sealed, secretKey)).toString()); // account 4711, balance 1250.00</code></pre>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Has Shor's algorithm broken RSA?</h3>
+<p>No. The algorithm is proven to work, but no quantum computer is large and reliable enough to run it against a real key. Only tiny numbers have been factored on real hardware.</p>
+<h3>How many qubits does it take to break RSA-2048?</h3>
+<p>The most recent estimate cited here, from 2025, is under a million noisy physical qubits running for under a week. Earlier estimates were around 20 million. These are qubits of a quality, and with an error-correction scheme, that no machine has demonstrated at that scale.</p>
+<h3>Does Shor's algorithm break elliptic curves too?</h3>
+<p>Yes. A variant solves the elliptic-curve discrete logarithm problem, which breaks ECDH, ECDSA, X25519 and Ed25519. Elliptic-curve keys are shorter, so they need fewer qubits to break than RSA keys of comparable strength.</p>
+<h3>Does making RSA keys longer help?</h3>
+<p>Not in a useful way. The work for Shor's algorithm grows slowly with the key size, while the cost of using the key grows quickly. Keys large enough to resist would be impractical, which is why the answer is to change algorithm.</p>
+<h3>Does Shor's algorithm break AES-256?</h3>
+<p>No. Shor's algorithm needs the mathematical structure of public-key cryptography, which AES does not have. AES is affected only by Grover's algorithm, and AES-256 keeps about 128 bits of security against it.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>Peter Shor, <a href="https://arxiv.org/abs/quant-ph/9508027">Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer</a></li>
+<li>Craig Gidney and Martin Ekerå, <a href="https://arxiv.org/abs/1905.09749">How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits</a></li>
+<li>Craig Gidney, <a href="https://arxiv.org/abs/2505.15917">How to factor 2048 bit RSA integers with less than a million noisy qubits</a></li>
+<li>Martin Roetteler and others, <a href="https://arxiv.org/abs/1706.06752">Quantum resource estimates for computing elliptic curve discrete logarithms</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8105/final">IR 8105: Report on Post-Quantum Cryptography</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIST post-quantum standards: FIPS 203, 204 and 205 explained</title>
+<meta name="description" content="The three NIST post-quantum standards in plain terms: ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205), with key sizes, security levels and deadlines.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="NIST post-quantum standards: FIPS 203, 204 and 205 explained">
+<meta property="og:description" content="The three NIST post-quantum standards in plain terms: ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205), with key sizes, security levels and deadlines.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/#article",
+   "headline": "NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained",
+   "description": "The three NIST post-quantum standards in plain terms: ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205), with key sizes, security levels and deadlines.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "NIST Post-Quantum Cryptography Standardization",
+    "sameAs": "https://en.wikipedia.org/wiki/NIST_Post-Quantum_Cryptography_Standardization"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is FIPS 203?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "FIPS 203 is the NIST standard that specifies ML-KEM, a key-encapsulation mechanism derived from CRYSTALS-Kyber. Two parties use it to agree on a secret key over a public channel, and no quantum attack is known against it. More in ML-KEM explained."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is FIPS 204?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "FIPS 204 specifies ML-DSA, a digital signature algorithm derived from CRYSTALS-Dilithium. It is the general-purpose post-quantum replacement for RSA and elliptic-curve signatures. More in Post-quantum digital signatures."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is FIPS 205?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "FIPS 205 specifies SLH-DSA, a signature algorithm derived from SPHINCS+ whose security rests only on hash functions. Its signatures are much larger than those of ML-DSA, so it serves as a conservative alternative where few signatures are made."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which parameter set should I use?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-KEM-768 for key establishment and ML-DSA-65 for signatures are the common choice. NIST recommends ML-KEM-768 as the default, and both sit at security category 3."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Are the NIST standards only for the United States?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. They are public and free to implement, and they are what browsers, SSH, messaging apps and most cryptographic libraries have adopted. Agencies in other countries publish their own guidance, and most of it accepts these algorithms."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained",
+     "item": "https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/" hreflang="es" lang="es">Español</a></p>
+<h1>NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</h1>
+<p class="tagline">What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#what">What are the NIST post-quantum standards?</a></li>
+<li><a href="#sizes">Parameter sets and sizes</a></li>
+<li><a href="#categories">What the security categories mean</a></li>
+<li><a href="#next">What comes next</a></li>
+<li><a href="#deadlines">The deadlines</a></li>
+<li><a href="#use">Using the standards from code</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>What are the NIST post-quantum standards?</h2>
+<p>The NIST post-quantum standards are the public-key algorithms that the United States National Institute of Standards and Technology selected to replace RSA, Diffie-Hellman and elliptic curves, which a large quantum computer would break. The first three were published as Federal Information Processing Standards (FIPS) on 13 August 2024, after a public competition that started in 2016.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Standard</th><th scope="col">Algorithm</th><th scope="col">Known before as</th><th scope="col">Used for</th><th scope="col">Built on</th></tr></thead>
+<tbody>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a></td><td>ML-KEM</td><td>CRYSTALS-Kyber</td><td>Agreeing on an encryption key</td><td>Lattices</td></tr>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a></td><td>ML-DSA</td><td>CRYSTALS-Dilithium</td><td>Digital signatures</td><td>Lattices</td></tr>
+<tr><td><a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a></td><td>SLH-DSA</td><td>SPHINCS+</td><td>Digital signatures</td><td>Hash functions</td></tr>
+</tbody>
+</table></div>
+<p>The same algorithms are in use far beyond the United States. Browsers, SSH and messaging apps already rely on ML-KEM for the keys of their connections.</p>
+</section>
+
+<section id="sizes">
+<h2>Parameter sets and sizes</h2>
+<p>Each standard defines several parameter sets. A higher number means more security and larger keys.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Parameter set</th><th scope="col">Security category</th><th scope="col">Public key</th><th scope="col">Secret key</th><th scope="col">Ciphertext or signature</th></tr></thead>
+<tbody>
+<tr><td>ML-KEM-512</td><td>1</td><td>800 bytes</td><td>1632 bytes</td><td>768 bytes</td></tr>
+<tr><td>ML-KEM-768</td><td>3</td><td>1184 bytes</td><td>2400 bytes</td><td>1088 bytes</td></tr>
+<tr><td>ML-KEM-1024</td><td>5</td><td>1568 bytes</td><td>3168 bytes</td><td>1568 bytes</td></tr>
+<tr><td>ML-DSA-44</td><td>2</td><td>1312 bytes</td><td>2560 bytes</td><td>2420 bytes</td></tr>
+<tr><td>ML-DSA-65</td><td>3</td><td>1952 bytes</td><td>4032 bytes</td><td>3309 bytes</td></tr>
+<tr><td>ML-DSA-87</td><td>5</td><td>2592 bytes</td><td>4896 bytes</td><td>4627 bytes</td></tr>
+</tbody>
+</table></div>
+<p>For comparison, an X25519 public key is 32 bytes and an Ed25519 signature is 64 bytes. SLH-DSA has small keys (32 to 64 bytes) but large signatures, from 7856 to 49856 bytes, which is why it is used mostly where signatures are made rarely, such as firmware.</p>
+<p>NIST recommends ML-KEM-768 as the default parameter set for key establishment.</p>
+</section>
+
+<section id="categories">
+<h2>What the security categories mean</h2>
+<p>NIST rates each parameter set by comparing the work needed to break it with the work needed to break a well-known symmetric primitive:</p>
+<ul>
+<li><strong>Category 1:</strong> at least as hard to break as AES-128.</li>
+<li><strong>Category 2:</strong> at least as hard as finding a collision in SHA-256.</li>
+<li><strong>Category 3:</strong> at least as hard to break as AES-192.</li>
+<li><strong>Category 4:</strong> at least as hard as finding a collision in SHA-384.</li>
+<li><strong>Category 5:</strong> at least as hard to break as AES-256.</li>
+</ul>
+<p>The comparison is meant to hold against ordinary computers and against quantum computers.</p>
+</section>
+
+<section id="next">
+<h2>What comes next</h2>
+<p>NIST has selected two more algorithms, and both standards were still in development when its transition report was published in October 2026. The first is a signature scheme derived from Falcon, with smaller signatures than ML-DSA. The second is HQC, a key-encapsulation mechanism chosen in March 2025 that is built on error-correcting codes instead of lattices. HQC is a backup in case a weakness is found in ML-KEM, not a replacement for it.</p>
+</section>
+
+<section id="deadlines">
+<h2>The deadlines</h2>
+<p>NIST's transition plan, IR 8547, became final in October 2026. It deprecates the quantum-vulnerable public-key algorithms after 2030 and disallows them under NIST standards after 2035. United States federal agencies must move their high-value and high-impact systems to post-quantum key establishment by 31 December 2030 and to post-quantum signatures by 31 December 2031. How to plan a whole migration is in <a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography</a>.</p>
+</section>
+
+<section id="use">
+<h2>Using the standards from code</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> uses the category 3 parameter sets, ML-KEM-768 and ML-DSA-65, each one combined with a classical algorithm. The sizes of its keys show it: an encryption public key is the 1184 bytes of ML-KEM-768 plus a 32-byte X25519 key and a 6-byte header.</p>
+<pre><code class="language-js">import { generateKeypair, generateSigningKeypair } from &quot;pqc-vault&quot;;
+
+const encryption = await generateKeypair();
+console.log(encryption.publicKey.length); // 1222 = 6 + 32 (X25519) + 1184 (ML-KEM-768)
+
+const signing = await generateSigningKeypair();
+console.log(signing.publicKey.length); // 1990 = 6 + 32 (Ed25519) + 1952 (ML-DSA-65)</code></pre>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>What is FIPS 203?</h3>
+<p>FIPS 203 is the NIST standard that specifies ML-KEM, a key-encapsulation mechanism derived from CRYSTALS-Kyber. Two parties use it to agree on a secret key over a public channel, and no quantum attack is known against it. More in <a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained</a>.</p>
+<h3>What is FIPS 204?</h3>
+<p>FIPS 204 specifies ML-DSA, a digital signature algorithm derived from CRYSTALS-Dilithium. It is the general-purpose post-quantum replacement for RSA and elliptic-curve signatures. More in <a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures</a>.</p>
+<h3>What is FIPS 205?</h3>
+<p>FIPS 205 specifies SLH-DSA, a signature algorithm derived from SPHINCS+ whose security rests only on hash functions. Its signatures are much larger than those of ML-DSA, so it serves as a conservative alternative where few signatures are made.</p>
+<h3>Which parameter set should I use?</h3>
+<p>ML-KEM-768 for key establishment and ML-DSA-65 for signatures are the common choice. NIST recommends ML-KEM-768 as the default, and both sit at security category 3.</p>
+<h3>Are the NIST standards only for the United States?</h3>
+<p>No. They are public and free to implement, and they are what browsers, SSH, messaging apps and most cryptographic libraries have adopted. Agencies in other countries publish their own guidance, and most of it accepts these algorithms.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205: Stateless Hash-Based Digital Signature Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: Transition to Post-Quantum Cryptography Standards</a></li>
+<li>NIST, <a href="https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards">NIST Releases First 3 Finalized Post-Quantum Encryption Standards</a></li>
+<li>NIST, <a href="https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption">NIST Selects HQC as Fifth Algorithm for Post-Quantum Encryption</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-KEM y Kyber: qué es ML-KEM y qué cambió</title>
+<meta name="description" content="ML-KEM es el estándar postcuántico del NIST para acordar claves (FIPS 203). Cómo funciona un KEM, sus tamaños y por qué no es compatible con Kyber.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="ML-KEM y Kyber: qué es ML-KEM y qué cambió">
+<meta property="og:description" content="ML-KEM es el estándar postcuántico del NIST para acordar claves (FIPS 203). Cómo funciona un KEM, sus tamaños y por qué no es compatible con Kyber.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/#article",
+   "headline": "ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber",
+   "description": "ML-KEM es el estándar postcuántico del NIST para acordar claves (FIPS 203). Cómo funciona un KEM, sus tamaños y por qué no es compatible con Kyber.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Kyber",
+    "sameAs": "https://en.wikipedia.org/wiki/Kyber"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿ML-KEM es lo mismo que Kyber?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No exactamente. ML-KEM es la forma estandarizada de CRYSTALS-Kyber, publicada como FIPS 203 en agosto de 2024. Los cambios son pequeños, pero los dos no son compatibles entre sí."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿ML-KEM es seguro frente a computadoras cuánticas?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No se conoce ningún ataque cuántico contra ML-KEM, y el NIST lo estandarizó con ese fin. Ningún algoritmo de clave pública tiene una prueba de que sea irrompible, y esa es una de las razones por las que suele desplegarse junto con un algoritmo clásico."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Basta con ML-KEM-768 o debo usar ML-KEM-1024?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-KEM-768 es el valor por defecto que recomienda el NIST y está en la categoría de seguridad 3, comparable a AES-192. ML-KEM-1024 da la categoría 5 con claves y textos cifrados más grandes. Algunas políticas gubernamentales para los sistemas más sensibles, como la suite CNSA 2.0 de la NSA, exigen ML-KEM-1024."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puede ML-KEM cifrar un mensaje directamente?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. ML-KEM solo produce un secreto compartido. El mensaje se cifra con un cifrado simétrico usando una clave derivada de ese secreto, que es lo que hace por ti una librería como pqc-vault."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué tan rápido es ML-KEM?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En tiempo de cálculo es comparable a un intercambio de claves de curva elíptica, y a menudo más rápido. El coste está en el tamaño: unos 1,2 kB la clave pública y 1,1 kB el texto cifrado con ML-KEM-768."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber",
+     "item": "https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/" hreflang="en" lang="en">English</a></p>
+<h1>ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</h1>
+<p class="tagline">El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">¿Qué es ML-KEM?</a></li>
+<li><a href="#kem">Cómo funciona un mecanismo de encapsulación de claves</a></li>
+<li><a href="#sizes">Conjuntos de parámetros</a></li>
+<li><a href="#kyber">ML-KEM frente a Kyber: qué cambió</a></li>
+<li><a href="#hybrid">Por qué se usa en modo híbrido</a></li>
+<li><a href="#use">Usar ML-KEM-768 desde Node.js</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>¿Qué es ML-KEM?</h2>
+<p>ML-KEM (mecanismo de encapsulación de claves basado en retículos modulares) es el algoritmo postcuántico que el NIST estandarizó en FIPS 203 para acordar una clave secreta por un canal público. Sustituye a los intercambios de claves que una computadora cuántica rompería: el transporte de claves con RSA, Diffie-Hellman y Diffie-Hellman de curva elíptica. Se derivó de CRYSTALS-Kyber, el algoritmo que ganó el concurso del NIST.</p>
+<p>No se conoce ningún ataque cuántico contra él. Su seguridad se apoya en el problema de aprendizaje con errores sobre módulos (Module-LWE), un problema sobre retículos para el que no se conoce ningún algoritmo eficiente, ni en computadoras normales ni en cuánticas.</p>
+</section>
+
+<section id="kem">
+<h2>Cómo funciona un mecanismo de encapsulación de claves</h2>
+<p>Un mecanismo de encapsulación de claves (KEM) tiene tres operaciones:</p>
+<ul>
+<li><strong>Generación de claves.</strong> El destinatario crea una clave pública de encapsulación y una clave secreta de desencapsulación, y publica la primera.</li>
+<li><strong>Encapsulación.</strong> El remitente usa la clave pública para producir dos cosas: un texto cifrado, que se envía, y un secreto compartido de 32 bytes, que se guarda.</li>
+<li><strong>Desencapsulación.</strong> El destinatario usa la clave secreta y el texto cifrado para calcular el mismo secreto compartido de 32 bytes.</li>
+</ul>
+<p>Después, el secreto compartido alimenta una función de derivación de claves, y la clave derivada cifra los datos con un cifrado simétrico como AES-256-GCM. Un KEM nunca cifra los datos directamente.</p>
+</section>
+
+<section id="sizes">
+<h2>Conjuntos de parámetros</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Conjunto de parámetros</th><th scope="col">Categoría de seguridad</th><th scope="col">Clave de encapsulación</th><th scope="col">Clave de desencapsulación</th><th scope="col">Texto cifrado</th></tr></thead>
+<tbody>
+<tr><td>ML-KEM-512</td><td>1</td><td>800 bytes</td><td>1632 bytes</td><td>768 bytes</td></tr>
+<tr><td>ML-KEM-768</td><td>3</td><td>1184 bytes</td><td>2400 bytes</td><td>1088 bytes</td></tr>
+<tr><td>ML-KEM-1024</td><td>5</td><td>1568 bytes</td><td>3168 bytes</td><td>1568 bytes</td></tr>
+</tbody>
+</table></div>
+<p>El NIST recomienda ML-KEM-768 por defecto. Es el conjunto de parámetros que usan TLS 1.3 en los navegadores y OpenSSH, combinado con X25519.</p>
+</section>
+
+<section id="kyber">
+<h2>ML-KEM frente a Kyber: qué cambió</h2>
+<p>ML-KEM es Kyber con unos pocos cambios hechos durante la estandarización. Bastan para que los dos produzcan resultados distintos:</p>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Kyber (ronda 3)</th><th scope="col">ML-KEM (FIPS 203)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Secreto compartido</th><td>Se deriva con un hash de una clave intermedia junto con el texto cifrado</td><td>Se entrega directamente, siempre de 32 bytes</td></tr>
+<tr><th scope="row">Aleatoriedad de la encapsulación</th><td>Se pasa por un hash antes de usarla</td><td>Se usa tal como se genera</td></tr>
+<tr><th scope="row">Comprobación de entradas</th><td>No se exige</td><td>Hay que comprobar la clave de encapsulación y la de desencapsulación</td></tr>
+<tr><th scope="row">Generación de claves</th><td>La semilla se expande sola</td><td>El conjunto de parámetros se mezcla en la expansión de la semilla</td></tr>
+<tr><th scope="row">Es compatible con</th><td>Otras implementaciones de Kyber</td><td>Otras implementaciones de ML-KEM</td></tr>
+</tbody>
+</table></div>
+<p>Una implementación de Kyber y una de ML-KEM no pueden comunicarse entre sí, ni siquiera con el mismo nivel de seguridad. Las librerías y los protocolos que incorporaron Kyber durante el concurso se han pasado, o se están pasando, a ML-KEM. Los sistemas nuevos deben usar ML-KEM.</p>
+</section>
+
+<section id="hybrid">
+<h2>Por qué se usa en modo híbrido</h2>
+<p>ML-KEM es más reciente que las curvas elípticas a las que sustituye, así que la mayoría de los despliegues lo ejecutan junto con X25519 y derivan la clave de los dos. Los datos siguen a salvo si uno de los dos resiste. Los detalles están en <a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico</a>.</p>
+</section>
+
+<section id="use">
+<h2>Usar ML-KEM-768 desde Node.js</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> envuelve ML-KEM-768, X25519 y AES-256-GCM en dos funciones. <code>seal</code> hace la encapsulación y cifra, y <code>open</code> hace la desencapsulación y descifra. La implementación de ML-KEM viene de libcrux, que está formalmente verificada, y las dos claves se comprueban como exige FIPS 203.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const sellado = await seal(Buffer.from(&quot;transferencia 0042&quot;), publicKey);
+console.log(sellado.length - 18); // 1155 bytes añadidos: clave X25519, texto cifrado ML-KEM, nonce, etiqueta, cabecera
+
+console.log((await open(sellado, secretKey)).toString()); // transferencia 0042</code></pre>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿ML-KEM es lo mismo que Kyber?</h3>
+<p>No exactamente. ML-KEM es la forma estandarizada de CRYSTALS-Kyber, publicada como FIPS 203 en agosto de 2024. Los cambios son pequeños, pero los dos no son compatibles entre sí.</p>
+<h3>¿ML-KEM es seguro frente a computadoras cuánticas?</h3>
+<p>No se conoce ningún ataque cuántico contra ML-KEM, y el NIST lo estandarizó con ese fin. Ningún algoritmo de clave pública tiene una prueba de que sea irrompible, y esa es una de las razones por las que suele desplegarse junto con un algoritmo clásico.</p>
+<h3>¿Basta con ML-KEM-768 o debo usar ML-KEM-1024?</h3>
+<p>ML-KEM-768 es el valor por defecto que recomienda el NIST y está en la categoría de seguridad 3, comparable a AES-192. ML-KEM-1024 da la categoría 5 con claves y textos cifrados más grandes. Algunas políticas gubernamentales para los sistemas más sensibles, como la suite CNSA 2.0 de la NSA, exigen ML-KEM-1024.</p>
+<h3>¿Puede ML-KEM cifrar un mensaje directamente?</h3>
+<p>No. ML-KEM solo produce un secreto compartido. El mensaje se cifra con un cifrado simétrico usando una clave derivada de ese secreto, que es lo que hace por ti una librería como pqc-vault.</p>
+<h3>¿Qué tan rápido es ML-KEM?</h3>
+<p>En tiempo de cálculo es comparable a un intercambio de claves de curva elíptica, y a menudo más rápido. El coste está en el tamaño: unos 1,2 kB la clave pública y 1,1 kB el texto cifrado con ML-KEM-768.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/">acuerdo de claves híbrido postcuántico ECDHE-MLKEM para TLS 1.3</a> (en inglés)</li>
+<li>OpenSSH, <a href="https://www.openssh.com/pq.html">criptografía postcuántica</a> (en inglés)</li>
+<li><a href="https://github.com/cryspen/libcrux">libcrux</a>, la implementación formalmente verificada que usa pqc-vault</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

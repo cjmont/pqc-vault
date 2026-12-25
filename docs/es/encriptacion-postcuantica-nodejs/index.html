@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación postcuántica en Node.js: tutorial paso a paso</title>
+<meta name="description" content="Cifra y firma datos en Node.js con criptografía postcuántica: instala pqc-vault, crea claves, sella un registro con ML-KEM-768 y firma con ML-DSA-65.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación postcuántica en Node.js: tutorial paso a paso">
+<meta property="og:description" content="Cifra y firma datos en Node.js con criptografía postcuántica: instala pqc-vault, crea claves, sella un registro con ML-KEM-768 y firma con ML-DSA-65.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/#article",
+   "headline": "Encriptación postcuántica en Node.js: tutorial paso a paso",
+   "description": "Cifra y firma datos en Node.js con criptografía postcuántica: instala pqc-vault, crea claves, sella un registro con ML-KEM-768 y firma con ML-DSA-65.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Node.js",
+    "sameAs": "https://en.wikipedia.org/wiki/Node.js"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Node.js admite criptografía postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí, de dos formas. Las versiones recientes incluyen ML-KEM y ML-DSA en node:crypto, como primitivas. Librerías como pqc-vault ofrecen una construcción completa de cifrado y firma en Node.js 20 y posteriores."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué versiones de Node.js admite pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Node.js 20 y posteriores, en Linux (glibc y musl), macOS y Windows, en x64 y arm64. Se incluyen binarios precompilados para esas ocho plataformas."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puedo usarlo con TypeScript y CommonJS?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. El paquete incluye declaraciones de tipos y funciona tanto con import como con require."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Cómo guardo las claves y los datos sellados?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Las claves y los mensajes sellados son bytes. Guárdalos en columnas binarias o como texto base64. Mantén las claves secretas en un gestor de secretos o en un servicio de gestión de claves."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Los datos están a salvo frente a las computadoras cuánticas?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La clave se acuerda con X25519 y ML-KEM-768 a la vez, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación postcuántica en Node.js: tutorial paso a paso",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación postcuántica en Node.js: tutorial paso a paso</h1>
+<p class="tagline">De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#goal">Qué vas a construir</a></li>
+<li><a href="#install">Paso 1: instalar</a></li>
+<li><a href="#keys">Paso 2: crear un par de claves</a></li>
+<li><a href="#encrypt">Paso 3: cifrar y descifrar un registro</a></li>
+<li><a href="#errors">Paso 4: gestionar los fallos</a></li>
+<li><a href="#sign">Paso 5: firmar y verificar</a></li>
+<li><a href="#builtin">¿Y node:crypto?</a></li>
+<li><a href="#production">Antes de pasar a producción</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>Qué vas a construir</h2>
+<p>Un pequeño programa de Node.js que cifra un registro para que solo quien tiene una clave secreta pueda leerlo, rechaza un registro que se ha movido o modificado, y firma un mensaje. El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave, y AES-256-GCM cifra los datos. Necesitas Node.js 20 o posterior.</p>
+</section>
+
+<section id="install">
+<h2>Paso 1: instalar</h2>
+<pre><code class="language-bash">npm install pqc-vault</code></pre>
+<p>El paquete trae binarios precompilados para Linux, macOS y Windows en x64 y arm64, así que no se compila nada durante la instalación. Funciona con <code>import</code> y con <code>require</code>, e incluye tipos de TypeScript.</p>
+</section>
+
+<section id="keys">
+<h2>Paso 2: crear un par de claves</h2>
+<p>Un par de claves tiene una clave pública, que cifra, y una clave secreta, que descifra. Créalo una vez y guarda las dos mitades en sitios distintos.</p>
+<pre><code class="language-js">import { generateKeypair, publicKeyFromSecret } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+console.log(publicKey.length, secretKey.length); // 1222 2438
+
+// Las claves son Buffers. Guárdalas como texto base64, por ejemplo en un gestor de secretos.
+const guardada = secretKey.toString(&quot;base64&quot;);
+const recuperada = Buffer.from(guardada, &quot;base64&quot;);
+
+// La clave pública siempre se puede recalcular a partir de la clave secreta.
+console.log((await publicKeyFromSecret(recuperada)).equals(publicKey)); // true</code></pre>
+<p>Entrega la clave pública a todos los servicios que escriben datos. Guarda la clave secreta solo donde se leen los datos, en un gestor de secretos o un servicio de gestión de claves, y nunca en el repositorio.</p>
+</section>
+
+<section id="encrypt">
+<h2>Paso 3: cifrar y descifrar un registro</h2>
+<p><code>seal</code> cifra hacia la clave pública y <code>open</code> descifra con la clave secreta. Los datos asociados dicen a qué sitio pertenece el registro. No se guardan en el resultado, pero el registro solo se abre con el mismo valor.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const registro = Buffer.from(JSON.stringify({ nombre: &quot;Ada Lovelace&quot;, iban: &quot;ES9121000418450200051332&quot; }));
+const aad = Buffer.from(&quot;clientes/842&quot;);
+
+const sellado = await seal(registro, publicKey, { aad });
+console.log(sellado.length - registro.length); // 1155
+
+// Guarda `sellado` en una columna binaria, o como texto base64.
+const abierto = await open(sellado, secretKey, { aad });
+console.log(JSON.parse(abierto.toString()).nombre); // Ada Lovelace</code></pre>
+</section>
+
+<section id="errors">
+<h2>Paso 4: gestionar los fallos</h2>
+<p>Cada fallo es un <code>PqcVaultError</code> con un <code>code</code> estable. <code>open</code> informa del mismo código para una clave equivocada, un mensaje modificado y unos datos asociados distintos, así que un atacante no aprende nada de la diferencia.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open, PqcVaultError } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const sellado = await seal(Buffer.from(&quot;saldo 1250,00&quot;), publicKey, { aad: Buffer.from(&quot;cuentas/7&quot;) });
+
+try {
+  // El registro se copió a otra cuenta.
+  await open(sellado, secretKey, { aad: Buffer.from(&quot;cuentas/8&quot;) });
+} catch (error) {
+  if (error instanceof PqcVaultError &amp;&amp; error.code === &quot;ERR_PQC_DECRYPTION_FAILED&quot;) {
+    console.log(&quot;rechazado&quot;); // rechazado
+  } else {
+    throw error;
+  }
+}</code></pre>
+</section>
+
+<section id="sign">
+<h2>Paso 5: firmar y verificar</h2>
+<p>Las firmas usan un par de claves aparte. También son híbridas: Ed25519 y ML-DSA-65, y las dos deben verificarse.</p>
+<pre><code class="language-js">import { generateSigningKeypair, sign, verify } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const mensaje = Buffer.from(JSON.stringify({ evento: &quot;pago.aprobado&quot;, id: &quot;po_3301&quot; }));
+
+const firma = await sign(mensaje, secretKey, { context: Buffer.from(&quot;webhook&quot;) });
+
+const valida = await verify(mensaje, firma, publicKey, { context: Buffer.from(&quot;webhook&quot;) });
+console.log(valida); // true</code></pre>
+<p><code>verify</code> se resuelve a <code>false</code> cuando una firma no se verifica. No lanza una excepción, así que comprueba su resultado.</p>
+</section>
+
+<section id="builtin">
+<h2>¿Y node:crypto?</h2>
+<p>Las versiones recientes de Node.js incluyen ML-DSA (desde la 24.6) y ML-KEM (desde la 24.7) en <code>node:crypto</code>, cuando Node.js está compilado con OpenSSL 3.5. Eso te da las primitivas. Para cifrar datos con ellas todavía tienes que combinar ML-KEM con un intercambio clásico, derivar la clave, dar formato al mensaje y validar las entradas por tu cuenta.</p>
+<p>pqc-vault hace esa construcción por ti, funciona en Node.js 20 y posteriores, y escribe el mismo formato desde Rust.</p>
+</section>
+
+<section id="production">
+<h2>Antes de pasar a producción</h2>
+<ul>
+<li><strong>Separa las claves.</strong> Los servicios que solo escriben datos necesitan la clave pública. Solo el servicio que lee tiene la clave secreta.</li>
+<li><strong>Pon nombre a tus claves.</strong> Guarda un identificador de clave junto a cada registro sellado, para poder rotar las claves.</li>
+<li><strong>Liga los registros a su sitio.</strong> Usa los datos asociados para el inquilino, la tabla y la fila.</li>
+<li><strong>Ten en cuenta los tamaños.</strong> Un registro sellado ocupa 1155 bytes más que los datos, y una firma ocupa 3379 bytes.</li>
+<li><strong>No registres secretos.</strong> Nunca escribas claves secretas ni datos descifrados en los registros de actividad.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Node.js admite criptografía postcuántica?</h3>
+<p>Sí, de dos formas. Las versiones recientes incluyen ML-KEM y ML-DSA en <code>node:crypto</code>, como primitivas. Librerías como pqc-vault ofrecen una construcción completa de cifrado y firma en Node.js 20 y posteriores.</p>
+<h3>¿Qué versiones de Node.js admite pqc-vault?</h3>
+<p>Node.js 20 y posteriores, en Linux (glibc y musl), macOS y Windows, en x64 y arm64. Se incluyen binarios precompilados para esas ocho plataformas.</p>
+<h3>¿Puedo usarlo con TypeScript y CommonJS?</h3>
+<p>Sí. El paquete incluye declaraciones de tipos y funciona tanto con <code>import</code> como con <code>require</code>.</p>
+<h3>¿Cómo guardo las claves y los datos sellados?</h3>
+<p>Las claves y los mensajes sellados son bytes. Guárdalos en columnas binarias o como texto base64. Mantén las claves secretas en un gestor de secretos o en un servicio de gestión de claves.</p>
+<h3>¿Los datos están a salvo frente a las computadoras cuánticas?</h3>
+<p>La clave se acuerda con X25519 y ML-KEM-768 a la vez, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a>: la API completa, los tamaños y los códigos de error</li>
+<li><a href="https://www.npmjs.com/package/pqc-vault">pqc-vault en npm</a></li>
+<li>Node.js, <a href="https://nodejs.org/api/crypto.html">documentación de Crypto</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: estándar de firma digital basado en retículos modulares</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

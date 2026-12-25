@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid post-quantum encryption: X25519 and ML-KEM together</title>
+<meta name="description" content="Hybrid post-quantum encryption combines a classical key exchange with ML-KEM, so data stays safe if either one holds. How it works, its uses and its cost.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Hybrid post-quantum encryption: X25519 and ML-KEM together">
+<meta property="og:description" content="Hybrid post-quantum encryption combines a classical key exchange with ML-KEM, so data stays safe if either one holds. How it works, its uses and its cost.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/#article",
+   "headline": "Hybrid post-quantum encryption: why X25519 and ML-KEM are used together",
+   "description": "Hybrid post-quantum encryption combines a classical key exchange with ML-KEM, so data stays safe if either one holds. How it works, its uses and its cost.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Hybrid cryptosystem",
+    "sameAs": "https://en.wikipedia.org/wiki/Hybrid_cryptosystem"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is hybrid encryption weaker than post-quantum encryption alone?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. With a sound combiner, a hybrid is at least as strong as the stronger of its two parts. The cost is extra bytes and a more complex implementation, not less security."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why not use ML-KEM alone?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-KEM has had fewer years of analysis and of implementation experience than elliptic curves. Combining it with X25519 means that a surprise in either one does not expose the data. Several national agencies recommend or require the hybrid approach during the transition."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will hybrid mode be needed forever?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Probably not. NIST expects hybrid solutions to be temporary, leading to a later move to post-quantum algorithms alone once confidence in them has grown."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does hybrid encryption protect against harvest now, decrypt later?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Recorded traffic can only be decrypted later if both halves are broken, and no quantum attack is known against the ML-KEM half. More in Harvest now, decrypt later."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is X25519MLKEM768?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It is the name of the hybrid key exchange used in TLS 1.3: an X25519 exchange and an ML-KEM-768 encapsulation run side by side, and both results feed the TLS key schedule."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Hybrid post-quantum encryption: why X25519 and ML-KEM are used together",
+     "item": "https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/" hreflang="es" lang="es">Español</a></p>
+<h1>Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</h1>
+<p class="tagline">One classical key exchange and one post-quantum, combined so that an attacker has to break both.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#what">What is hybrid post-quantum encryption?</a></li>
+<li><a href="#meanings">Two meanings of &quot;hybrid&quot;</a></li>
+<li><a href="#how">How the combination works</a></li>
+<li><a href="#where">Where it is used</a></li>
+<li><a href="#cost">What it costs</a></li>
+<li><a href="#positions">What the standards bodies say</a></li>
+<li><a href="#use">Hybrid encryption in Node.js</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>What is hybrid post-quantum encryption?</h2>
+<p>Hybrid post-quantum encryption runs two key exchanges for the same message, one classical (usually X25519) and one post-quantum (usually ML-KEM-768), and derives the encryption key from both results. The data stays confidential as long as at least one of the two is unbroken.</p>
+<p>It covers two risks at once. If a future quantum computer breaks the classical half, the post-quantum half still protects the data. If a flaw is discovered in the newer post-quantum algorithm, or in an implementation of it, the classical half still protects the data.</p>
+</section>
+
+<section id="meanings">
+<h2>Two meanings of &quot;hybrid&quot;</h2>
+<p>The word is used for two different things, and a system can be both:</p>
+<ul>
+<li><strong>Public-key plus symmetric.</strong> A public-key algorithm delivers a key, and a symmetric cipher such as AES encrypts the data with it. Almost all encryption works this way.</li>
+<li><strong>Classical plus post-quantum.</strong> Two public-key algorithms, one of each kind, deliver the key together. This is what &quot;hybrid&quot; means in post-quantum cryptography, and what this page is about.</li>
+</ul>
+</section>
+
+<section id="how">
+<h2>How the combination works</h2>
+<p>For each message, the sender does four things:</p>
+<ul>
+<li><strong>Classical exchange.</strong> It generates an ephemeral X25519 key pair and computes a shared secret with the recipient's X25519 public key.</li>
+<li><strong>Post-quantum encapsulation.</strong> It runs ML-KEM against the recipient's ML-KEM public key, which gives a ciphertext and a second shared secret.</li>
+<li><strong>Key derivation.</strong> It feeds both shared secrets into a key derivation function such as HKDF.</li>
+<li><strong>Encryption.</strong> It encrypts the data with the derived key and an authenticated cipher such as AES-256-GCM.</li>
+</ul>
+<p>How the two secrets are combined matters. Careful combiners, such as X-Wing, also mix public values of the exchange into the derivation, which ties the key to this exchange and to this recipient.</p>
+</section>
+
+<section id="where">
+<h2>Where it is used</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Where</th><th scope="col">Combination</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td>TLS 1.3</td><td>X25519 + ML-KEM-768 (X25519MLKEM768)</td><td>Supported by the major browsers</td></tr>
+<tr><td>OpenSSH</td><td>X25519 + ML-KEM-768 (mlkem768x25519-sha256)</td><td>Default key exchange since OpenSSH 10.0 (April 2025)</td></tr>
+<tr><td>Signal</td><td>Elliptic curve + post-quantum KEM (PQXDH)</td><td>Deployed since 2023</td></tr>
+<tr><td>iMessage</td><td>Elliptic curve + post-quantum KEM (PQ3)</td><td>Deployed since 2024</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="cost">
+<h2>What it costs</h2>
+<p>Mostly bytes. X25519 adds 32 bytes to a message and ML-KEM-768 adds a ciphertext of 1088 bytes. The public key also grows, to a little over 1.2 kB. Computing time is small: both operations take well under a millisecond on current processors.</p>
+<p>For data at rest and for most protocols this overhead is negligible. It matters most where many small messages are exchanged, or where a handshake no longer fits in one network packet.</p>
+</section>
+
+<section id="positions">
+<h2>What the standards bodies say</h2>
+<p>NIST's transition plan accommodates hybrid techniques, and notes that they add complexity and are expected to be a temporary step before using post-quantum algorithms alone. The NCSC in the United Kingdom also recommends treating a hybrid scheme as an interim measure. Both see hybrid as a reasonable way to start, not as the end state.</p>
+</section>
+
+<section id="use">
+<h2>Hybrid encryption in Node.js</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> does this construction in one call, with X25519, ML-KEM-768, HKDF-SHA256 and AES-256-GCM, and binds the key to the recipient's public key. Associated data ties a sealed message to its place, so it cannot be moved to another record.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const aad = Buffer.from(&quot;customers/842/iban&quot;);
+
+const sealed = await seal(Buffer.from(&quot;ES9121000418450200051332&quot;), publicKey, { aad });
+console.log((await open(sealed, secretKey, { aad })).toString()); // ES9121000418450200051332</code></pre>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Is hybrid encryption weaker than post-quantum encryption alone?</h3>
+<p>No. With a sound combiner, a hybrid is at least as strong as the stronger of its two parts. The cost is extra bytes and a more complex implementation, not less security.</p>
+<h3>Why not use ML-KEM alone?</h3>
+<p>ML-KEM has had fewer years of analysis and of implementation experience than elliptic curves. Combining it with X25519 means that a surprise in either one does not expose the data. Several national agencies recommend or require the hybrid approach during the transition.</p>
+<h3>Will hybrid mode be needed forever?</h3>
+<p>Probably not. NIST expects hybrid solutions to be temporary, leading to a later move to post-quantum algorithms alone once confidence in them has grown.</p>
+<h3>Does hybrid encryption protect against harvest now, decrypt later?</h3>
+<p>Yes. Recorded traffic can only be decrypted later if both halves are broken, and no quantum attack is known against the ML-KEM half. More in <a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later</a>.</p>
+<h3>What is X25519MLKEM768?</h3>
+<p>It is the name of the hybrid key exchange used in TLS 1.3: an X25519 exchange and an ML-KEM-768 encapsulation run side by side, and both results feed the TLS key schedule.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/">Post-quantum hybrid ECDHE-MLKEM key agreement for TLS 1.3</a></li>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/">X-Wing: general-purpose hybrid post-quantum KEM</a></li>
+<li>OpenSSH, <a href="https://www.openssh.com/pq.html">Post-Quantum Cryptography</a></li>
+<li>Signal, <a href="https://signal.org/docs/specifications/pqxdh/">The PQXDH key agreement protocol</a></li>
+<li>Apple, <a href="https://security.apple.com/blog/imessage-pq3/">iMessage with PQ3</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: Transition to Post-Quantum Cryptography Standards</a></li>
+<li>NCSC (United Kingdom), <a href="https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography">Next steps in preparing for post-quantum cryptography</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

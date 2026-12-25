@@ -278,6 +278,859 @@ No. It creates keys and uses them, and leaves storage and rotation to you. Keep 
 
 ---
 
+# Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm
+
+> AES-256 is considered safe against quantum computers. What Grover's algorithm does to symmetric keys, and why the weak point is how the AES key is delivered.
+
+Page: https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## The short answer
+
+Yes. AES-256 is considered safe against quantum computers. The best known quantum attack, Grover's algorithm, reduces the work of finding a 256-bit key from 2 to the power of 256 operations to about 2 to the power of 128, which is still far beyond reach.
+
+What a quantum computer breaks is the public-key step that delivers the AES key: RSA, Diffie-Hellman and elliptic curves. An AES-256 key agreed with one of those is only as safe as that exchange.
+
+## What Grover's algorithm does
+
+Grover's algorithm, published by Lov Grover in 1996, searches through N possibilities in about the square root of N steps. Applied to a cipher, it finds a key of n bits in about 2 to the power of n/2 quantum evaluations of the cipher, where an ordinary computer needs about 2 to the power of n.
+
+On paper that halves the effective key length. In practice the attack is worse for the attacker than the number suggests:
+
+- **It does not parallelise well.** Splitting the search across many quantum computers gains much less than it does for a classical search.
+- **Each step is expensive.** Every one of those steps is a full AES computation on error-corrected qubits, and the steps run one after another for the whole attack.
+- **NIST expects little from it.** NIST's guidance is that Grover's algorithm will quite likely provide little or no advantage in attacking AES.
+
+## Symmetric algorithms against a quantum computer
+
+| Algorithm | Key or output size | Against Grover's algorithm, on paper | Verdict |
+| --- | --- | --- | --- |
+| AES-128 | 128-bit key | About 64 bits | Still accepted by NIST. AES-256 gives a wider margin |
+| AES-192 | 192-bit key | About 96 bits | Holds |
+| AES-256 | 256-bit key | About 128 bits | Holds |
+| ChaCha20 | 256-bit key | About 128 bits | Holds |
+| SHA-256 | 256-bit output | About 128 bits against preimages | Holds |
+| SHA-384, SHA-512, SHA-3 | 256-bit output or more | 128 bits or more against preimages | Hold |
+| HMAC-SHA256, HKDF-SHA256 | 256-bit keys | About 128 bits | Hold |
+
+## Where the real weakness is
+
+Data is almost never protected by AES alone. Something delivers or protects the AES key, and that is usually a public-key algorithm:
+
+- **In a connection**, the AES key comes from a key exchange such as ECDH. Break the exchange and the key is known.
+- **In stored data**, the AES key is often wrapped with an RSA or elliptic-curve public key, in a key management system or in the file itself.
+- **In a backup or an export**, the same wrapped key travels with the data.
+
+A quantum computer attacks that step with Shor's algorithm and never touches AES. That is also what makes [harvest now, decrypt later](https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/) work.
+
+## What to do
+
+- **Keep AES-256** for the data. It does not need replacing.
+- **Prefer 256-bit keys** over 128-bit keys for data that must stay secret for many years.
+- **Replace the key exchange or the key wrapping** with ML-KEM, or with a hybrid of ML-KEM and X25519.
+- **Use an authenticated mode** such as AES-256-GCM, so that modified data is rejected.
+
+## AES-256 with a post-quantum key exchange
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) encrypts the data with AES-256-GCM and agrees the key with X25519 and ML-KEM-768 together, so the key is not exposed by breaking an elliptic curve.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+// A fresh AES-256-GCM key is derived for every message.
+const first = await seal(Buffer.from("statement 2026-12"), publicKey);
+const second = await seal(Buffer.from("statement 2026-12"), publicKey);
+console.log(first.equals(second)); // false
+
+console.log((await open(first, secretKey)).toString()); // statement 2026-12
+```
+
+## Frequently asked questions
+
+### Can a quantum computer break AES-256?
+
+No attack is known that would. Grover's algorithm leaves AES-256 with about 128 bits of security, which is considered safe, and the attack is harder to run than that number suggests.
+
+### Is AES-128 quantum-safe?
+
+NIST continues to accept AES-128 and expects Grover's algorithm to give little or no practical advantage against it. Its margin is smaller, so AES-256 is the usual recommendation for data that must stay secret for a long time.
+
+### Do I need to replace AES with a post-quantum cipher?
+
+No. There is no post-quantum replacement for AES because none is needed. Post-quantum cryptography replaces public-key algorithms: key exchange and signatures.
+
+### Are SHA-256 and SHA-3 quantum-safe?
+
+Yes. Hash functions lose some strength on paper to Grover's algorithm, but SHA-256, SHA-384, SHA-512 and SHA-3 keep a comfortable margin, and NIST has not asked for them to be replaced.
+
+### If AES-256 is safe, why do I need post-quantum encryption?
+
+Because the AES key has to reach the other side, or be stored, and that step uses public-key cryptography. If it uses RSA or elliptic curves, a quantum computer recovers the AES key without attacking AES at all.
+
+## Sources
+
+- Lov Grover, [A fast quantum mechanical algorithm for database search](https://arxiv.org/abs/quant-ph/9605043)
+- NIST, [Post-Quantum Cryptography: frequently asked questions](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- NIST, [IR 8105: Report on Post-Quantum Cryptography](https://csrc.nist.gov/pubs/ir/8105/final)
+
+---
+
+# Harvest now, decrypt later: the quantum threat to data you send today
+
+> Harvest now, decrypt later means recording encrypted data today to decrypt it once a quantum computer exists. Which data is at risk, Mosca's rule and how to defend.
+
+Page: https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What is harvest now, decrypt later?
+
+Harvest now, decrypt later is an attack in two steps separated by years. Today, an attacker records encrypted traffic or copies encrypted files that they cannot read. Later, once a quantum computer can break the key exchange that protected them, they decrypt what they kept. It is also called store now, decrypt later, and retrospective decryption.
+
+The attack needs no quantum computer today, only storage. That makes it the main reason to adopt post-quantum encryption before quantum computers can break anything.
+
+## How the attack works
+
+- **Record.** The attacker captures a connection, including the handshake in which both sides agree on a key with RSA or an elliptic curve.
+- **Keep.** The recording is stored. Storage is cheap, and the attacker only needs to keep what looks valuable.
+- **Break the key exchange.** With a large quantum computer, Shor's algorithm recovers the session key from the recorded handshake.
+- **Decrypt.** With the session key, the recorded data is decrypted, even though the symmetric cipher, such as AES-256, was never broken.
+
+Nothing can be done afterwards. Data that was sent under a classical key exchange stays exposed for as long as someone holds a copy.
+
+## Which data is at risk
+
+The risk depends on how long the data must stay secret:
+
+| Data | How long it must stay secret | Risk |
+| --- | --- | --- |
+| Session tokens, one-time codes | Minutes to days | Low |
+| Payment card numbers | A few years | Moderate |
+| Personal and identity documents | Decades | High |
+| Medical and genetic records | A lifetime | High |
+| Trade secrets, source code, designs | Years to decades | High |
+| Government and legal files | Decades | High |
+
+## Mosca's rule
+
+Michele Mosca put the question in one inequality. Let X be the number of years the data must stay secret, Y the number of years it takes to migrate your systems, and Z the number of years until a quantum computer can break today's public-key cryptography. If X plus Y is greater than Z, the data is already at risk.
+
+Nobody knows Z. X and Y are known to you, and for long-lived data their sum is often more than ten years.
+
+## What it does not affect
+
+- **Signatures and authentication.** A signature cannot be forged retroactively, so a login or a signature checked today is not undone later. Signing keys that must be trusted for many years are a separate concern.
+- **Symmetric encryption with keys that never travelled.** Data encrypted with AES-256 under a key that was never sent or wrapped with a public-key algorithm is not exposed by this attack.
+
+The second point has a catch. Most stored data is encrypted with a key that is itself wrapped with RSA or an elliptic curve. If the wrapped key is copied along with the data, the attack applies.
+
+## How to defend
+
+- **Use post-quantum key exchange now.** For connections, enable the hybrid X25519 and ML-KEM-768 exchange in TLS 1.3 and SSH. It protects everything sent from that day on.
+- **Protect stored data the same way.** Encrypt long-lived records to a post-quantum or hybrid public key, and wrap the keys of existing data again.
+- **Start with the longest-lived data.** Order the work by how long each kind of data must stay secret.
+- **Keep less.** Data that is not stored or sent cannot be harvested.
+
+## Sealing a long-lived record
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) encrypts to a hybrid public key, X25519 plus ML-KEM-768, so a copy made today cannot be opened by breaking the elliptic curve alone.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+// The vault keeps the secret key. Application servers hold only the public key.
+const { publicKey, secretKey } = await generateKeypair();
+
+const record = Buffer.from(JSON.stringify({ patient: "p_1907", diagnosis: "J45.909" }));
+const sealed = await seal(record, publicKey, { aad: Buffer.from("patients/p_1907") });
+
+const opened = await open(sealed, secretKey, { aad: Buffer.from("patients/p_1907") });
+console.log(JSON.parse(opened.toString()).patient); // p_1907
+```
+
+## Frequently asked questions
+
+### Is harvest now, decrypt later happening today?
+
+It cannot be observed directly, because recording traffic leaves no trace. Security agencies treat it as a present threat: NIST, CISA and the NSA name it as a reason to migrate now, and OpenSSH warns about it when a connection does not use a post-quantum key exchange.
+
+### Does AES-256 protect against harvest now, decrypt later?
+
+Only if the key was not delivered with a quantum-vulnerable algorithm. AES-256 itself holds, but the attack goes after the key exchange or the key wrapping, and reads the AES key from there.
+
+### Is data I sent last year already exposed?
+
+If it was recorded and it travelled under a classical key exchange, it can be decrypted once a quantum computer exists. That cannot be changed. What can be changed is how data is protected from now on.
+
+### Does TLS 1.3 protect against it?
+
+Only with a post-quantum or hybrid key exchange. TLS 1.3 with X25519 alone gives forward secrecy against today's attackers, but a recorded handshake can still be broken by a quantum computer. With X25519MLKEM768 that is no longer enough for the attacker.
+
+### When should I act?
+
+Now, for data that must stay secret for many years. The defence only protects data sent or stored after it is in place.
+
+## Sources
+
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- CISA, NSA and NIST, [Quantum-Readiness: Migration to Post-Quantum Cryptography](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography)
+- OpenSSH, [Post-Quantum Cryptography](https://www.openssh.com/pq.html)
+- Michele Mosca, [Cybersecurity in an era with quantum computers: will we be ready?](https://eprint.iacr.org/2015/1075)
+
+---
+
+# Hybrid post-quantum encryption: why X25519 and ML-KEM are used together
+
+> Hybrid post-quantum encryption combines a classical key exchange with ML-KEM, so data stays safe if either one holds. How it works, its uses and its cost.
+
+Page: https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What is hybrid post-quantum encryption?
+
+Hybrid post-quantum encryption runs two key exchanges for the same message, one classical (usually X25519) and one post-quantum (usually ML-KEM-768), and derives the encryption key from both results. The data stays confidential as long as at least one of the two is unbroken.
+
+It covers two risks at once. If a future quantum computer breaks the classical half, the post-quantum half still protects the data. If a flaw is discovered in the newer post-quantum algorithm, or in an implementation of it, the classical half still protects the data.
+
+## Two meanings of "hybrid"
+
+The word is used for two different things, and a system can be both:
+
+- **Public-key plus symmetric.** A public-key algorithm delivers a key, and a symmetric cipher such as AES encrypts the data with it. Almost all encryption works this way.
+- **Classical plus post-quantum.** Two public-key algorithms, one of each kind, deliver the key together. This is what "hybrid" means in post-quantum cryptography, and what this page is about.
+
+## How the combination works
+
+For each message, the sender does four things:
+
+- **Classical exchange.** It generates an ephemeral X25519 key pair and computes a shared secret with the recipient's X25519 public key.
+- **Post-quantum encapsulation.** It runs ML-KEM against the recipient's ML-KEM public key, which gives a ciphertext and a second shared secret.
+- **Key derivation.** It feeds both shared secrets into a key derivation function such as HKDF.
+- **Encryption.** It encrypts the data with the derived key and an authenticated cipher such as AES-256-GCM.
+
+How the two secrets are combined matters. Careful combiners, such as X-Wing, also mix public values of the exchange into the derivation, which ties the key to this exchange and to this recipient.
+
+## Where it is used
+
+| Where | Combination | Status |
+| --- | --- | --- |
+| TLS 1.3 | X25519 + ML-KEM-768 (X25519MLKEM768) | Supported by the major browsers |
+| OpenSSH | X25519 + ML-KEM-768 (mlkem768x25519-sha256) | Default key exchange since OpenSSH 10.0 (April 2025) |
+| Signal | Elliptic curve + post-quantum KEM (PQXDH) | Deployed since 2023 |
+| iMessage | Elliptic curve + post-quantum KEM (PQ3) | Deployed since 2024 |
+
+## What it costs
+
+Mostly bytes. X25519 adds 32 bytes to a message and ML-KEM-768 adds a ciphertext of 1088 bytes. The public key also grows, to a little over 1.2 kB. Computing time is small: both operations take well under a millisecond on current processors.
+
+For data at rest and for most protocols this overhead is negligible. It matters most where many small messages are exchanged, or where a handshake no longer fits in one network packet.
+
+## What the standards bodies say
+
+NIST's transition plan accommodates hybrid techniques, and notes that they add complexity and are expected to be a temporary step before using post-quantum algorithms alone. The NCSC in the United Kingdom also recommends treating a hybrid scheme as an interim measure. Both see hybrid as a reasonable way to start, not as the end state.
+
+## Hybrid encryption in Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) does this construction in one call, with X25519, ML-KEM-768, HKDF-SHA256 and AES-256-GCM, and binds the key to the recipient's public key. Associated data ties a sealed message to its place, so it cannot be moved to another record.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const aad = Buffer.from("customers/842/iban");
+
+const sealed = await seal(Buffer.from("ES9121000418450200051332"), publicKey, { aad });
+console.log((await open(sealed, secretKey, { aad })).toString()); // ES9121000418450200051332
+```
+
+## Frequently asked questions
+
+### Is hybrid encryption weaker than post-quantum encryption alone?
+
+No. With a sound combiner, a hybrid is at least as strong as the stronger of its two parts. The cost is extra bytes and a more complex implementation, not less security.
+
+### Why not use ML-KEM alone?
+
+ML-KEM has had fewer years of analysis and of implementation experience than elliptic curves. Combining it with X25519 means that a surprise in either one does not expose the data. Several national agencies recommend or require the hybrid approach during the transition.
+
+### Will hybrid mode be needed forever?
+
+Probably not. NIST expects hybrid solutions to be temporary, leading to a later move to post-quantum algorithms alone once confidence in them has grown.
+
+### Does hybrid encryption protect against harvest now, decrypt later?
+
+Yes. Recorded traffic can only be decrypted later if both halves are broken, and no quantum attack is known against the ML-KEM half. More in [Harvest now, decrypt later](https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/).
+
+### What is X25519MLKEM768?
+
+It is the name of the hybrid key exchange used in TLS 1.3: an X25519 exchange and an ML-KEM-768 encapsulation run side by side, and both results feed the TLS key schedule.
+
+## Sources
+
+- IETF, [Post-quantum hybrid ECDHE-MLKEM key agreement for TLS 1.3](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/)
+- IETF, [X-Wing: general-purpose hybrid post-quantum KEM](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/)
+- OpenSSH, [Post-Quantum Cryptography](https://www.openssh.com/pq.html)
+- Signal, [The PQXDH key agreement protocol](https://signal.org/docs/specifications/pqxdh/)
+- Apple, [iMessage with PQ3](https://security.apple.com/blog/imessage-pq3/)
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- NCSC (United Kingdom), [Next steps in preparing for post-quantum cryptography](https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography)
+
+---
+
+# Migrating to post-quantum cryptography: deadlines and a practical checklist
+
+> How to migrate to post-quantum cryptography: the deadlines set by NIST, the UK NCSC and the EU, what to change first, and a step-by-step checklist for software teams.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-migration/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Why migrate now
+
+Migrating to post-quantum cryptography means replacing RSA, Diffie-Hellman and elliptic curves with algorithms that a quantum computer is not known to break. No such computer exists yet, but two things make the work current. Encrypted data recorded today can be decrypted later, and finding and replacing every use of public-key cryptography in a system takes years.
+
+## The deadlines
+
+| Who | Date | What |
+| --- | --- | --- |
+| NIST, United States | After 2030 | Quantum-vulnerable public-key algorithms are deprecated |
+| NIST, United States | After 2035 | They are disallowed under NIST standards |
+| United States federal agencies | 31 December 2030 | Post-quantum key establishment in high-value and high-impact systems |
+| United States federal agencies | 31 December 2031 | Post-quantum signatures in those systems |
+| NCSC, United Kingdom | 2028 | Discovery done and a migration plan in place |
+| NCSC, United Kingdom | 2031 | Highest-priority migrations carried out |
+| NCSC, United Kingdom | 2035 | Migration complete |
+| European Union roadmap | End of 2026 | Every member state has started the transition |
+| European Union roadmap | End of 2030 | High-risk use cases are protected |
+
+These dates bind governments and their suppliers first. Other organisations inherit them through contracts, audits and sector rules, and they are a sound reference for any plan.
+
+## What to migrate first
+
+| Priority | What | Why |
+| --- | --- | --- |
+| 1 | Key exchange for data that must stay secret for years | It can be recorded today and decrypted later |
+| 2 | Stored data whose keys are wrapped with RSA or elliptic curves | A copy of the data and of the wrapped key is enough for a later attack |
+| 3 | Long-lived signing keys: roots, firmware, code signing | They must still be trusted when quantum computers exist |
+| 4 | Everything else: short-lived signatures, internal authentication | At risk only once a quantum computer exists |
+
+## A checklist
+
+- **Make an inventory.** List where public-key cryptography is used: TLS, SSH, VPNs, key management, stored data, tokens, certificates, code signing, third-party services.
+- **Classify the data.** For each kind of data, write down how many years it must stay secret.
+- **Turn on hybrid key exchange.** Enable X25519 with ML-KEM-768 in TLS 1.3 and SSH wherever your software supports it. This is often a configuration change or an upgrade.
+- **Protect stored data.** Encrypt long-lived records to a post-quantum or hybrid public key, and wrap the existing data keys again.
+- **Plan the signatures.** Start with the keys that cannot be replaced easily once they are deployed.
+- **Build in agility.** Record which algorithm protected each piece of data, so that the next change is a migration and not a rewrite.
+- **Measure.** Keys, ciphertexts and signatures are larger. Check database columns, message size limits and handshake sizes.
+- **Ask your suppliers.** Cloud providers, payment processors and vendors of hardware security modules have their own timelines, and yours depends on theirs.
+
+## Common mistakes
+
+- **Waiting for a quantum computer to be announced.** By then, recorded data is already readable.
+- **Writing the algorithms yourself.** Use vetted, tested implementations. Subtle mistakes in this code leak keys.
+- **Replacing AES.** AES-256 holds. The work is in the public-key parts.
+- **Dropping the classical algorithm at once.** A hybrid keeps you safe if a flaw is found in the newer algorithm.
+- **Forgetting old data.** Backups and archives encrypted years ago keep their original protection until someone encrypts them again.
+
+## Starting with stored data in Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) covers the stored-data step for Node.js and Rust: records are sealed to a hybrid public key, X25519 plus ML-KEM-768. Putting a key identifier in the associated data makes later key rotation straightforward.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const keys = { "2026-12": await generateKeypair() };
+const current = "2026-12";
+
+// Seal: remember which key was used, and bind it into the message.
+const row = {
+  keyId: current,
+  sealed: await seal(Buffer.from("IBAN ES9121000418450200051332"), keys[current].publicKey, {
+    aad: Buffer.from(`customers/842/iban/${current}`),
+  }),
+};
+
+// Open: pick the key by its identifier.
+const opened = await open(row.sealed, keys[row.keyId].secretKey, {
+  aad: Buffer.from(`customers/842/iban/${row.keyId}`),
+});
+console.log(opened.toString()); // IBAN ES9121000418450200051332
+```
+
+## Frequently asked questions
+
+### When do I have to migrate to post-quantum cryptography?
+
+For high-value United States federal systems, by the end of 2030 for key establishment and by the end of 2031 for signatures. NIST disallows the old algorithms after 2035, the United Kingdom aims to finish by 2035, and the European Union asks for high-risk use cases to be protected by the end of 2030.
+
+### What is a cryptographic inventory?
+
+It is a list of every place where a system uses cryptography, with the algorithm, the key size, the library and the data it protects. It is the first step of every migration plan, because nothing can be replaced until it is found.
+
+### What is crypto-agility?
+
+Crypto-agility is the ability to change a cryptographic algorithm without redesigning the system. In practice it means versioned formats, algorithm identifiers stored with the data, and cryptography kept behind one interface.
+
+### Do small companies need to migrate?
+
+Yes, if they hold data that must stay secret for years, or sell to customers who are subject to these deadlines. Most of the work is upgrading software and turning on what it already supports.
+
+### How long does a migration take?
+
+Years for a large organisation, mainly because of the inventory, the suppliers and the legacy systems. A single application that stores sensitive data can protect new data in days, and that is where to begin.
+
+## Sources
+
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- NCSC (United Kingdom), [Timelines for migration to post-quantum cryptography](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines)
+- European Commission, [Post-quantum cryptography](https://digital-strategy.ec.europa.eu/en/policies/post-quantum-cryptography)
+- European Commission, [A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography)
+- CISA, NSA and NIST, [Quantum-Readiness: Migration to Post-Quantum Cryptography](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography)
+
+---
+
+# Post-quantum digital signatures: ML-DSA explained
+
+> ML-DSA is the NIST post-quantum standard for digital signatures (FIPS 204). How it compares with SLH-DSA and Falcon, its sizes and when to switch.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What is a post-quantum digital signature?
+
+A post-quantum digital signature is a signature made with an algorithm that a quantum computer is not known to break. The signatures in use today, RSA, ECDSA and Ed25519, rest on problems that Shor's algorithm solves, so a large quantum computer could compute a private key from its public key and forge signatures with it.
+
+ML-DSA (Module-Lattice-Based Digital Signature Algorithm) is the general-purpose replacement. NIST standardised it in FIPS 204 in August 2024, derived from CRYSTALS-Dilithium.
+
+## The post-quantum signature options
+
+| Algorithm | Standard | Built on | Signature size | Best for |
+| --- | --- | --- | --- | --- |
+| ML-DSA | FIPS 204 | Lattices | 2420 to 4627 bytes | General use |
+| SLH-DSA | FIPS 205 | Hash functions | 7856 to 49856 bytes | A conservative alternative where signatures are rare |
+| Falcon (FN-DSA) | In development | Lattices | About 666 to 1280 bytes | Where signature size matters most |
+| LMS and XMSS | NIST SP 800-208 | Hash functions | A few kilobytes | Firmware and software signing, with strict key state |
+
+LMS and XMSS are stateful: each one-time key may sign a single message, so the signer must keep track of which ones were used. NIST does not intend them for general use.
+
+## ML-DSA sizes
+
+| Parameter set | Security category | Public key | Secret key | Signature |
+| --- | --- | --- | --- | --- |
+| ML-DSA-44 | 2 | 1312 bytes | 2560 bytes | 2420 bytes |
+| ML-DSA-65 | 3 | 1952 bytes | 4032 bytes | 3309 bytes |
+| ML-DSA-87 | 5 | 2592 bytes | 4896 bytes | 4627 bytes |
+
+An Ed25519 public key is 32 bytes and its signature 64 bytes, so the change is mostly one of size. Signing and verifying with ML-DSA are fast on ordinary processors.
+
+## How urgent are signatures?
+
+Less urgent than encryption, but not optional. A signature cannot be forged retroactively: a signature checked today was valid today, whatever happens later. That makes signatures different from encrypted data, which can be recorded now and decrypted later.
+
+What matters is how long a signing key or a signed object must be trusted:
+
+- **Short-lived signatures**, such as a login challenge, are at risk only once a quantum computer exists.
+- **Long-lived keys**, such as root certificates and the firmware signing keys built into devices, must still be trusted in ten or twenty years, so they should move first.
+- **Signed documents** that must be verifiable for decades, such as contracts and records, need a signature that nobody will be able to forge then.
+
+NIST's transition plan deprecates RSA, ECDSA and EdDSA signatures after 2030 and disallows them under its standards after 2035.
+
+## Hybrid signatures
+
+A hybrid signature is two signatures on the same message, one classical and one post-quantum, and it is valid only if both verify. A forger would have to break both algorithms. It protects against a quantum computer and against a flaw being found in the newer algorithm or in its implementation.
+
+## Signing with ML-DSA in Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) signs with Ed25519 and ML-DSA-65 together. A context says what the signature is for, so a signature made for one purpose cannot be replayed for another.
+
+```js
+import { generateSigningKeypair, sign, verify } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const order = Buffer.from("pay 250.00 EUR to ES9121000418450200051332");
+const context = Buffer.from("payment-order");
+
+const signature = await sign(order, secretKey, { context });
+console.log(signature.length); // 3379 bytes: Ed25519 + ML-DSA-65
+
+console.log(await verify(order, signature, publicKey, { context })); // true
+console.log(await verify(order, signature, publicKey, { context: Buffer.from("login") })); // false
+```
+
+Always check the value `verify` returns: it resolves to `false` for a signature that does not verify.
+
+## Frequently asked questions
+
+### Is ML-DSA the same as Dilithium?
+
+ML-DSA is the standardised form of CRYSTALS-Dilithium, published as FIPS 204. NIST made changes during standardisation, so signatures made by Dilithium implementations from the competition do not verify with ML-DSA.
+
+### Can a quantum computer forge an Ed25519 or RSA signature?
+
+A large enough one could. Shor's algorithm recovers the private key from the public key for RSA, ECDSA and Ed25519. No quantum computer built so far is able to do it.
+
+### Why are post-quantum signatures so large?
+
+The mathematical problems that resist quantum computers need larger keys and signatures than elliptic curves. An ML-DSA-65 signature is 3309 bytes where Ed25519 needs 64. For most applications that is acceptable. It matters in protocols that carry many signatures, such as certificate chains.
+
+### Should I use ML-DSA or SLH-DSA?
+
+ML-DSA for general use: it is fast and its signatures are much smaller. SLH-DSA depends only on hash functions, which makes it the conservative choice for a few long-lived signatures, such as firmware.
+
+### What is a signature context?
+
+A context is a short label, up to 255 bytes, that is bound into the signature. Verification succeeds only with the same context, so a signature made for a login cannot be presented as a payment order.
+
+## Sources
+
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+- NIST, [FIPS 205: Stateless Hash-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/205/final)
+- NIST, [SP 800-208: Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- [Falcon](https://falcon-sign.info/), the signature scheme that FN-DSA is derived from
+
+---
+
+# ML-KEM explained: what it is, how it works and how it differs from Kyber
+
+> ML-KEM is the NIST post-quantum standard for agreeing on keys (FIPS 203). How a KEM works, its three parameter sets, and why ML-KEM does not interoperate with Kyber.
+
+Page: https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What is ML-KEM?
+
+ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism) is the post-quantum algorithm that NIST standardised in FIPS 203 for agreeing on a secret key over a public channel. It replaces the key exchanges that a quantum computer would break: RSA key transport, Diffie-Hellman and elliptic-curve Diffie-Hellman. It was derived from CRYSTALS-Kyber, the algorithm that won the NIST competition.
+
+No quantum attack is known against it. Its security rests on the Module Learning With Errors problem, a problem over lattices for which no efficient algorithm is known on ordinary or quantum computers.
+
+## How a key-encapsulation mechanism works
+
+A key-encapsulation mechanism (KEM) has three operations:
+
+- **Key generation.** The recipient creates a public encapsulation key and a secret decapsulation key, and publishes the first.
+- **Encapsulation.** The sender uses the public key to produce two things: a ciphertext, which is sent, and a 32-byte shared secret, which is kept.
+- **Decapsulation.** The recipient uses the secret key and the ciphertext to compute the same 32-byte shared secret.
+
+The shared secret then feeds a key derivation function, and the derived key encrypts the data with a symmetric cipher such as AES-256-GCM. A KEM never encrypts the data itself.
+
+## Parameter sets
+
+| Parameter set | Security category | Encapsulation key | Decapsulation key | Ciphertext |
+| --- | --- | --- | --- | --- |
+| ML-KEM-512 | 1 | 800 bytes | 1632 bytes | 768 bytes |
+| ML-KEM-768 | 3 | 1184 bytes | 2400 bytes | 1088 bytes |
+| ML-KEM-1024 | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
+
+NIST recommends ML-KEM-768 as the default. It is the parameter set that TLS 1.3 in browsers and OpenSSH use, combined with X25519.
+
+## ML-KEM vs Kyber: what changed
+
+ML-KEM is Kyber with a small number of changes made during standardisation. They are enough for the two to produce different results:
+
+| | Kyber (round 3) | ML-KEM (FIPS 203) |
+| --- | --- | --- |
+| Shared secret | Derived by hashing an intermediate key together with the ciphertext | Output directly, always 32 bytes |
+| Encapsulation randomness | Hashed before use | Used as it is generated |
+| Input checks | Not required | The encapsulation key and the decapsulation key must be checked |
+| Key generation | The seed is expanded on its own | The parameter set is mixed into the seed expansion |
+| Interoperates with | Other Kyber implementations | Other ML-KEM implementations |
+
+An implementation of Kyber and an implementation of ML-KEM cannot talk to each other, even at the same security level. Libraries and protocols that shipped Kyber during the competition have moved, or are moving, to ML-KEM. New systems should use ML-KEM.
+
+## Why it is used in hybrid mode
+
+ML-KEM is newer than the elliptic curves it replaces, so most deployments run it together with X25519 and derive the key from both. The data stays safe if either one holds. The details are in [Hybrid post-quantum encryption](https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/).
+
+## Using ML-KEM-768 from Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) wraps ML-KEM-768, X25519 and AES-256-GCM in two functions. `seal` runs the encapsulation and encrypts, and `open` runs the decapsulation and decrypts. The ML-KEM implementation comes from libcrux, which is formally verified, and both keys are checked as FIPS 203 requires.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const sealed = await seal(Buffer.from("wire transfer 0042"), publicKey);
+console.log(sealed.length - 18); // 1155 bytes added: X25519 key, ML-KEM ciphertext, nonce, tag, header
+
+console.log((await open(sealed, secretKey)).toString()); // wire transfer 0042
+```
+
+## Frequently asked questions
+
+### Is ML-KEM the same as Kyber?
+
+Not exactly. ML-KEM is the standardised form of CRYSTALS-Kyber, published as FIPS 203 in August 2024. The changes are small, but the two do not interoperate.
+
+### Is ML-KEM quantum-safe?
+
+No quantum attack is known against ML-KEM, and NIST standardised it for that purpose. No public-key algorithm is proven unbreakable, which is one reason it is usually deployed together with a classical algorithm.
+
+### Is ML-KEM-768 enough, or should I use ML-KEM-1024?
+
+ML-KEM-768 is the default NIST recommends and sits at security category 3, comparable to AES-192. ML-KEM-1024 gives category 5 with larger keys and ciphertexts. Some government policies for the most sensitive systems, such as the CNSA 2.0 suite of the NSA, require ML-KEM-1024.
+
+### Can ML-KEM encrypt a message directly?
+
+No. ML-KEM only produces a shared secret. The message is encrypted with a symmetric cipher under a key derived from that secret, which is what a library such as pqc-vault does for you.
+
+### How fast is ML-KEM?
+
+In computing time it is comparable to an elliptic-curve key exchange, and often faster. The cost is in size: about 1.2 kB for the public key and 1.1 kB for the ciphertext with ML-KEM-768.
+
+## Sources
+
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- IETF, [Post-quantum hybrid ECDHE-MLKEM key agreement for TLS 1.3](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/)
+- OpenSSH, [Post-Quantum Cryptography](https://www.openssh.com/pq.html)
+- [libcrux](https://github.com/cryspen/libcrux), the formally verified implementation that pqc-vault uses
+
+---
+
+# NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained
+
+> The three NIST post-quantum standards in plain terms: ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205), with key sizes, security levels and deadlines.
+
+Page: https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What are the NIST post-quantum standards?
+
+The NIST post-quantum standards are the public-key algorithms that the United States National Institute of Standards and Technology selected to replace RSA, Diffie-Hellman and elliptic curves, which a large quantum computer would break. The first three were published as Federal Information Processing Standards (FIPS) on 13 August 2024, after a public competition that started in 2016.
+
+| Standard | Algorithm | Known before as | Used for | Built on |
+| --- | --- | --- | --- | --- |
+| [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-KEM | CRYSTALS-Kyber | Agreeing on an encryption key | Lattices |
+| [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA | CRYSTALS-Dilithium | Digital signatures | Lattices |
+| [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA | SPHINCS+ | Digital signatures | Hash functions |
+
+The same algorithms are in use far beyond the United States. Browsers, SSH and messaging apps already rely on ML-KEM for the keys of their connections.
+
+## Parameter sets and sizes
+
+Each standard defines several parameter sets. A higher number means more security and larger keys.
+
+| Parameter set | Security category | Public key | Secret key | Ciphertext or signature |
+| --- | --- | --- | --- | --- |
+| ML-KEM-512 | 1 | 800 bytes | 1632 bytes | 768 bytes |
+| ML-KEM-768 | 3 | 1184 bytes | 2400 bytes | 1088 bytes |
+| ML-KEM-1024 | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
+| ML-DSA-44 | 2 | 1312 bytes | 2560 bytes | 2420 bytes |
+| ML-DSA-65 | 3 | 1952 bytes | 4032 bytes | 3309 bytes |
+| ML-DSA-87 | 5 | 2592 bytes | 4896 bytes | 4627 bytes |
+
+For comparison, an X25519 public key is 32 bytes and an Ed25519 signature is 64 bytes. SLH-DSA has small keys (32 to 64 bytes) but large signatures, from 7856 to 49856 bytes, which is why it is used mostly where signatures are made rarely, such as firmware.
+
+NIST recommends ML-KEM-768 as the default parameter set for key establishment.
+
+## What the security categories mean
+
+NIST rates each parameter set by comparing the work needed to break it with the work needed to break a well-known symmetric primitive:
+
+- **Category 1:** at least as hard to break as AES-128.
+- **Category 2:** at least as hard as finding a collision in SHA-256.
+- **Category 3:** at least as hard to break as AES-192.
+- **Category 4:** at least as hard as finding a collision in SHA-384.
+- **Category 5:** at least as hard to break as AES-256.
+
+The comparison is meant to hold against ordinary computers and against quantum computers.
+
+## What comes next
+
+NIST has selected two more algorithms, and both standards were still in development when its transition report was published in October 2026. The first is a signature scheme derived from Falcon, with smaller signatures than ML-DSA. The second is HQC, a key-encapsulation mechanism chosen in March 2025 that is built on error-correcting codes instead of lattices. HQC is a backup in case a weakness is found in ML-KEM, not a replacement for it.
+
+## The deadlines
+
+NIST's transition plan, IR 8547, became final in October 2026. It deprecates the quantum-vulnerable public-key algorithms after 2030 and disallows them under NIST standards after 2035. United States federal agencies must move their high-value and high-impact systems to post-quantum key establishment by 31 December 2030 and to post-quantum signatures by 31 December 2031. How to plan a whole migration is in [Migrating to post-quantum cryptography](https://cjmont.github.io/pqc-vault/post-quantum-migration/).
+
+## Using the standards from code
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/) uses the category 3 parameter sets, ML-KEM-768 and ML-DSA-65, each one combined with a classical algorithm. The sizes of its keys show it: an encryption public key is the 1184 bytes of ML-KEM-768 plus a 32-byte X25519 key and a 6-byte header.
+
+```js
+import { generateKeypair, generateSigningKeypair } from "pqc-vault";
+
+const encryption = await generateKeypair();
+console.log(encryption.publicKey.length); // 1222 = 6 + 32 (X25519) + 1184 (ML-KEM-768)
+
+const signing = await generateSigningKeypair();
+console.log(signing.publicKey.length); // 1990 = 6 + 32 (Ed25519) + 1952 (ML-DSA-65)
+```
+
+## Frequently asked questions
+
+### What is FIPS 203?
+
+FIPS 203 is the NIST standard that specifies ML-KEM, a key-encapsulation mechanism derived from CRYSTALS-Kyber. Two parties use it to agree on a secret key over a public channel, and no quantum attack is known against it. More in [ML-KEM explained](https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/).
+
+### What is FIPS 204?
+
+FIPS 204 specifies ML-DSA, a digital signature algorithm derived from CRYSTALS-Dilithium. It is the general-purpose post-quantum replacement for RSA and elliptic-curve signatures. More in [Post-quantum digital signatures](https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/).
+
+### What is FIPS 205?
+
+FIPS 205 specifies SLH-DSA, a signature algorithm derived from SPHINCS+ whose security rests only on hash functions. Its signatures are much larger than those of ML-DSA, so it serves as a conservative alternative where few signatures are made.
+
+### Which parameter set should I use?
+
+ML-KEM-768 for key establishment and ML-DSA-65 for signatures are the common choice. NIST recommends ML-KEM-768 as the default, and both sit at security category 3.
+
+### Are the NIST standards only for the United States?
+
+No. They are public and free to implement, and they are what browsers, SSH, messaging apps and most cryptographic libraries have adopted. Agencies in other countries publish their own guidance, and most of it accepts these algorithms.
+
+## Sources
+
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+- NIST, [FIPS 205: Stateless Hash-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/205/final)
+- NIST, [IR 8547: Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- NIST, [NIST Releases First 3 Finalized Post-Quantum Encryption Standards](https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards)
+- NIST, [NIST Selects HQC as Fifth Algorithm for Post-Quantum Encryption](https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption)
+
+---
+
+# Post-quantum encryption in Node.js: a step-by-step tutorial
+
+> Encrypt and sign data in Node.js with post-quantum cryptography. Install pqc-vault, create keys, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What you will build
+
+A small Node.js program that encrypts a record so that only the holder of a secret key can read it, refuses a record that was moved or modified, and signs a message. The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key, and AES-256-GCM encrypts the data. You need Node.js 20 or newer.
+
+## Step 1: install
+
+```bash
+npm install pqc-vault
+```
+
+The package ships prebuilt binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled during the install. It works with `import` and with `require`, and it includes TypeScript types.
+
+## Step 2: create a key pair
+
+A key pair has a public key, which encrypts, and a secret key, which decrypts. Create it once and store the two halves in different places.
+
+```js
+import { generateKeypair, publicKeyFromSecret } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+console.log(publicKey.length, secretKey.length); // 1222 2438
+
+// Keys are Buffers. Store them as base64 text, for example in a secret manager.
+const stored = secretKey.toString("base64");
+const restored = Buffer.from(stored, "base64");
+
+// The public key can always be recomputed from the secret key.
+console.log((await publicKeyFromSecret(restored)).equals(publicKey)); // true
+```
+
+Give the public key to every service that writes data. Keep the secret key only where data is read, in a secret manager or a key management service, and never in the repository.
+
+## Step 3: encrypt and decrypt a record
+
+`seal` encrypts to the public key and `open` decrypts with the secret key. The associated data says where the record belongs. It is not stored in the result, but the record only opens with the same value.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const record = Buffer.from(JSON.stringify({ name: "Ada Lovelace", iban: "ES9121000418450200051332" }));
+const aad = Buffer.from("customers/842");
+
+const sealed = await seal(record, publicKey, { aad });
+console.log(sealed.length - record.length); // 1155
+
+// Store `sealed` in a binary column, or as base64 text.
+const opened = await open(sealed, secretKey, { aad });
+console.log(JSON.parse(opened.toString()).name); // Ada Lovelace
+```
+
+## Step 4: handle failures
+
+Every failure is a `PqcVaultError` with a stable `code`. `open` reports the same code for a wrong key, a modified message and different associated data, so an attacker learns nothing from the difference.
+
+```js
+import { generateKeypair, seal, open, PqcVaultError } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const sealed = await seal(Buffer.from("balance 1250.00"), publicKey, { aad: Buffer.from("accounts/7") });
+
+try {
+  // The record was copied to another account.
+  await open(sealed, secretKey, { aad: Buffer.from("accounts/8") });
+} catch (error) {
+  if (error instanceof PqcVaultError && error.code === "ERR_PQC_DECRYPTION_FAILED") {
+    console.log("refused"); // refused
+  } else {
+    throw error;
+  }
+}
+```
+
+## Step 5: sign and verify
+
+Signatures use a separate key pair. They are hybrid as well: Ed25519 and ML-DSA-65, and both must verify.
+
+```js
+import { generateSigningKeypair, sign, verify } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const message = Buffer.from(JSON.stringify({ event: "payout.approved", id: "po_3301" }));
+
+const signature = await sign(message, secretKey, { context: Buffer.from("webhook") });
+
+const valid = await verify(message, signature, publicKey, { context: Buffer.from("webhook") });
+console.log(valid); // true
+```
+
+`verify` resolves to `false` when a signature does not verify. It does not throw, so check its result.
+
+## What about node:crypto?
+
+Recent Node.js releases include ML-DSA (from 24.6) and ML-KEM (from 24.7) in `node:crypto`, when Node.js is built with OpenSSL 3.5. That gives you the primitives. To encrypt data with them you still have to combine ML-KEM with a classical exchange, derive the key, frame the message and validate the inputs yourself.
+
+pqc-vault does that construction for you, runs on Node.js 20 and newer, and writes the same format from Rust.
+
+## Before production
+
+- **Separate the keys.** Services that only write data need the public key. Only the service that reads holds the secret key.
+- **Name your keys.** Store a key identifier next to each sealed record, so that keys can be rotated.
+- **Bind records to their place.** Use the associated data for the tenant, the table and the row.
+- **Mind the sizes.** A sealed record is 1155 bytes longer than the data, and a signature is 3379 bytes.
+- **Do not log secrets.** Never write secret keys or decrypted data to logs.
+
+## Frequently asked questions
+
+### Does Node.js support post-quantum cryptography?
+
+Yes, in two ways. Recent releases include ML-KEM and ML-DSA in `node:crypto`, as primitives. Libraries such as pqc-vault give a complete encryption and signature construction on Node.js 20 and newer.
+
+### Which Node.js versions does pqc-vault support?
+
+Node.js 20 and newer, on Linux (glibc and musl), macOS and Windows, on x64 and arm64. Prebuilt binaries are included for these eight platforms.
+
+### Can I use it with TypeScript and CommonJS?
+
+Yes. The package includes type declarations and works with both `import` and `require`.
+
+### How do I store keys and sealed data?
+
+Keys and sealed messages are bytes. Store them in binary columns or as base64 text. Keep secret keys in a secret manager or a key management service.
+
+### Is the data safe against quantum computers?
+
+The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data.
+
+## Sources
+
+- [pqc-vault documentation](https://cjmont.github.io/pqc-vault/): the full API, sizes and error codes
+- [pqc-vault on npm](https://www.npmjs.com/package/pqc-vault)
+- Node.js, [Crypto documentation](https://nodejs.org/api/crypto.html)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+
+---
+
 # Post-quantum encryption: what it is and how to start using it
 
 > Post-quantum encryption protects data against an attacker with a quantum computer. The NIST algorithms (ML-KEM, ML-DSA), hybrid mode, and how to use it today.
@@ -574,3 +1427,272 @@ Yes. Some networks use both, with QKD on a dedicated link and post-quantum algor
 - NCSC (United Kingdom), [Next steps in preparing for post-quantum cryptography](https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography)
 - NIST, [Post-Quantum Cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography)
 - NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+
+---
+
+# Post-quantum encryption in Rust: a step-by-step tutorial
+
+> Encrypt and sign data in Rust with post-quantum cryptography: add the pqc-vault crate, seal a record with X25519 and ML-KEM-768, and sign with ML-DSA-65.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What you will build
+
+A small Rust program that encrypts a record so that only the holder of a secret key can read it, refuses a record that was moved or modified, and signs a message. The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key, and AES-256-GCM encrypts the data. You need Rust 1.89 or newer.
+
+## Step 1: add the crate
+
+```bash
+cargo add pqc-vault
+```
+
+The crate and its dependencies are written in Rust, so the build needs no C compiler. Every function takes and returns bytes, and every failure is a `pqc_vault::Error`.
+
+## Step 2: encrypt and decrypt
+
+`generate_keypair` returns the public key first and the secret key second. `seal` encrypts to the public key and `open` decrypts with the secret key.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    // Public key first, secret key second.
+    let (public_key, secret_key) = pqc_vault::generate_keypair()?;
+    println!("{} {}", public_key.len(), secret_key.len()); // 1222 2438
+
+    let record = br#"{"name":"Ada Lovelace","iban":"ES9121000418450200051332"}"#;
+
+    let sealed = pqc_vault::seal(record, &public_key)?;
+    println!("{}", sealed.len() - record.len()); // 1155
+
+    let opened = pqc_vault::open(&sealed, &secret_key)?;
+    assert_eq!(opened, record);
+    Ok(())
+}
+```
+
+Give the public key to every service that writes data. Keep the secret key only where data is read, in a secret manager or a key management service, and never in the repository.
+
+## Step 3: bind a record to its place
+
+The associated data says where a record belongs: the tenant, the table, the row. It is not stored in the result, but the record only opens with the same value. A record copied to another row is refused.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    let (public_key, secret_key) = pqc_vault::generate_keypair()?;
+
+    let sealed = pqc_vault::seal_with_aad(b"balance 1250.00", &public_key, b"accounts/7")?;
+
+    // The same place opens the record.
+    let opened = pqc_vault::open_with_aad(&sealed, &secret_key, b"accounts/7")?;
+    assert_eq!(opened, b"balance 1250.00");
+
+    // The record was copied to another account: it is refused.
+    let moved = pqc_vault::open_with_aad(&sealed, &secret_key, b"accounts/8");
+    assert!(matches!(moved, Err(pqc_vault::Error::DecryptionFailed)));
+    Ok(())
+}
+```
+
+## Step 4: sign and verify
+
+Signatures use a separate key pair. They are hybrid as well: Ed25519 and ML-DSA-65, and both must verify. The context separates the uses of one key, so a signature made for one purpose is not accepted for another.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    let (public_key, secret_key) = pqc_vault::generate_signing_keypair()?;
+    let message = br#"{"event":"payout.approved","id":"po_3301"}"#;
+
+    let signature = pqc_vault::sign_with_context(message, &secret_key, b"webhook")?;
+    println!("{}", signature.len()); // 3379
+
+    // `verify_with_context` answers true or false.
+    let valid = pqc_vault::verify_with_context(message, &signature, &public_key, b"webhook")?;
+    assert!(valid);
+
+    // `ensure_valid_with_context` returns an error instead, so `?` stops on a bad signature.
+    pqc_vault::ensure_valid_with_context(message, &signature, &public_key, b"webhook")?;
+    Ok(())
+}
+```
+
+Use `ensure_valid` when a bad signature must stop the function. A boolean that nobody checks is the usual way a verification is skipped.
+
+## Step 5: handle errors
+
+`open` reports the same error for a wrong key, a modified message and different associated data, so an attacker learns nothing from the difference. The `Error` enum is non-exhaustive, so a `match` needs a wildcard arm.
+
+```rust
+use pqc_vault::Error;
+
+fn read(sealed: &[u8], secret_key: &[u8]) -> Option<Vec<u8>> {
+    match pqc_vault::open(sealed, secret_key) {
+        Ok(data) => Some(data),
+        // Wrong key, modified message or different associated data.
+        Err(Error::DecryptionFailed) => None,
+        // The bytes are not a sealed message, or not a key.
+        Err(Error::InvalidCiphertext | Error::InvalidKey) => None,
+        // `Error` is non-exhaustive: keep a wildcard arm for future variants.
+        Err(other) => {
+            eprintln!("pqc-vault: {other}");
+            None
+        }
+    }
+}
+
+fn main() -> Result<(), Error> {
+    let (public_key, secret_key) = pqc_vault::generate_keypair()?;
+    let (_, other_secret) = pqc_vault::generate_keypair()?;
+    let sealed = pqc_vault::seal(b"secret", &public_key)?;
+
+    assert!(read(&sealed, &secret_key).is_some());
+    assert!(read(&sealed, &other_secret).is_none());
+    assert!(read(b"not a sealed message", &secret_key).is_none());
+    Ok(())
+}
+```
+
+Error messages never contain key material or decrypted data, so they are safe to log.
+
+## The same format in Node.js
+
+The npm package `pqc-vault` is built on this crate, and both write the same bytes. A record sealed by a Rust service opens in Node.js with the same secret key, and a signature made in Node.js verifies in Rust.
+
+Keys are the same bytes in both languages too, so one key pair can serve a Rust service and a Node.js service. The [Node.js tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/) follows the same steps.
+
+## Before production
+
+- **Separate the keys.** Services that only write data need the public key. Only the service that reads holds the secret key.
+- **Name your keys.** Store a key identifier next to each sealed record, so that keys can be rotated.
+- **Bind records to their place.** Use the associated data for the tenant, the table and the row.
+- **Mind the sizes.** A sealed record is 1155 bytes longer than the data, and a signature is 3379 bytes.
+- **Protect your copies.** The library erases its own copies of secret material. The key bytes you receive are yours to protect.
+
+## Frequently asked questions
+
+### Is there a Rust crate for post-quantum encryption?
+
+Yes. Crates such as `libcrux-ml-kem` and `ml-kem` implement the ML-KEM primitive. pqc-vault builds a complete hybrid construction on top of the primitives: key agreement, key derivation, authenticated encryption, a message format and input validation.
+
+### Which Rust version do I need?
+
+Rust 1.89 or newer. The crate and its dependencies are written in Rust and need no C compiler.
+
+### Does pqc-vault implement the algorithms itself?
+
+No. ML-KEM-768 and ML-DSA-65 come from libcrux, X25519 and Ed25519 from the dalek crates, and AES-256-GCM and HKDF-SHA256 from RustCrypto. pqc-vault adds the hybrid construction, the format and the key validation.
+
+### Can Rust and Node.js read each other's data?
+
+Yes. The crate and the npm package write the same format, and keys are the same bytes in both. A test in the repository checks that messages from earlier versions still open.
+
+### Is the data safe against quantum computers?
+
+The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data.
+
+## Sources
+
+- [pqc-vault documentation](https://cjmont.github.io/pqc-vault/): the full API, sizes and error list
+- [pqc-vault on crates.io](https://crates.io/crates/pqc-vault)
+- [API reference on docs.rs](https://docs.rs/pqc-vault)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+
+---
+
+# Shor's algorithm: how a quantum computer breaks RSA and elliptic curves
+
+> Shor's algorithm factors numbers and solves discrete logarithms on a quantum computer, which breaks RSA and elliptic curves. How it works and what resists it.
+
+Page: https://cjmont.github.io/pqc-vault/shors-algorithm/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## What is Shor's algorithm?
+
+Shor's algorithm is a quantum algorithm, published by Peter Shor in 1994, that finds the prime factors of a large number and computes discrete logarithms in polynomial time. No algorithm for an ordinary computer is known to do either efficiently, and the security of RSA, Diffie-Hellman and elliptic-curve cryptography depends on exactly that.
+
+On a large enough quantum computer, the algorithm turns a public key into its private key. It is the reason post-quantum cryptography exists.
+
+## How it works, in plain terms
+
+Factoring a number can be turned into another problem: finding the period of a function, that is, how often it repeats. Shor's algorithm uses a quantum computer for that one step.
+
+- **Reduce to period finding.** For the number N to factor, pick a number a and consider the sequence a, a squared, a cubed and so on, each taken modulo N. The sequence repeats with some period r.
+- **Find the period with a quantum computer.** A quantum register is put in a superposition of many exponents at once, and a quantum Fourier transform makes the period show up when the register is measured.
+- **Finish on an ordinary computer.** Knowing r, a short classical calculation with greatest common divisors gives the factors of N with high probability.
+
+The same idea, applied to points on a curve instead of numbers modulo N, solves the discrete logarithm problem that elliptic curves rely on.
+
+## What it breaks and what it does not
+
+| Algorithm | Problem it rests on | Against Shor's algorithm |
+| --- | --- | --- |
+| RSA | Factoring | Broken |
+| Diffie-Hellman, DSA | Discrete logarithm | Broken |
+| ECDH, ECDSA, X25519, Ed25519 | Elliptic-curve discrete logarithm | Broken |
+| AES, ChaCha20 | No structure for it to exploit | Not affected |
+| SHA-2, SHA-3 | No structure for it to exploit | Not affected |
+| ML-KEM, ML-DSA | Lattice problems | Not affected, and no quantum attack is known |
+
+Symmetric ciphers and hashes are affected only by Grover's algorithm, which is far weaker. See [Is AES-256 quantum-safe?](https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/).
+
+## How big a quantum computer it needs
+
+Running Shor's algorithm against real keys needs a fault-tolerant quantum computer: one with enough qubits, of good enough quality, to correct its own errors for the whole computation.
+
+- A 2019 estimate by Craig Gidney and Martin Ekerå put factoring a 2048-bit RSA key at about 20 million noisy qubits and 8 hours.
+- A 2025 estimate by Craig Gidney brought it down to under a million noisy qubits and under a week.
+- For elliptic curves, a 2017 estimate found that a 256-bit curve needs about 2330 logical qubits, fewer than RSA keys of similar strength.
+
+No machine built so far is close to these numbers in size and error rate. Demonstrations on real hardware have only factored very small numbers, such as 15 and 21. The estimates keep going down, and nobody can give a reliable date.
+
+## Shor's algorithm and Grover's algorithm
+
+| | Shor's algorithm | Grover's algorithm |
+| --- | --- | --- |
+| What it does | Factors numbers and solves discrete logarithms | Searches through unsorted possibilities |
+| Speed-up | From practically impossible to feasible | Quadratic: the square root of the work |
+| Affects | Public-key cryptography: RSA, Diffie-Hellman, elliptic curves | Symmetric ciphers and hashes |
+| Remedy | Replace the algorithm | Use long keys, such as AES-256 |
+
+## The defence
+
+The defence is to stop relying on factoring and discrete logarithms. ML-KEM and ML-DSA, the NIST post-quantum standards, rest on lattice problems, for which no efficient quantum algorithm is known. Because recorded traffic can be decrypted later, the key exchange should change first. More in [Harvest now, decrypt later](https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/).
+
+In Node.js and Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/) combines X25519 with ML-KEM-768, so breaking the elliptic curve with Shor's algorithm is not enough to read the data:
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const sealed = await seal(Buffer.from("account 4711, balance 1250.00"), publicKey);
+
+console.log((await open(sealed, secretKey)).toString()); // account 4711, balance 1250.00
+```
+
+## Frequently asked questions
+
+### Has Shor's algorithm broken RSA?
+
+No. The algorithm is proven to work, but no quantum computer is large and reliable enough to run it against a real key. Only tiny numbers have been factored on real hardware.
+
+### How many qubits does it take to break RSA-2048?
+
+The most recent estimate cited here, from 2025, is under a million noisy physical qubits running for under a week. Earlier estimates were around 20 million. These are qubits of a quality, and with an error-correction scheme, that no machine has demonstrated at that scale.
+
+### Does Shor's algorithm break elliptic curves too?
+
+Yes. A variant solves the elliptic-curve discrete logarithm problem, which breaks ECDH, ECDSA, X25519 and Ed25519. Elliptic-curve keys are shorter, so they need fewer qubits to break than RSA keys of comparable strength.
+
+### Does making RSA keys longer help?
+
+Not in a useful way. The work for Shor's algorithm grows slowly with the key size, while the cost of using the key grows quickly. Keys large enough to resist would be impractical, which is why the answer is to change algorithm.
+
+### Does Shor's algorithm break AES-256?
+
+No. Shor's algorithm needs the mathematical structure of public-key cryptography, which AES does not have. AES is affected only by Grover's algorithm, and AES-256 keeps about 128 bits of security against it.
+
+## Sources
+
+- Peter Shor, [Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer](https://arxiv.org/abs/quant-ph/9508027)
+- Craig Gidney and Martin Ekerå, [How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits](https://arxiv.org/abs/1905.09749)
+- Craig Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917)
+- Martin Roetteler and others, [Quantum resource estimates for computing elliptic curve discrete logarithms](https://arxiv.org/abs/1706.06752)
+- NIST, [IR 8105: Report on Post-Quantum Cryptography](https://csrc.nist.gov/pubs/ir/8105/final)

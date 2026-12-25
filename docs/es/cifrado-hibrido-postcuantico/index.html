@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cifrado híbrido postcuántico: X25519 y ML-KEM juntos</title>
+<meta name="description" content="El cifrado híbrido postcuántico combina un intercambio de claves clásico con ML-KEM: los datos siguen a salvo si uno de los dos resiste. Cómo funciona.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Cifrado híbrido postcuántico: X25519 y ML-KEM juntos">
+<meta property="og:description" content="El cifrado híbrido postcuántico combina un intercambio de claves clásico con ML-KEM: los datos siguen a salvo si uno de los dos resiste. Cómo funciona.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/#article",
+   "headline": "Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM",
+   "description": "El cifrado híbrido postcuántico combina un intercambio de claves clásico con ML-KEM: los datos siguen a salvo si uno de los dos resiste. Cómo funciona.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Hybrid cryptosystem",
+    "sameAs": "https://en.wikipedia.org/wiki/Hybrid_cryptosystem"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿El cifrado híbrido es más débil que el postcuántico solo?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Con un combinador bien hecho, un híbrido es al menos tan fuerte como la más fuerte de sus dos partes. El coste son bytes de más y una implementación más compleja, no menos seguridad."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué no usar ML-KEM solo?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-KEM lleva menos años de análisis y de experiencia de implementación que las curvas elípticas. Combinarlo con X25519 significa que una sorpresa en cualquiera de los dos no expone los datos. Varias agencias nacionales recomiendan o exigen el enfoque híbrido durante la transición."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Hará falta el modo híbrido para siempre?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Probablemente no. El NIST espera que las soluciones híbridas sean temporales y lleven más adelante al uso de algoritmos postcuánticos solos, cuando haya crecido la confianza en ellos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿El cifrado híbrido protege frente a capturar ahora, descifrar después?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. El tráfico grabado solo se podrá descifrar más adelante si se rompen las dos mitades, y no se conoce ningún ataque cuántico contra la mitad ML-KEM. Más detalles en Capturar ahora, descifrar después."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es X25519MLKEM768?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Es el nombre del intercambio de claves híbrido que se usa en TLS 1.3: un intercambio X25519 y una encapsulación ML-KEM-768 se ejecutan en paralelo, y los dos resultados alimentan la derivación de claves de TLS."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM",
+     "item": "https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/" hreflang="en" lang="en">English</a></p>
+<h1>Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</h1>
+<p class="tagline">Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">¿Qué es el cifrado híbrido postcuántico?</a></li>
+<li><a href="#meanings">Dos significados de &quot;híbrido&quot;</a></li>
+<li><a href="#how">Cómo funciona la combinación</a></li>
+<li><a href="#where">Dónde se usa</a></li>
+<li><a href="#cost">Qué cuesta</a></li>
+<li><a href="#positions">Qué dicen los organismos de estandarización</a></li>
+<li><a href="#use">Cifrado híbrido en Node.js</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>¿Qué es el cifrado híbrido postcuántico?</h2>
+<p>El cifrado híbrido postcuántico ejecuta dos intercambios de claves para el mismo mensaje, uno clásico (normalmente X25519) y uno postcuántico (normalmente ML-KEM-768), y deriva la clave de cifrado de los dos resultados. Los datos siguen siendo confidenciales mientras al menos uno de los dos no se rompa.</p>
+<p>Cubre dos riesgos a la vez. Si una futura computadora cuántica rompe la mitad clásica, la mitad postcuántica sigue protegiendo los datos. Si se descubre un fallo en el algoritmo postcuántico, más reciente, o en una implementación suya, la mitad clásica sigue protegiendo los datos.</p>
+</section>
+
+<section id="meanings">
+<h2>Dos significados de &quot;híbrido&quot;</h2>
+<p>La palabra se usa para dos cosas distintas, y un sistema puede ser las dos:</p>
+<ul>
+<li><strong>Clave pública más simétrico.</strong> Un algoritmo de clave pública entrega una clave, y un cifrado simétrico como AES cifra los datos con ella. Casi todo el cifrado funciona así.</li>
+<li><strong>Clásico más postcuántico.</strong> Dos algoritmos de clave pública, uno de cada tipo, entregan la clave juntos. Esto es lo que significa &quot;híbrido&quot; en criptografía postcuántica, y de lo que trata esta página.</li>
+</ul>
+</section>
+
+<section id="how">
+<h2>Cómo funciona la combinación</h2>
+<p>Para cada mensaje, el remitente hace cuatro cosas:</p>
+<ul>
+<li><strong>Intercambio clásico.</strong> Genera un par de claves X25519 efímero y calcula un secreto compartido con la clave pública X25519 del destinatario.</li>
+<li><strong>Encapsulación postcuántica.</strong> Ejecuta ML-KEM contra la clave pública ML-KEM del destinatario, lo que da un texto cifrado y un segundo secreto compartido.</li>
+<li><strong>Derivación de la clave.</strong> Introduce los dos secretos compartidos en una función de derivación de claves como HKDF.</li>
+<li><strong>Cifrado.</strong> Cifra los datos con la clave derivada y un cifrado autenticado como AES-256-GCM.</li>
+</ul>
+<p>Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-Wing, mezclan también valores públicos del intercambio en la derivación, lo que liga la clave a ese intercambio y a ese destinatario.</p>
+</section>
+
+<section id="where">
+<h2>Dónde se usa</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Dónde</th><th scope="col">Combinación</th><th scope="col">Estado</th></tr></thead>
+<tbody>
+<tr><td>TLS 1.3</td><td>X25519 + ML-KEM-768 (X25519MLKEM768)</td><td>Lo admiten los principales navegadores</td></tr>
+<tr><td>OpenSSH</td><td>X25519 + ML-KEM-768 (mlkem768x25519-sha256)</td><td>Intercambio de claves por defecto desde OpenSSH 10.0 (abril de 2025)</td></tr>
+<tr><td>Signal</td><td>Curva elíptica + KEM postcuántico (PQXDH)</td><td>Desplegado desde 2023</td></tr>
+<tr><td>iMessage</td><td>Curva elíptica + KEM postcuántico (PQ3)</td><td>Desplegado desde 2024</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="cost">
+<h2>Qué cuesta</h2>
+<p>Sobre todo bytes. X25519 añade 32 bytes a un mensaje y ML-KEM-768 añade un texto cifrado de 1088 bytes. La clave pública también crece, hasta algo más de 1,2 kB. El tiempo de cálculo es pequeño: las dos operaciones tardan mucho menos de un milisegundo en los procesadores actuales.</p>
+<p>Para los datos guardados y para la mayoría de los protocolos este coste es insignificante. Pesa más donde se intercambian muchos mensajes pequeños, o donde un saludo inicial deja de caber en un solo paquete de red.</p>
+</section>
+
+<section id="positions">
+<h2>Qué dicen los organismos de estandarización</h2>
+<p>El plan de transición del NIST admite las técnicas híbridas, y señala que añaden complejidad y que se espera que sean un paso temporal antes de usar algoritmos postcuánticos solos. El NCSC del Reino Unido también recomienda tratar un esquema híbrido como una medida provisional. Los dos ven el modo híbrido como una forma razonable de empezar, no como el estado final.</p>
+</section>
+
+<section id="use">
+<h2>Cifrado híbrido en Node.js</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> hace esta construcción en una sola llamada, con X25519, ML-KEM-768, HKDF-SHA256 y AES-256-GCM, y liga la clave a la clave pública del destinatario. Los datos asociados atan un mensaje sellado a su sitio, de modo que no se puede mover a otro registro.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const aad = Buffer.from(&quot;clientes/842/iban&quot;);
+
+const sellado = await seal(Buffer.from(&quot;ES9121000418450200051332&quot;), publicKey, { aad });
+console.log((await open(sellado, secretKey, { aad })).toString()); // ES9121000418450200051332</code></pre>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿El cifrado híbrido es más débil que el postcuántico solo?</h3>
+<p>No. Con un combinador bien hecho, un híbrido es al menos tan fuerte como la más fuerte de sus dos partes. El coste son bytes de más y una implementación más compleja, no menos seguridad.</p>
+<h3>¿Por qué no usar ML-KEM solo?</h3>
+<p>ML-KEM lleva menos años de análisis y de experiencia de implementación que las curvas elípticas. Combinarlo con X25519 significa que una sorpresa en cualquiera de los dos no expone los datos. Varias agencias nacionales recomiendan o exigen el enfoque híbrido durante la transición.</p>
+<h3>¿Hará falta el modo híbrido para siempre?</h3>
+<p>Probablemente no. El NIST espera que las soluciones híbridas sean temporales y lleven más adelante al uso de algoritmos postcuánticos solos, cuando haya crecido la confianza en ellos.</p>
+<h3>¿El cifrado híbrido protege frente a capturar ahora, descifrar después?</h3>
+<p>Sí. El tráfico grabado solo se podrá descifrar más adelante si se rompen las dos mitades, y no se conoce ningún ataque cuántico contra la mitad ML-KEM. Más detalles en <a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después</a>.</p>
+<h3>¿Qué es X25519MLKEM768?</h3>
+<p>Es el nombre del intercambio de claves híbrido que se usa en TLS 1.3: un intercambio X25519 y una encapsulación ML-KEM-768 se ejecutan en paralelo, y los dos resultados alimentan la derivación de claves de TLS.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/">acuerdo de claves híbrido postcuántico ECDHE-MLKEM para TLS 1.3</a> (en inglés)</li>
+<li>IETF, <a href="https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/">X-Wing: KEM híbrido postcuántico de uso general</a> (en inglés)</li>
+<li>OpenSSH, <a href="https://www.openssh.com/pq.html">criptografía postcuántica</a> (en inglés)</li>
+<li>Signal, <a href="https://signal.org/docs/specifications/pqxdh/">el protocolo de acuerdo de claves PQXDH</a> (en inglés)</li>
+<li>Apple, <a href="https://security.apple.com/blog/imessage-pq3/">iMessage con PQ3</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>NCSC (Reino Unido), <a href="https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography">próximos pasos en la preparación para la criptografía postcuántica</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

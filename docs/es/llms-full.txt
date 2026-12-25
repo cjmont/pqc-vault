@@ -278,6 +278,859 @@ No. Crea claves y las usa, y deja a tu cargo guardarlas y rotarlas. Guarda la cl
 
 ---
 
+# ¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover
+
+> AES-256 se considera seguro frente a las computadoras cuánticas. Qué hace el algoritmo de Grover y por qué el punto débil es cómo se entrega la clave AES.
+
+Page: https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## La respuesta corta
+
+Sí. AES-256 se considera seguro frente a las computadoras cuánticas. El mejor ataque cuántico conocido, el algoritmo de Grover, reduce el trabajo de encontrar una clave de 256 bits de 2 elevado a 256 operaciones a unas 2 elevado a 128, que sigue estando muy lejos de lo alcanzable.
+
+Lo que una computadora cuántica rompe es el paso de clave pública que entrega la clave AES: RSA, Diffie-Hellman y las curvas elípticas. Una clave AES-256 acordada con uno de ellos solo es tan segura como ese intercambio.
+
+## Qué hace el algoritmo de Grover
+
+El algoritmo de Grover, publicado por Lov Grover en 1996, busca entre N posibilidades en unos pasos iguales a la raíz cuadrada de N. Aplicado a un cifrado, encuentra una clave de n bits en unas 2 elevado a n/2 evaluaciones cuánticas del cifrado, donde una computadora normal necesita unas 2 elevado a n.
+
+Sobre el papel, eso reduce a la mitad la longitud efectiva de la clave. En la práctica el ataque es peor para el atacante de lo que sugiere esa cifra:
+
+- **No se paraleliza bien.** Repartir la búsqueda entre muchas computadoras cuánticas gana mucho menos que en una búsqueda clásica.
+- **Cada paso es caro.** Cada uno de esos pasos es un cálculo completo de AES sobre cúbits con corrección de errores, y los pasos se ejecutan uno tras otro durante todo el ataque.
+- **El NIST espera poco de él.** La orientación del NIST es que el algoritmo de Grover muy probablemente dará poca o ninguna ventaja para atacar AES.
+
+## Los algoritmos simétricos frente a una computadora cuántica
+
+| Algoritmo | Tamaño de clave o de salida | Frente al algoritmo de Grover, sobre el papel | Veredicto |
+| --- | --- | --- | --- |
+| AES-128 | Clave de 128 bits | Unos 64 bits | El NIST lo sigue aceptando. AES-256 da más margen |
+| AES-192 | Clave de 192 bits | Unos 96 bits | Resiste |
+| AES-256 | Clave de 256 bits | Unos 128 bits | Resiste |
+| ChaCha20 | Clave de 256 bits | Unos 128 bits | Resiste |
+| SHA-256 | Salida de 256 bits | Unos 128 bits frente a preimágenes | Resiste |
+| SHA-384, SHA-512, SHA-3 | Salida de 256 bits o más | 128 bits o más frente a preimágenes | Resisten |
+| HMAC-SHA256, HKDF-SHA256 | Claves de 256 bits | Unos 128 bits | Resisten |
+
+## Dónde está la verdadera debilidad
+
+Los datos casi nunca están protegidos solo por AES. Algo entrega o protege la clave AES, y normalmente es un algoritmo de clave pública:
+
+- **En una conexión**, la clave AES sale de un intercambio de claves como ECDH. Si se rompe el intercambio, se conoce la clave.
+- **En los datos guardados**, la clave AES suele estar envuelta con una clave pública RSA o de curva elíptica, en un sistema de gestión de claves o en el propio archivo.
+- **En una copia de seguridad o una exportación**, la misma clave envuelta viaja con los datos.
+
+Una computadora cuántica ataca ese paso con el algoritmo de Shor y nunca toca AES. Eso es también lo que hace posible [capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/).
+
+## Qué hacer
+
+- **Mantén AES-256** para los datos. No hace falta sustituirlo.
+- **Prefiere claves de 256 bits** a las de 128 bits para los datos que deben seguir siendo secretos durante muchos años.
+- **Sustituye el intercambio de claves o el envoltorio de claves** por ML-KEM, o por un híbrido de ML-KEM y X25519.
+- **Usa un modo autenticado** como AES-256-GCM, para que los datos modificados se rechacen.
+
+## AES-256 con un intercambio de claves postcuántico
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) cifra los datos con AES-256-GCM y acuerda la clave con X25519 y ML-KEM-768 a la vez, así que la clave no queda expuesta por romper una curva elíptica.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+// Para cada mensaje se deriva una clave AES-256-GCM nueva.
+const primero = await seal(Buffer.from("extracto 2026-12"), publicKey);
+const segundo = await seal(Buffer.from("extracto 2026-12"), publicKey);
+console.log(primero.equals(segundo)); // false
+
+console.log((await open(primero, secretKey)).toString()); // extracto 2026-12
+```
+
+## Preguntas frecuentes
+
+### ¿Puede una computadora cuántica romper AES-256?
+
+No se conoce ningún ataque que lo consiga. El algoritmo de Grover deja a AES-256 con unos 128 bits de seguridad, que se consideran seguros, y el ataque es más difícil de ejecutar de lo que sugiere esa cifra.
+
+### ¿AES-128 es seguro frente a la computación cuántica?
+
+El NIST sigue aceptando AES-128 y espera que el algoritmo de Grover dé poca o ninguna ventaja práctica contra él. Su margen es menor, así que la recomendación habitual para los datos que deben seguir siendo secretos mucho tiempo es AES-256.
+
+### ¿Tengo que sustituir AES por un cifrado postcuántico?
+
+No. No existe un sustituto postcuántico de AES porque no hace falta. La criptografía postcuántica sustituye a los algoritmos de clave pública: el intercambio de claves y las firmas.
+
+### ¿SHA-256 y SHA-3 son seguros frente a la computación cuántica?
+
+Sí. Las funciones hash pierden algo de fortaleza sobre el papel frente al algoritmo de Grover, pero SHA-256, SHA-384, SHA-512 y SHA-3 conservan un margen amplio, y el NIST no ha pedido sustituirlas.
+
+### Si AES-256 es seguro, ¿para qué necesito cifrado postcuántico?
+
+Porque la clave AES tiene que llegar al otro lado, o guardarse, y ese paso usa criptografía de clave pública. Si usa RSA o curvas elípticas, una computadora cuántica recupera la clave AES sin atacar AES en absoluto.
+
+## Fuentes
+
+- Lov Grover, [un algoritmo mecánico-cuántico rápido para la búsqueda en bases de datos](https://arxiv.org/abs/quant-ph/9605043) (en inglés)
+- NIST, [criptografía postcuántica: preguntas frecuentes](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs) (en inglés)
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- NIST, [IR 8105: informe sobre criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8105/final) (en inglés)
+
+---
+
+# Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy
+
+> Capturar ahora, descifrar después (harvest now, decrypt later): grabar hoy datos cifrados para descifrarlos con una computadora cuántica. Riesgos y defensa.
+
+Page: https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué es capturar ahora, descifrar después?
+
+Capturar ahora, descifrar después (en inglés, harvest now, decrypt later) es un ataque en dos pasos separados por años. Hoy, un atacante graba tráfico cifrado o copia archivos cifrados que no puede leer. Más adelante, cuando una computadora cuántica pueda romper el intercambio de claves que los protegía, descifra lo que guardó. También se le llama almacenar ahora, descifrar después, y descifrado retrospectivo.
+
+El ataque no necesita hoy ninguna computadora cuántica, solo almacenamiento. Por eso es la razón principal para adoptar el cifrado postcuántico antes de que las computadoras cuánticas puedan romper algo.
+
+## Cómo funciona el ataque
+
+- **Grabar.** El atacante captura una conexión, incluido el saludo inicial en el que las dos partes acuerdan una clave con RSA o con una curva elíptica.
+- **Guardar.** La grabación se almacena. El almacenamiento es barato, y al atacante le basta con guardar lo que parece valioso.
+- **Romper el intercambio de claves.** Con una computadora cuántica grande, el algoritmo de Shor recupera la clave de sesión a partir del saludo grabado.
+- **Descifrar.** Con la clave de sesión se descifran los datos grabados, aunque el cifrado simétrico, como AES-256, nunca se haya roto.
+
+Después no hay nada que hacer. Los datos enviados con un intercambio de claves clásico quedan expuestos mientras alguien conserve una copia.
+
+## Qué datos corren riesgo
+
+El riesgo depende de cuánto tiempo deben seguir siendo secretos los datos:
+
+| Datos | Cuánto tiempo deben ser secretos | Riesgo |
+| --- | --- | --- |
+| Tokens de sesión, códigos de un solo uso | De minutos a días | Bajo |
+| Números de tarjetas de pago | Unos pocos años | Moderado |
+| Documentos personales y de identidad | Décadas | Alto |
+| Historiales médicos y datos genéticos | Toda la vida | Alto |
+| Secretos comerciales, código fuente, diseños | De años a décadas | Alto |
+| Expedientes gubernamentales y legales | Décadas | Alto |
+
+## La regla de Mosca
+
+Michele Mosca resumió la cuestión en una desigualdad. Sea X el número de años que los datos deben seguir siendo secretos, Y el número de años que se tarda en migrar tus sistemas, y Z el número de años que faltan para que una computadora cuántica pueda romper la criptografía de clave pública actual. Si X más Y es mayor que Z, los datos ya están en riesgo.
+
+Nadie conoce Z. Tú sí conoces X e Y, y para los datos de vida larga su suma suele superar los diez años.
+
+## A qué no afecta
+
+- **Firmas y autenticación.** Una firma no se puede falsificar hacia atrás en el tiempo, así que un inicio de sesión o una firma comprobados hoy no se deshacen después. Las claves de firma en las que hay que confiar durante muchos años son un asunto aparte.
+- **Cifrado simétrico con claves que nunca viajaron.** Los datos cifrados con AES-256 bajo una clave que nunca se envió ni se envolvió con un algoritmo de clave pública no quedan expuestos por este ataque.
+
+El segundo punto tiene trampa. La mayoría de los datos guardados se cifran con una clave que, a su vez, está envuelta con RSA o con una curva elíptica. Si la clave envuelta se copia junto con los datos, el ataque se aplica.
+
+## Cómo defenderse
+
+- **Usa ya el intercambio de claves postcuántico.** En las conexiones, activa el intercambio híbrido de X25519 y ML-KEM-768 en TLS 1.3 y en SSH. Protege todo lo que se envíe a partir de ese día.
+- **Protege igual los datos guardados.** Cifra los registros de vida larga hacia una clave pública postcuántica o híbrida, y vuelve a envolver las claves de los datos existentes.
+- **Empieza por los datos de vida más larga.** Ordena el trabajo según cuánto tiempo debe seguir siendo secreto cada tipo de dato.
+- **Guarda menos.** Los datos que no se guardan ni se envían no se pueden capturar.
+
+## Sellar un registro de vida larga
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) cifra hacia una clave pública híbrida, X25519 más ML-KEM-768, así que una copia hecha hoy no se puede abrir rompiendo solo la curva elíptica.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+// La bóveda guarda la clave secreta. Los servidores de aplicación solo tienen la clave pública.
+const { publicKey, secretKey } = await generateKeypair();
+
+const registro = Buffer.from(JSON.stringify({ paciente: "p_1907", diagnostico: "J45.909" }));
+const sellado = await seal(registro, publicKey, { aad: Buffer.from("pacientes/p_1907") });
+
+const abierto = await open(sellado, secretKey, { aad: Buffer.from("pacientes/p_1907") });
+console.log(JSON.parse(abierto.toString()).paciente); // p_1907
+```
+
+## Preguntas frecuentes
+
+### ¿Está ocurriendo hoy el ataque de capturar ahora, descifrar después?
+
+No se puede observar directamente, porque grabar tráfico no deja rastro. Las agencias de seguridad lo tratan como una amenaza actual: el NIST, la CISA y la NSA lo citan como motivo para migrar ya, y OpenSSH avisa de él cuando una conexión no usa un intercambio de claves postcuántico.
+
+### ¿AES-256 protege frente a capturar ahora, descifrar después?
+
+Solo si la clave no se entregó con un algoritmo vulnerable a la computación cuántica. AES-256 resiste, pero el ataque va contra el intercambio de claves o contra el envoltorio de la clave, y de ahí obtiene la clave AES.
+
+### ¿Los datos que envié el año pasado ya están expuestos?
+
+Si se grabaron y viajaron con un intercambio de claves clásico, se podrán descifrar cuando exista una computadora cuántica. Eso no se puede cambiar. Lo que sí se puede cambiar es cómo se protegen los datos a partir de ahora.
+
+### ¿TLS 1.3 protege frente a este ataque?
+
+Solo con un intercambio de claves postcuántico o híbrido. TLS 1.3 con X25519 solo da secreto hacia adelante frente a los atacantes de hoy, pero una computadora cuántica puede romper un saludo grabado. Con X25519MLKEM768 eso ya no le basta al atacante.
+
+### ¿Cuándo debo actuar?
+
+Ya, para los datos que deben seguir siendo secretos durante muchos años. La defensa solo protege los datos enviados o guardados después de implantarla.
+
+## Fuentes
+
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- CISA, NSA y NIST, [preparación cuántica: migración a la criptografía postcuántica](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography) (en inglés)
+- OpenSSH, [criptografía postcuántica](https://www.openssh.com/pq.html) (en inglés)
+- Michele Mosca, [la ciberseguridad en una era con computadoras cuánticas: ¿estaremos preparados?](https://eprint.iacr.org/2015/1075) (en inglés)
+
+---
+
+# Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM
+
+> El cifrado híbrido postcuántico combina un intercambio de claves clásico con ML-KEM: los datos siguen a salvo si uno de los dos resiste. Cómo funciona.
+
+Page: https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué es el cifrado híbrido postcuántico?
+
+El cifrado híbrido postcuántico ejecuta dos intercambios de claves para el mismo mensaje, uno clásico (normalmente X25519) y uno postcuántico (normalmente ML-KEM-768), y deriva la clave de cifrado de los dos resultados. Los datos siguen siendo confidenciales mientras al menos uno de los dos no se rompa.
+
+Cubre dos riesgos a la vez. Si una futura computadora cuántica rompe la mitad clásica, la mitad postcuántica sigue protegiendo los datos. Si se descubre un fallo en el algoritmo postcuántico, más reciente, o en una implementación suya, la mitad clásica sigue protegiendo los datos.
+
+## Dos significados de "híbrido"
+
+La palabra se usa para dos cosas distintas, y un sistema puede ser las dos:
+
+- **Clave pública más simétrico.** Un algoritmo de clave pública entrega una clave, y un cifrado simétrico como AES cifra los datos con ella. Casi todo el cifrado funciona así.
+- **Clásico más postcuántico.** Dos algoritmos de clave pública, uno de cada tipo, entregan la clave juntos. Esto es lo que significa "híbrido" en criptografía postcuántica, y de lo que trata esta página.
+
+## Cómo funciona la combinación
+
+Para cada mensaje, el remitente hace cuatro cosas:
+
+- **Intercambio clásico.** Genera un par de claves X25519 efímero y calcula un secreto compartido con la clave pública X25519 del destinatario.
+- **Encapsulación postcuántica.** Ejecuta ML-KEM contra la clave pública ML-KEM del destinatario, lo que da un texto cifrado y un segundo secreto compartido.
+- **Derivación de la clave.** Introduce los dos secretos compartidos en una función de derivación de claves como HKDF.
+- **Cifrado.** Cifra los datos con la clave derivada y un cifrado autenticado como AES-256-GCM.
+
+Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-Wing, mezclan también valores públicos del intercambio en la derivación, lo que liga la clave a ese intercambio y a ese destinatario.
+
+## Dónde se usa
+
+| Dónde | Combinación | Estado |
+| --- | --- | --- |
+| TLS 1.3 | X25519 + ML-KEM-768 (X25519MLKEM768) | Lo admiten los principales navegadores |
+| OpenSSH | X25519 + ML-KEM-768 (mlkem768x25519-sha256) | Intercambio de claves por defecto desde OpenSSH 10.0 (abril de 2025) |
+| Signal | Curva elíptica + KEM postcuántico (PQXDH) | Desplegado desde 2023 |
+| iMessage | Curva elíptica + KEM postcuántico (PQ3) | Desplegado desde 2024 |
+
+## Qué cuesta
+
+Sobre todo bytes. X25519 añade 32 bytes a un mensaje y ML-KEM-768 añade un texto cifrado de 1088 bytes. La clave pública también crece, hasta algo más de 1,2 kB. El tiempo de cálculo es pequeño: las dos operaciones tardan mucho menos de un milisegundo en los procesadores actuales.
+
+Para los datos guardados y para la mayoría de los protocolos este coste es insignificante. Pesa más donde se intercambian muchos mensajes pequeños, o donde un saludo inicial deja de caber en un solo paquete de red.
+
+## Qué dicen los organismos de estandarización
+
+El plan de transición del NIST admite las técnicas híbridas, y señala que añaden complejidad y que se espera que sean un paso temporal antes de usar algoritmos postcuánticos solos. El NCSC del Reino Unido también recomienda tratar un esquema híbrido como una medida provisional. Los dos ven el modo híbrido como una forma razonable de empezar, no como el estado final.
+
+## Cifrado híbrido en Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) hace esta construcción en una sola llamada, con X25519, ML-KEM-768, HKDF-SHA256 y AES-256-GCM, y liga la clave a la clave pública del destinatario. Los datos asociados atan un mensaje sellado a su sitio, de modo que no se puede mover a otro registro.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const aad = Buffer.from("clientes/842/iban");
+
+const sellado = await seal(Buffer.from("ES9121000418450200051332"), publicKey, { aad });
+console.log((await open(sellado, secretKey, { aad })).toString()); // ES9121000418450200051332
+```
+
+## Preguntas frecuentes
+
+### ¿El cifrado híbrido es más débil que el postcuántico solo?
+
+No. Con un combinador bien hecho, un híbrido es al menos tan fuerte como la más fuerte de sus dos partes. El coste son bytes de más y una implementación más compleja, no menos seguridad.
+
+### ¿Por qué no usar ML-KEM solo?
+
+ML-KEM lleva menos años de análisis y de experiencia de implementación que las curvas elípticas. Combinarlo con X25519 significa que una sorpresa en cualquiera de los dos no expone los datos. Varias agencias nacionales recomiendan o exigen el enfoque híbrido durante la transición.
+
+### ¿Hará falta el modo híbrido para siempre?
+
+Probablemente no. El NIST espera que las soluciones híbridas sean temporales y lleven más adelante al uso de algoritmos postcuánticos solos, cuando haya crecido la confianza en ellos.
+
+### ¿El cifrado híbrido protege frente a capturar ahora, descifrar después?
+
+Sí. El tráfico grabado solo se podrá descifrar más adelante si se rompen las dos mitades, y no se conoce ningún ataque cuántico contra la mitad ML-KEM. Más detalles en [Capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/).
+
+### ¿Qué es X25519MLKEM768?
+
+Es el nombre del intercambio de claves híbrido que se usa en TLS 1.3: un intercambio X25519 y una encapsulación ML-KEM-768 se ejecutan en paralelo, y los dos resultados alimentan la derivación de claves de TLS.
+
+## Fuentes
+
+- IETF, [acuerdo de claves híbrido postcuántico ECDHE-MLKEM para TLS 1.3](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/) (en inglés)
+- IETF, [X-Wing: KEM híbrido postcuántico de uso general](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) (en inglés)
+- OpenSSH, [criptografía postcuántica](https://www.openssh.com/pq.html) (en inglés)
+- Signal, [el protocolo de acuerdo de claves PQXDH](https://signal.org/docs/specifications/pqxdh/) (en inglés)
+- Apple, [iMessage con PQ3](https://security.apple.com/blog/imessage-pq3/) (en inglés)
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- NCSC (Reino Unido), [próximos pasos en la preparación para la criptografía postcuántica](https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography) (en inglés)
+
+---
+
+# Migración a la criptografía postcuántica: plazos y lista de pasos
+
+> Cómo migrar a la criptografía postcuántica: los plazos del NIST, del NCSC británico y de la Unión Europea, qué cambiar primero y una lista de pasos.
+
+Page: https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Por qué migrar ya
+
+Migrar a la criptografía postcuántica significa sustituir RSA, Diffie-Hellman y las curvas elípticas por algoritmos que una computadora cuántica no sabe romper. Esa computadora todavía no existe, pero hay dos cosas que hacen que el trabajo sea actual. Los datos cifrados que se graban hoy se podrán descifrar más adelante, y encontrar y sustituir cada uso de criptografía de clave pública en un sistema lleva años.
+
+## Los plazos
+
+| Quién | Fecha | Qué |
+| --- | --- | --- |
+| NIST, Estados Unidos | Después de 2030 | Los algoritmos de clave pública vulnerables quedan en desuso |
+| NIST, Estados Unidos | Después de 2035 | Quedan prohibidos en los estándares del NIST |
+| Agencias federales de Estados Unidos | 31 de diciembre de 2030 | Acuerdo de claves postcuántico en los sistemas de alto valor y alto impacto |
+| Agencias federales de Estados Unidos | 31 de diciembre de 2031 | Firmas postcuánticas en esos sistemas |
+| NCSC, Reino Unido | 2028 | Inventario hecho y plan de migración definido |
+| NCSC, Reino Unido | 2031 | Migraciones de máxima prioridad realizadas |
+| NCSC, Reino Unido | 2035 | Migración completa |
+| Hoja de ruta de la Unión Europea | Final de 2026 | Todos los Estados miembros han empezado la transición |
+| Hoja de ruta de la Unión Europea | Final de 2030 | Los casos de uso de alto riesgo están protegidos |
+
+Estas fechas obligan primero a los gobiernos y a sus proveedores. Las demás organizaciones las heredan a través de contratos, auditorías y normas sectoriales, y son una buena referencia para cualquier plan.
+
+## Qué migrar primero
+
+| Prioridad | Qué | Por qué |
+| --- | --- | --- |
+| 1 | El intercambio de claves de los datos que deben ser secretos durante años | Se puede grabar hoy y descifrar más adelante |
+| 2 | Los datos guardados cuyas claves están envueltas con RSA o curvas elípticas | Una copia de los datos y de la clave envuelta basta para un ataque posterior |
+| 3 | Las claves de firma de vida larga: raíces, firmware, firma de código | Deben seguir siendo de confianza cuando existan computadoras cuánticas |
+| 4 | Todo lo demás: firmas de vida corta, autenticación interna | Solo corre riesgo cuando exista una computadora cuántica |
+
+## Lista de pasos
+
+- **Haz un inventario.** Anota dónde se usa criptografía de clave pública: TLS, SSH, VPN, gestión de claves, datos guardados, tokens, certificados, firma de código, servicios de terceros.
+- **Clasifica los datos.** Para cada tipo de dato, apunta cuántos años debe seguir siendo secreto.
+- **Activa el intercambio de claves híbrido.** Habilita X25519 con ML-KEM-768 en TLS 1.3 y en SSH allí donde tu software lo admita. A menudo es un cambio de configuración o una actualización.
+- **Protege los datos guardados.** Cifra los registros de vida larga hacia una clave pública postcuántica o híbrida, y vuelve a envolver las claves de datos existentes.
+- **Planifica las firmas.** Empieza por las claves que no se pueden sustituir fácilmente una vez desplegadas.
+- **Diseña para poder cambiar.** Registra qué algoritmo protegió cada dato, para que el próximo cambio sea una migración y no una reescritura.
+- **Mide.** Las claves, los textos cifrados y las firmas son más grandes. Revisa las columnas de la base de datos, los límites de tamaño de los mensajes y el tamaño de los saludos iniciales.
+- **Pregunta a tus proveedores.** Los proveedores de nube, los procesadores de pagos y los fabricantes de módulos de seguridad de hardware tienen sus propios calendarios, y el tuyo depende de los suyos.
+
+## Errores habituales
+
+- **Esperar a que se anuncie una computadora cuántica.** Para entonces, los datos grabados ya se pueden leer.
+- **Escribir los algoritmos por tu cuenta.** Usa implementaciones revisadas y probadas. Los errores sutiles en este código filtran claves.
+- **Sustituir AES.** AES-256 resiste. El trabajo está en las partes de clave pública.
+- **Quitar de golpe el algoritmo clásico.** Un híbrido te mantiene a salvo si se descubre un fallo en el algoritmo más reciente.
+- **Olvidar los datos antiguos.** Las copias de seguridad y los archivos cifrados hace años conservan su protección original hasta que alguien los vuelve a cifrar.
+
+## Empezar por los datos guardados en Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) cubre el paso de los datos guardados en Node.js y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const claves = { "2026-12": await generateKeypair() };
+const actual = "2026-12";
+
+// Sellar: recuerda qué clave se usó y lígala al mensaje.
+const fila = {
+  idClave: actual,
+  sellado: await seal(Buffer.from("IBAN ES9121000418450200051332"), claves[actual].publicKey, {
+    aad: Buffer.from(`clientes/842/iban/${actual}`),
+  }),
+};
+
+// Abrir: elige la clave por su identificador.
+const abierto = await open(fila.sellado, claves[fila.idClave].secretKey, {
+  aad: Buffer.from(`clientes/842/iban/${fila.idClave}`),
+});
+console.log(abierto.toString()); // IBAN ES9121000418450200051332
+```
+
+## Preguntas frecuentes
+
+### ¿Cuándo tengo que migrar a la criptografía postcuántica?
+
+Para los sistemas federales de alto valor de Estados Unidos, antes de que termine 2030 para el acuerdo de claves y antes de que termine 2031 para las firmas. El NIST prohíbe los algoritmos antiguos después de 2035, el Reino Unido se propone terminar en 2035, y la Unión Europea pide que los casos de uso de alto riesgo estén protegidos al final de 2030.
+
+### ¿Qué es un inventario criptográfico?
+
+Es una lista de todos los puntos en los que un sistema usa criptografía, con el algoritmo, el tamaño de clave, la librería y los datos que protege. Es el primer paso de cualquier plan de migración, porque no se puede sustituir nada hasta encontrarlo.
+
+### ¿Qué es la criptoagilidad?
+
+La criptoagilidad es la capacidad de cambiar un algoritmo criptográfico sin rediseñar el sistema. En la práctica significa formatos con versión, identificadores de algoritmo guardados junto a los datos y la criptografía detrás de una sola interfaz.
+
+### ¿Las empresas pequeñas tienen que migrar?
+
+Sí, si guardan datos que deben seguir siendo secretos durante años, o si venden a clientes sujetos a estos plazos. La mayor parte del trabajo es actualizar el software y activar lo que ya admite.
+
+### ¿Cuánto tarda una migración?
+
+Años en una organización grande, sobre todo por el inventario, los proveedores y los sistemas heredados. Una sola aplicación que guarda datos sensibles puede proteger los datos nuevos en días, y por ahí conviene empezar.
+
+## Fuentes
+
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- NCSC (Reino Unido), [plazos para la migración a la criptografía postcuántica](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) (en inglés)
+- Comisión Europea, [criptografía postcuántica](https://digital-strategy.ec.europa.eu/es/policies/post-quantum-cryptography)
+- Comisión Europea, [hoja de ruta de aplicación coordinada para la transición a la criptografía postcuántica](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) (en inglés)
+- CISA, NSA y NIST, [preparación cuántica: migración a la criptografía postcuántica](https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography) (en inglés)
+
+---
+
+# Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo
+
+> ML-DSA es el estándar postcuántico del NIST para firmas digitales (FIPS 204). Cómo se compara con SLH-DSA y Falcon, sus tamaños y cuándo cambiar.
+
+Page: https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué es una firma digital postcuántica?
+
+Una firma digital postcuántica es una firma hecha con un algoritmo que una computadora cuántica no sabe romper. Las firmas que se usan hoy, RSA, ECDSA y Ed25519, se apoyan en problemas que el algoritmo de Shor resuelve, así que una computadora cuántica grande podría calcular una clave privada a partir de su clave pública y falsificar firmas con ella.
+
+ML-DSA (algoritmo de firma digital basado en retículos modulares) es el sustituto de uso general. El NIST lo estandarizó en FIPS 204 en agosto de 2024, derivado de CRYSTALS-Dilithium.
+
+## Las opciones de firma postcuántica
+
+| Algoritmo | Estándar | Se basa en | Tamaño de la firma | Indicado para |
+| --- | --- | --- | --- | --- |
+| ML-DSA | FIPS 204 | Retículos | De 2420 a 4627 bytes | Uso general |
+| SLH-DSA | FIPS 205 | Funciones hash | De 7856 a 49856 bytes | Alternativa conservadora donde se firma pocas veces |
+| Falcon (FN-DSA) | En desarrollo | Retículos | Entre 666 y 1280 bytes aproximadamente | Donde más importa el tamaño de la firma |
+| LMS y XMSS | NIST SP 800-208 | Funciones hash | Unos pocos kilobytes | Firma de firmware y software, con un control estricto del estado de la clave |
+
+LMS y XMSS tienen estado: cada clave de un solo uso puede firmar un único mensaje, así que quien firma debe llevar la cuenta de cuáles se han usado. El NIST no los destina al uso general.
+
+## Tamaños de ML-DSA
+
+| Conjunto de parámetros | Categoría de seguridad | Clave pública | Clave secreta | Firma |
+| --- | --- | --- | --- | --- |
+| ML-DSA-44 | 2 | 1312 bytes | 2560 bytes | 2420 bytes |
+| ML-DSA-65 | 3 | 1952 bytes | 4032 bytes | 3309 bytes |
+| ML-DSA-87 | 5 | 2592 bytes | 4896 bytes | 4627 bytes |
+
+Una clave pública Ed25519 ocupa 32 bytes y su firma 64 bytes, así que el cambio es sobre todo de tamaño. Firmar y verificar con ML-DSA es rápido en procesadores normales.
+
+## ¿Qué tan urgentes son las firmas?
+
+Menos urgentes que el cifrado, pero no opcionales. Una firma no se puede falsificar hacia atrás en el tiempo: una firma comprobada hoy era válida hoy, pase lo que pase después. Eso distingue a las firmas de los datos cifrados, que se pueden grabar ahora y descifrar más adelante.
+
+Lo que importa es durante cuánto tiempo hay que confiar en una clave de firma o en un objeto firmado:
+
+- **Las firmas de vida corta**, como un reto de inicio de sesión, solo están en riesgo cuando exista una computadora cuántica.
+- **Las claves de vida larga**, como los certificados raíz y las claves de firma de firmware grabadas en los dispositivos, deben seguir siendo de confianza dentro de diez o veinte años, así que deben migrar primero.
+- **Los documentos firmados** que deben poder verificarse durante décadas, como contratos y registros, necesitan una firma que nadie pueda falsificar entonces.
+
+El plan de transición del NIST deja en desuso las firmas RSA, ECDSA y EdDSA después de 2030 y las prohíbe en sus estándares después de 2035.
+
+## Firmas híbridas
+
+Una firma híbrida son dos firmas sobre el mismo mensaje, una clásica y una postcuántica, y solo es válida si las dos se verifican. Un falsificador tendría que romper los dos algoritmos. Protege frente a una computadora cuántica y frente a un fallo que se descubra en el algoritmo más reciente o en su implementación.
+
+## Firmar con ML-DSA en Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) firma con Ed25519 y ML-DSA-65 a la vez. Un contexto indica para qué es la firma, de modo que una firma hecha con un fin no se puede reutilizar para otro.
+
+```js
+import { generateSigningKeypair, sign, verify } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const orden = Buffer.from("pagar 250,00 EUR a ES9121000418450200051332");
+const contexto = Buffer.from("orden-de-pago");
+
+const firma = await sign(orden, secretKey, { context: contexto });
+console.log(firma.length); // 3379 bytes: Ed25519 + ML-DSA-65
+
+console.log(await verify(orden, firma, publicKey, { context: contexto })); // true
+console.log(await verify(orden, firma, publicKey, { context: Buffer.from("login") })); // false
+```
+
+Comprueba siempre el valor que devuelve `verify`: se resuelve a `false` cuando la firma no se verifica.
+
+## Preguntas frecuentes
+
+### ¿ML-DSA es lo mismo que Dilithium?
+
+ML-DSA es la forma estandarizada de CRYSTALS-Dilithium, publicada como FIPS 204. El NIST hizo cambios durante la estandarización, así que las firmas hechas por las implementaciones de Dilithium del concurso no se verifican con ML-DSA.
+
+### ¿Puede una computadora cuántica falsificar una firma Ed25519 o RSA?
+
+Una lo bastante grande podría. El algoritmo de Shor recupera la clave privada a partir de la clave pública en RSA, ECDSA y Ed25519. Ninguna computadora cuántica construida hasta ahora es capaz de hacerlo.
+
+### ¿Por qué son tan grandes las firmas postcuánticas?
+
+Los problemas matemáticos que resisten a las computadoras cuánticas necesitan claves y firmas más grandes que las curvas elípticas. Una firma ML-DSA-65 ocupa 3309 bytes donde Ed25519 necesita 64. Para la mayoría de las aplicaciones es aceptable. Pesa más en los protocolos que llevan muchas firmas, como las cadenas de certificados.
+
+### ¿Debo usar ML-DSA o SLH-DSA?
+
+ML-DSA para uso general: es rápido y sus firmas son mucho más pequeñas. SLH-DSA depende solo de funciones hash, lo que lo convierte en la opción conservadora para unas pocas firmas de vida larga, como las de firmware.
+
+### ¿Qué es el contexto de una firma?
+
+Un contexto es una etiqueta corta, de hasta 255 bytes, que queda ligada a la firma. La verificación solo tiene éxito con el mismo contexto, así que una firma hecha para un inicio de sesión no se puede presentar como una orden de pago.
+
+## Fuentes
+
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+- NIST, [FIPS 205: estándar de firma digital sin estado basado en hashes](https://csrc.nist.gov/pubs/fips/205/final) (en inglés)
+- NIST, [SP 800-208: recomendación para esquemas de firma con estado basados en hashes](https://csrc.nist.gov/pubs/sp/800/208/final) (en inglés)
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- [Falcon](https://falcon-sign.info/), el esquema de firma del que se deriva FN-DSA (en inglés)
+
+---
+
+# ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber
+
+> ML-KEM es el estándar postcuántico del NIST para acordar claves (FIPS 203). Cómo funciona un KEM, sus tamaños y por qué no es compatible con Kyber.
+
+Page: https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué es ML-KEM?
+
+ML-KEM (mecanismo de encapsulación de claves basado en retículos modulares) es el algoritmo postcuántico que el NIST estandarizó en FIPS 203 para acordar una clave secreta por un canal público. Sustituye a los intercambios de claves que una computadora cuántica rompería: el transporte de claves con RSA, Diffie-Hellman y Diffie-Hellman de curva elíptica. Se derivó de CRYSTALS-Kyber, el algoritmo que ganó el concurso del NIST.
+
+No se conoce ningún ataque cuántico contra él. Su seguridad se apoya en el problema de aprendizaje con errores sobre módulos (Module-LWE), un problema sobre retículos para el que no se conoce ningún algoritmo eficiente, ni en computadoras normales ni en cuánticas.
+
+## Cómo funciona un mecanismo de encapsulación de claves
+
+Un mecanismo de encapsulación de claves (KEM) tiene tres operaciones:
+
+- **Generación de claves.** El destinatario crea una clave pública de encapsulación y una clave secreta de desencapsulación, y publica la primera.
+- **Encapsulación.** El remitente usa la clave pública para producir dos cosas: un texto cifrado, que se envía, y un secreto compartido de 32 bytes, que se guarda.
+- **Desencapsulación.** El destinatario usa la clave secreta y el texto cifrado para calcular el mismo secreto compartido de 32 bytes.
+
+Después, el secreto compartido alimenta una función de derivación de claves, y la clave derivada cifra los datos con un cifrado simétrico como AES-256-GCM. Un KEM nunca cifra los datos directamente.
+
+## Conjuntos de parámetros
+
+| Conjunto de parámetros | Categoría de seguridad | Clave de encapsulación | Clave de desencapsulación | Texto cifrado |
+| --- | --- | --- | --- | --- |
+| ML-KEM-512 | 1 | 800 bytes | 1632 bytes | 768 bytes |
+| ML-KEM-768 | 3 | 1184 bytes | 2400 bytes | 1088 bytes |
+| ML-KEM-1024 | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
+
+El NIST recomienda ML-KEM-768 por defecto. Es el conjunto de parámetros que usan TLS 1.3 en los navegadores y OpenSSH, combinado con X25519.
+
+## ML-KEM frente a Kyber: qué cambió
+
+ML-KEM es Kyber con unos pocos cambios hechos durante la estandarización. Bastan para que los dos produzcan resultados distintos:
+
+| | Kyber (ronda 3) | ML-KEM (FIPS 203) |
+| --- | --- | --- |
+| Secreto compartido | Se deriva con un hash de una clave intermedia junto con el texto cifrado | Se entrega directamente, siempre de 32 bytes |
+| Aleatoriedad de la encapsulación | Se pasa por un hash antes de usarla | Se usa tal como se genera |
+| Comprobación de entradas | No se exige | Hay que comprobar la clave de encapsulación y la de desencapsulación |
+| Generación de claves | La semilla se expande sola | El conjunto de parámetros se mezcla en la expansión de la semilla |
+| Es compatible con | Otras implementaciones de Kyber | Otras implementaciones de ML-KEM |
+
+Una implementación de Kyber y una de ML-KEM no pueden comunicarse entre sí, ni siquiera con el mismo nivel de seguridad. Las librerías y los protocolos que incorporaron Kyber durante el concurso se han pasado, o se están pasando, a ML-KEM. Los sistemas nuevos deben usar ML-KEM.
+
+## Por qué se usa en modo híbrido
+
+ML-KEM es más reciente que las curvas elípticas a las que sustituye, así que la mayoría de los despliegues lo ejecutan junto con X25519 y derivan la clave de los dos. Los datos siguen a salvo si uno de los dos resiste. Los detalles están en [Cifrado híbrido postcuántico](https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/).
+
+## Usar ML-KEM-768 desde Node.js
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) envuelve ML-KEM-768, X25519 y AES-256-GCM en dos funciones. `seal` hace la encapsulación y cifra, y `open` hace la desencapsulación y descifra. La implementación de ML-KEM viene de libcrux, que está formalmente verificada, y las dos claves se comprueban como exige FIPS 203.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const sellado = await seal(Buffer.from("transferencia 0042"), publicKey);
+console.log(sellado.length - 18); // 1155 bytes añadidos: clave X25519, texto cifrado ML-KEM, nonce, etiqueta, cabecera
+
+console.log((await open(sellado, secretKey)).toString()); // transferencia 0042
+```
+
+## Preguntas frecuentes
+
+### ¿ML-KEM es lo mismo que Kyber?
+
+No exactamente. ML-KEM es la forma estandarizada de CRYSTALS-Kyber, publicada como FIPS 203 en agosto de 2024. Los cambios son pequeños, pero los dos no son compatibles entre sí.
+
+### ¿ML-KEM es seguro frente a computadoras cuánticas?
+
+No se conoce ningún ataque cuántico contra ML-KEM, y el NIST lo estandarizó con ese fin. Ningún algoritmo de clave pública tiene una prueba de que sea irrompible, y esa es una de las razones por las que suele desplegarse junto con un algoritmo clásico.
+
+### ¿Basta con ML-KEM-768 o debo usar ML-KEM-1024?
+
+ML-KEM-768 es el valor por defecto que recomienda el NIST y está en la categoría de seguridad 3, comparable a AES-192. ML-KEM-1024 da la categoría 5 con claves y textos cifrados más grandes. Algunas políticas gubernamentales para los sistemas más sensibles, como la suite CNSA 2.0 de la NSA, exigen ML-KEM-1024.
+
+### ¿Puede ML-KEM cifrar un mensaje directamente?
+
+No. ML-KEM solo produce un secreto compartido. El mensaje se cifra con un cifrado simétrico usando una clave derivada de ese secreto, que es lo que hace por ti una librería como pqc-vault.
+
+### ¿Qué tan rápido es ML-KEM?
+
+En tiempo de cálculo es comparable a un intercambio de claves de curva elíptica, y a menudo más rápido. El coste está en el tamaño: unos 1,2 kB la clave pública y 1,1 kB el texto cifrado con ML-KEM-768.
+
+## Fuentes
+
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- IETF, [acuerdo de claves híbrido postcuántico ECDHE-MLKEM para TLS 1.3](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/) (en inglés)
+- OpenSSH, [criptografía postcuántica](https://www.openssh.com/pq.html) (en inglés)
+- [libcrux](https://github.com/cryspen/libcrux), la implementación formalmente verificada que usa pqc-vault
+
+---
+
+# Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados
+
+> Los tres estándares postcuánticos del NIST en lenguaje claro: ML-KEM (FIPS 203), ML-DSA (FIPS 204) y SLH-DSA (FIPS 205), con tamaños, niveles y plazos.
+
+Page: https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué son los estándares postcuánticos del NIST?
+
+Los estándares postcuánticos del NIST son los algoritmos de clave pública que el Instituto Nacional de Estándares y Tecnología de Estados Unidos eligió para sustituir a RSA, Diffie-Hellman y las curvas elípticas, que una computadora cuántica grande rompería. Los tres primeros se publicaron como estándares federales (FIPS) el 13 de agosto de 2024, tras un concurso público que empezó en 2016.
+
+| Estándar | Algoritmo | Antes conocido como | Para qué sirve | Se basa en |
+| --- | --- | --- | --- | --- |
+| [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-KEM | CRYSTALS-Kyber | Acordar una clave de cifrado | Retículos |
+| [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA | CRYSTALS-Dilithium | Firmas digitales | Retículos |
+| [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA | SPHINCS+ | Firmas digitales | Funciones hash |
+
+Estos algoritmos se usan mucho más allá de Estados Unidos. Los navegadores, SSH y las aplicaciones de mensajería ya dependen de ML-KEM para las claves de sus conexiones.
+
+## Conjuntos de parámetros y tamaños
+
+Cada estándar define varios conjuntos de parámetros. Un número más alto significa más seguridad y claves más grandes.
+
+| Conjunto de parámetros | Categoría de seguridad | Clave pública | Clave secreta | Texto cifrado o firma |
+| --- | --- | --- | --- | --- |
+| ML-KEM-512 | 1 | 800 bytes | 1632 bytes | 768 bytes |
+| ML-KEM-768 | 3 | 1184 bytes | 2400 bytes | 1088 bytes |
+| ML-KEM-1024 | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
+| ML-DSA-44 | 2 | 1312 bytes | 2560 bytes | 2420 bytes |
+| ML-DSA-65 | 3 | 1952 bytes | 4032 bytes | 3309 bytes |
+| ML-DSA-87 | 5 | 2592 bytes | 4896 bytes | 4627 bytes |
+
+Como comparación, una clave pública X25519 ocupa 32 bytes y una firma Ed25519 ocupa 64 bytes. SLH-DSA tiene claves pequeñas (de 32 a 64 bytes) pero firmas grandes, de 7856 a 49856 bytes, y por eso se usa sobre todo donde se firma pocas veces, como en el firmware.
+
+El NIST recomienda ML-KEM-768 como conjunto de parámetros por defecto para el acuerdo de claves.
+
+## Qué significan las categorías de seguridad
+
+El NIST clasifica cada conjunto de parámetros comparando el trabajo necesario para romperlo con el necesario para romper una primitiva simétrica conocida:
+
+- **Categoría 1:** al menos tan difícil de romper como AES-128.
+- **Categoría 2:** al menos tan difícil como encontrar una colisión en SHA-256.
+- **Categoría 3:** al menos tan difícil de romper como AES-192.
+- **Categoría 4:** al menos tan difícil como encontrar una colisión en SHA-384.
+- **Categoría 5:** al menos tan difícil de romper como AES-256.
+
+La comparación vale tanto frente a computadoras normales como frente a computadoras cuánticas.
+
+## Qué viene después
+
+El NIST ha seleccionado dos algoritmos más, y los dos estándares seguían en desarrollo cuando se publicó su informe de transición en octubre de 2026. El primero es un esquema de firma derivado de Falcon, con firmas más pequeñas que las de ML-DSA. El segundo es HQC, un mecanismo de encapsulación de claves elegido en marzo de 2025 que se basa en códigos correctores de errores y no en retículos. HQC es un respaldo por si se descubre una debilidad en ML-KEM, no un sustituto.
+
+## Los plazos
+
+El plan de transición del NIST, el IR 8547, es definitivo desde octubre de 2026. Deja en desuso después de 2030 los algoritmos de clave pública vulnerables a la computación cuántica y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas de alto valor y alto impacto al acuerdo de claves postcuántico antes del 31 de diciembre de 2030, y a las firmas postcuánticas antes del 31 de diciembre de 2031. Cómo planificar una migración completa está en [Migración a la criptografía postcuántica](https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/).
+
+## Usar los estándares desde el código
+
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) usa los conjuntos de parámetros de categoría 3, ML-KEM-768 y ML-DSA-65, cada uno combinado con un algoritmo clásico. Se ve en el tamaño de sus claves: una clave pública de cifrado son los 1184 bytes de ML-KEM-768 más una clave X25519 de 32 bytes y una cabecera de 6 bytes.
+
+```js
+import { generateKeypair, generateSigningKeypair } from "pqc-vault";
+
+const cifrado = await generateKeypair();
+console.log(cifrado.publicKey.length); // 1222 = 6 + 32 (X25519) + 1184 (ML-KEM-768)
+
+const firma = await generateSigningKeypair();
+console.log(firma.publicKey.length); // 1990 = 6 + 32 (Ed25519) + 1952 (ML-DSA-65)
+```
+
+## Preguntas frecuentes
+
+### ¿Qué es FIPS 203?
+
+FIPS 203 es el estándar del NIST que especifica ML-KEM, un mecanismo de encapsulación de claves derivado de CRYSTALS-Kyber. Dos partes lo usan para acordar una clave secreta por un canal público, y no se conoce ningún ataque cuántico contra él. Más detalles en [ML-KEM explicado](https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/).
+
+### ¿Qué es FIPS 204?
+
+FIPS 204 especifica ML-DSA, un algoritmo de firma digital derivado de CRYSTALS-Dilithium. Es el sustituto postcuántico de uso general para las firmas RSA y de curva elíptica. Más detalles en [Firmas digitales postcuánticas](https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/).
+
+### ¿Qué es FIPS 205?
+
+FIPS 205 especifica SLH-DSA, un algoritmo de firma derivado de SPHINCS+ cuya seguridad depende solo de funciones hash. Sus firmas son mucho más grandes que las de ML-DSA, así que sirve como alternativa conservadora donde se firma pocas veces.
+
+### ¿Qué conjunto de parámetros debo usar?
+
+Lo habitual es ML-KEM-768 para el acuerdo de claves y ML-DSA-65 para las firmas. El NIST recomienda ML-KEM-768 por defecto, y los dos están en la categoría de seguridad 3.
+
+### ¿Los estándares del NIST son solo para Estados Unidos?
+
+No. Son públicos y se pueden implementar libremente, y son los que han adoptado los navegadores, SSH, las aplicaciones de mensajería y la mayoría de las librerías criptográficas. Las agencias de otros países publican sus propias guías, y la mayoría acepta estos algoritmos.
+
+## Fuentes
+
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+- NIST, [FIPS 205: estándar de firma digital sin estado basado en hashes](https://csrc.nist.gov/pubs/fips/205/final) (en inglés)
+- NIST, [IR 8547: transición a los estándares de criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8547/final) (en inglés)
+- NIST, [el NIST publica sus tres primeros estándares definitivos de cifrado postcuántico](https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards) (en inglés)
+- NIST, [el NIST selecciona HQC como quinto algoritmo de cifrado postcuántico](https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption) (en inglés)
+
+---
+
+# Encriptación postcuántica en Node.js: tutorial paso a paso
+
+> Cifra y firma datos en Node.js con criptografía postcuántica: instala pqc-vault, crea claves, sella un registro con ML-KEM-768 y firma con ML-DSA-65.
+
+Page: https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué vas a construir
+
+Un pequeño programa de Node.js que cifra un registro para que solo quien tiene una clave secreta pueda leerlo, rechaza un registro que se ha movido o modificado, y firma un mensaje. El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave, y AES-256-GCM cifra los datos. Necesitas Node.js 20 o posterior.
+
+## Paso 1: instalar
+
+```bash
+npm install pqc-vault
+```
+
+El paquete trae binarios precompilados para Linux, macOS y Windows en x64 y arm64, así que no se compila nada durante la instalación. Funciona con `import` y con `require`, e incluye tipos de TypeScript.
+
+## Paso 2: crear un par de claves
+
+Un par de claves tiene una clave pública, que cifra, y una clave secreta, que descifra. Créalo una vez y guarda las dos mitades en sitios distintos.
+
+```js
+import { generateKeypair, publicKeyFromSecret } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+console.log(publicKey.length, secretKey.length); // 1222 2438
+
+// Las claves son Buffers. Guárdalas como texto base64, por ejemplo en un gestor de secretos.
+const guardada = secretKey.toString("base64");
+const recuperada = Buffer.from(guardada, "base64");
+
+// La clave pública siempre se puede recalcular a partir de la clave secreta.
+console.log((await publicKeyFromSecret(recuperada)).equals(publicKey)); // true
+```
+
+Entrega la clave pública a todos los servicios que escriben datos. Guarda la clave secreta solo donde se leen los datos, en un gestor de secretos o un servicio de gestión de claves, y nunca en el repositorio.
+
+## Paso 3: cifrar y descifrar un registro
+
+`seal` cifra hacia la clave pública y `open` descifra con la clave secreta. Los datos asociados dicen a qué sitio pertenece el registro. No se guardan en el resultado, pero el registro solo se abre con el mismo valor.
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const registro = Buffer.from(JSON.stringify({ nombre: "Ada Lovelace", iban: "ES9121000418450200051332" }));
+const aad = Buffer.from("clientes/842");
+
+const sellado = await seal(registro, publicKey, { aad });
+console.log(sellado.length - registro.length); // 1155
+
+// Guarda `sellado` en una columna binaria, o como texto base64.
+const abierto = await open(sellado, secretKey, { aad });
+console.log(JSON.parse(abierto.toString()).nombre); // Ada Lovelace
+```
+
+## Paso 4: gestionar los fallos
+
+Cada fallo es un `PqcVaultError` con un `code` estable. `open` informa del mismo código para una clave equivocada, un mensaje modificado y unos datos asociados distintos, así que un atacante no aprende nada de la diferencia.
+
+```js
+import { generateKeypair, seal, open, PqcVaultError } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const sellado = await seal(Buffer.from("saldo 1250,00"), publicKey, { aad: Buffer.from("cuentas/7") });
+
+try {
+  // El registro se copió a otra cuenta.
+  await open(sellado, secretKey, { aad: Buffer.from("cuentas/8") });
+} catch (error) {
+  if (error instanceof PqcVaultError && error.code === "ERR_PQC_DECRYPTION_FAILED") {
+    console.log("rechazado"); // rechazado
+  } else {
+    throw error;
+  }
+}
+```
+
+## Paso 5: firmar y verificar
+
+Las firmas usan un par de claves aparte. También son híbridas: Ed25519 y ML-DSA-65, y las dos deben verificarse.
+
+```js
+import { generateSigningKeypair, sign, verify } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const mensaje = Buffer.from(JSON.stringify({ evento: "pago.aprobado", id: "po_3301" }));
+
+const firma = await sign(mensaje, secretKey, { context: Buffer.from("webhook") });
+
+const valida = await verify(mensaje, firma, publicKey, { context: Buffer.from("webhook") });
+console.log(valida); // true
+```
+
+`verify` se resuelve a `false` cuando una firma no se verifica. No lanza una excepción, así que comprueba su resultado.
+
+## ¿Y node:crypto?
+
+Las versiones recientes de Node.js incluyen ML-DSA (desde la 24.6) y ML-KEM (desde la 24.7) en `node:crypto`, cuando Node.js está compilado con OpenSSL 3.5. Eso te da las primitivas. Para cifrar datos con ellas todavía tienes que combinar ML-KEM con un intercambio clásico, derivar la clave, dar formato al mensaje y validar las entradas por tu cuenta.
+
+pqc-vault hace esa construcción por ti, funciona en Node.js 20 y posteriores, y escribe el mismo formato desde Rust.
+
+## Antes de pasar a producción
+
+- **Separa las claves.** Los servicios que solo escriben datos necesitan la clave pública. Solo el servicio que lee tiene la clave secreta.
+- **Pon nombre a tus claves.** Guarda un identificador de clave junto a cada registro sellado, para poder rotar las claves.
+- **Liga los registros a su sitio.** Usa los datos asociados para el inquilino, la tabla y la fila.
+- **Ten en cuenta los tamaños.** Un registro sellado ocupa 1155 bytes más que los datos, y una firma ocupa 3379 bytes.
+- **No registres secretos.** Nunca escribas claves secretas ni datos descifrados en los registros de actividad.
+
+## Preguntas frecuentes
+
+### ¿Node.js admite criptografía postcuántica?
+
+Sí, de dos formas. Las versiones recientes incluyen ML-KEM y ML-DSA en `node:crypto`, como primitivas. Librerías como pqc-vault ofrecen una construcción completa de cifrado y firma en Node.js 20 y posteriores.
+
+### ¿Qué versiones de Node.js admite pqc-vault?
+
+Node.js 20 y posteriores, en Linux (glibc y musl), macOS y Windows, en x64 y arm64. Se incluyen binarios precompilados para esas ocho plataformas.
+
+### ¿Puedo usarlo con TypeScript y CommonJS?
+
+Sí. El paquete incluye declaraciones de tipos y funciona tanto con `import` como con `require`.
+
+### ¿Cómo guardo las claves y los datos sellados?
+
+Las claves y los mensajes sellados son bytes. Guárdalos en columnas binarias o como texto base64. Mantén las claves secretas en un gestor de secretos o en un servicio de gestión de claves.
+
+### ¿Los datos están a salvo frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 a la vez, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos.
+
+## Fuentes
+
+- [Documentación de pqc-vault](https://cjmont.github.io/pqc-vault/es/): la API completa, los tamaños y los códigos de error
+- [pqc-vault en npm](https://www.npmjs.com/package/pqc-vault)
+- Node.js, [documentación de Crypto](https://nodejs.org/api/crypto.html) (en inglés)
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+
+---
+
 # Encriptación postcuántica: qué es y cómo empezar a usarla
 
 > La encriptación postcuántica protege los datos frente a un atacante con una computadora cuántica. Algoritmos del NIST (ML-KEM, ML-DSA), modo híbrido y cómo usarla hoy.
@@ -574,3 +1427,272 @@ Sí. Algunas redes usan las dos, con QKD en un enlace dedicado y algoritmos post
 - NCSC (Reino Unido), [próximos pasos en la preparación para la criptografía postcuántica](https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography) (en inglés)
 - NIST, [proyecto de criptografía postcuántica](https://csrc.nist.gov/projects/post-quantum-cryptography) (en inglés)
 - NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+
+---
+
+# Encriptación postcuántica en Rust: tutorial paso a paso
+
+> Cifra y firma datos en Rust con criptografía postcuántica: añade el crate pqc-vault, sella un registro con X25519 y ML-KEM-768 y firma con ML-DSA-65.
+
+Page: https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué vas a construir
+
+Un pequeño programa de Rust que cifra un registro para que solo quien tiene una clave secreta pueda leerlo, rechaza un registro que se ha movido o modificado, y firma un mensaje. El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave, y AES-256-GCM cifra los datos. Necesitas Rust 1.89 o posterior.
+
+## Paso 1: añadir el crate
+
+```bash
+cargo add pqc-vault
+```
+
+El crate y sus dependencias están escritos en Rust, así que la compilación no necesita un compilador de C. Todas las funciones reciben y devuelven bytes, y todos los fallos son un `pqc_vault::Error`.
+
+## Paso 2: cifrar y descifrar
+
+`generate_keypair` devuelve primero la clave pública y después la clave secreta. `seal` cifra hacia la clave pública y `open` descifra con la clave secreta.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    // Primero la clave pública, después la clave secreta.
+    let (clave_publica, clave_secreta) = pqc_vault::generate_keypair()?;
+    println!("{} {}", clave_publica.len(), clave_secreta.len()); // 1222 2438
+
+    let registro = br#"{"nombre":"Ada Lovelace","iban":"ES9121000418450200051332"}"#;
+
+    let sellado = pqc_vault::seal(registro, &clave_publica)?;
+    println!("{}", sellado.len() - registro.len()); // 1155
+
+    let abierto = pqc_vault::open(&sellado, &clave_secreta)?;
+    assert_eq!(abierto, registro);
+    Ok(())
+}
+```
+
+Entrega la clave pública a todos los servicios que escriben datos. Guarda la clave secreta solo donde se leen los datos, en un gestor de secretos o un servicio de gestión de claves, y nunca en el repositorio.
+
+## Paso 3: ligar un registro a su sitio
+
+Los datos asociados dicen a qué sitio pertenece un registro: el inquilino, la tabla, la fila. No se guardan en el resultado, pero el registro solo se abre con el mismo valor. Un registro copiado a otra fila se rechaza.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    let (clave_publica, clave_secreta) = pqc_vault::generate_keypair()?;
+
+    let sellado = pqc_vault::seal_with_aad(b"saldo 1250,00", &clave_publica, b"cuentas/7")?;
+
+    // El mismo sitio abre el registro.
+    let abierto = pqc_vault::open_with_aad(&sellado, &clave_secreta, b"cuentas/7")?;
+    assert_eq!(abierto, b"saldo 1250,00");
+
+    // El registro se copió a otra cuenta: se rechaza.
+    let movido = pqc_vault::open_with_aad(&sellado, &clave_secreta, b"cuentas/8");
+    assert!(matches!(movido, Err(pqc_vault::Error::DecryptionFailed)));
+    Ok(())
+}
+```
+
+## Paso 4: firmar y verificar
+
+Las firmas usan un par de claves aparte. También son híbridas: Ed25519 y ML-DSA-65, y las dos deben verificarse. El contexto separa los usos de una misma clave, de modo que una firma hecha para un fin no se acepta para otro.
+
+```rust
+fn main() -> Result<(), pqc_vault::Error> {
+    let (clave_publica, clave_secreta) = pqc_vault::generate_signing_keypair()?;
+    let mensaje = br#"{"evento":"pago.aprobado","id":"po_3301"}"#;
+
+    let firma = pqc_vault::sign_with_context(mensaje, &clave_secreta, b"webhook")?;
+    println!("{}", firma.len()); // 3379
+
+    // `verify_with_context` responde verdadero o falso.
+    let valida = pqc_vault::verify_with_context(mensaje, &firma, &clave_publica, b"webhook")?;
+    assert!(valida);
+
+    // `ensure_valid_with_context` devuelve un error, así que `?` se detiene ante una firma mala.
+    pqc_vault::ensure_valid_with_context(mensaje, &firma, &clave_publica, b"webhook")?;
+    Ok(())
+}
+```
+
+Usa `ensure_valid` cuando una firma mala deba detener la función. Un booleano que nadie comprueba es la forma habitual de saltarse una verificación.
+
+## Paso 5: gestionar los errores
+
+`open` informa del mismo error para una clave equivocada, un mensaje modificado y unos datos asociados distintos, así que un atacante no aprende nada de la diferencia. El enum `Error` no es exhaustivo, así que un `match` necesita una rama comodín.
+
+```rust
+use pqc_vault::Error;
+
+fn leer(sellado: &[u8], clave_secreta: &[u8]) -> Option<Vec<u8>> {
+    match pqc_vault::open(sellado, clave_secreta) {
+        Ok(datos) => Some(datos),
+        // Clave equivocada, mensaje modificado o datos asociados distintos.
+        Err(Error::DecryptionFailed) => None,
+        // Los bytes no son un mensaje sellado, o no son una clave.
+        Err(Error::InvalidCiphertext | Error::InvalidKey) => None,
+        // `Error` no es exhaustivo: deja una rama comodín para variantes futuras.
+        Err(otro) => {
+            eprintln!("pqc-vault: {otro}");
+            None
+        }
+    }
+}
+
+fn main() -> Result<(), Error> {
+    let (clave_publica, clave_secreta) = pqc_vault::generate_keypair()?;
+    let (_, otra_secreta) = pqc_vault::generate_keypair()?;
+    let sellado = pqc_vault::seal(b"secreto", &clave_publica)?;
+
+    assert!(leer(&sellado, &clave_secreta).is_some());
+    assert!(leer(&sellado, &otra_secreta).is_none());
+    assert!(leer(b"esto no es un mensaje sellado", &clave_secreta).is_none());
+    Ok(())
+}
+```
+
+Los mensajes de error nunca contienen material de claves ni datos descifrados, así que se pueden registrar sin riesgo.
+
+## El mismo formato en Node.js
+
+El paquete de npm `pqc-vault` está construido sobre este crate, y los dos escriben los mismos bytes. Un registro sellado por un servicio en Rust se abre en Node.js con la misma clave secreta, y una firma hecha en Node.js se verifica en Rust.
+
+Las claves también son los mismos bytes en los dos lenguajes, así que un par de claves puede servir a un servicio en Rust y a otro en Node.js. El [tutorial de Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/) sigue los mismos pasos.
+
+## Antes de pasar a producción
+
+- **Separa las claves.** Los servicios que solo escriben datos necesitan la clave pública. Solo el servicio que lee tiene la clave secreta.
+- **Pon nombre a tus claves.** Guarda un identificador de clave junto a cada registro sellado, para poder rotar las claves.
+- **Liga los registros a su sitio.** Usa los datos asociados para el inquilino, la tabla y la fila.
+- **Ten en cuenta los tamaños.** Un registro sellado ocupa 1155 bytes más que los datos, y una firma ocupa 3379 bytes.
+- **Protege tus copias.** La librería borra sus propias copias del material secreto. Los bytes de la clave que recibes los proteges tú.
+
+## Preguntas frecuentes
+
+### ¿Hay un crate de Rust para encriptación postcuántica?
+
+Sí. Crates como `libcrux-ml-kem` y `ml-kem` implementan la primitiva ML-KEM. pqc-vault construye sobre las primitivas una construcción híbrida completa: acuerdo de clave, derivación de clave, cifrado autenticado, un formato de mensaje y validación de entradas.
+
+### ¿Qué versión de Rust necesito?
+
+Rust 1.89 o posterior. El crate y sus dependencias están escritos en Rust y no necesitan un compilador de C.
+
+### ¿pqc-vault implementa los algoritmos por su cuenta?
+
+No. ML-KEM-768 y ML-DSA-65 vienen de libcrux, X25519 y Ed25519 de los crates dalek, y AES-256-GCM y HKDF-SHA256 de RustCrypto. pqc-vault añade la construcción híbrida, el formato y la validación de claves.
+
+### ¿Rust y Node.js pueden leer los datos del otro?
+
+Sí. El crate y el paquete de npm escriben el mismo formato, y las claves son los mismos bytes en los dos. Una prueba del repositorio comprueba que los mensajes de versiones anteriores se siguen abriendo.
+
+### ¿Los datos están a salvo frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 a la vez, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos.
+
+## Fuentes
+
+- [Documentación de pqc-vault](https://cjmont.github.io/pqc-vault/es/): la API completa, los tamaños y la lista de errores
+- [pqc-vault en crates.io](https://crates.io/crates/pqc-vault)
+- [Referencia de la API en docs.rs](https://docs.rs/pqc-vault) (en inglés)
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+
+---
+
+# El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas
+
+> El algoritmo de Shor rompe RSA y las curvas elípticas en una computadora cuántica lo bastante grande. Cómo funciona, qué necesita y qué lo resiste.
+
+Page: https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué es el algoritmo de Shor?
+
+El algoritmo de Shor es un algoritmo cuántico, publicado por Peter Shor en 1994, que encuentra los factores primos de un número grande y calcula logaritmos discretos en tiempo polinómico. No se conoce ningún algoritmo para una computadora normal que haga ninguna de las dos cosas de forma eficiente, y la seguridad de RSA, Diffie-Hellman y la criptografía de curva elíptica depende justo de eso.
+
+En una computadora cuántica lo bastante grande, el algoritmo convierte una clave pública en su clave privada. Es la razón por la que existe la criptografía postcuántica.
+
+## Cómo funciona, en términos sencillos
+
+Factorizar un número se puede convertir en otro problema: encontrar el periodo de una función, es decir, cada cuánto se repite. El algoritmo de Shor usa una computadora cuántica solo para ese paso.
+
+- **Reducir a la búsqueda de un periodo.** Para el número N que se quiere factorizar, se elige un número a y se considera la secuencia a, a al cuadrado, a al cubo y así sucesivamente, cada término módulo N. La secuencia se repite con cierto periodo r.
+- **Encontrar el periodo con una computadora cuántica.** Un registro cuántico se pone en superposición de muchos exponentes a la vez, y una transformada cuántica de Fourier hace que el periodo aparezca al medir el registro.
+- **Terminar en una computadora normal.** Conocido r, un cálculo clásico corto con máximos comunes divisores da los factores de N con alta probabilidad.
+
+La misma idea, aplicada a puntos de una curva en lugar de a números módulo N, resuelve el problema del logaritmo discreto del que dependen las curvas elípticas.
+
+## Qué rompe y qué no
+
+| Algoritmo | Problema en el que se apoya | Frente al algoritmo de Shor |
+| --- | --- | --- |
+| RSA | Factorización | Roto |
+| Diffie-Hellman, DSA | Logaritmo discreto | Rotos |
+| ECDH, ECDSA, X25519, Ed25519 | Logaritmo discreto en curvas elípticas | Rotos |
+| AES, ChaCha20 | No tienen una estructura que pueda aprovechar | No les afecta |
+| SHA-2, SHA-3 | No tienen una estructura que pueda aprovechar | No les afecta |
+| ML-KEM, ML-DSA | Problemas sobre retículos | No les afecta, y no se conoce ningún ataque cuántico |
+
+A los cifrados simétricos y a las funciones hash solo les afecta el algoritmo de Grover, que es mucho más débil. Consulta [¿AES-256 es seguro frente a la computación cuántica?](https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/).
+
+## Qué tamaño de computadora cuántica necesita
+
+Ejecutar el algoritmo de Shor contra claves reales requiere una computadora cuántica tolerante a fallos: una con suficientes cúbits, de suficiente calidad, para corregir sus propios errores durante todo el cálculo.
+
+- Una estimación de 2019 de Craig Gidney y Martin Ekerå situó la factorización de una clave RSA de 2048 bits en unos 20 millones de cúbits ruidosos y 8 horas.
+- Una estimación de 2025 de Craig Gidney la bajó a menos de un millón de cúbits ruidosos y menos de una semana.
+- Para las curvas elípticas, una estimación de 2017 calculó que una curva de 256 bits necesita unos 2330 cúbits lógicos, menos que las claves RSA de fortaleza parecida.
+
+Ninguna máquina construida hasta ahora se acerca a esas cifras en tamaño y tasa de error. Las demostraciones en hardware real solo han factorizado números muy pequeños, como 15 y 21. Las estimaciones siguen bajando, y nadie puede dar una fecha fiable.
+
+## El algoritmo de Shor y el algoritmo de Grover
+
+| | Algoritmo de Shor | Algoritmo de Grover |
+| --- | --- | --- |
+| Qué hace | Factoriza números y resuelve logaritmos discretos | Busca entre posibilidades sin ordenar |
+| Aceleración | De prácticamente imposible a factible | Cuadrática: la raíz cuadrada del trabajo |
+| A qué afecta | A la criptografía de clave pública: RSA, Diffie-Hellman, curvas elípticas | A los cifrados simétricos y a las funciones hash |
+| Remedio | Sustituir el algoritmo | Usar claves largas, como AES-256 |
+
+## La defensa
+
+La defensa es dejar de depender de la factorización y de los logaritmos discretos. ML-KEM y ML-DSA, los estándares postcuánticos del NIST, se apoyan en problemas sobre retículos, para los que no se conoce ningún algoritmo cuántico eficiente. Como el tráfico grabado se puede descifrar más adelante, lo primero que debe cambiar es el intercambio de claves. Más detalles en [Capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/).
+
+En Node.js y Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/es/) combina X25519 con ML-KEM-768, así que romper la curva elíptica con el algoritmo de Shor no basta para leer los datos:
+
+```js
+import { generateKeypair, seal, open } from "pqc-vault";
+
+const { publicKey, secretKey } = await generateKeypair();
+const sellado = await seal(Buffer.from("cuenta 4711, saldo 1250,00"), publicKey);
+
+console.log((await open(sellado, secretKey)).toString()); // cuenta 4711, saldo 1250,00
+```
+
+## Preguntas frecuentes
+
+### ¿El algoritmo de Shor ha roto RSA?
+
+No. Está demostrado que el algoritmo funciona, pero ninguna computadora cuántica es lo bastante grande y fiable para ejecutarlo contra una clave real. En hardware real solo se han factorizado números diminutos.
+
+### ¿Cuántos cúbits hacen falta para romper RSA-2048?
+
+La estimación más reciente citada aquí, de 2025, es de menos de un millón de cúbits físicos ruidosos funcionando menos de una semana. Las estimaciones anteriores rondaban los 20 millones. Son cúbits de una calidad, y con un esquema de corrección de errores, que ninguna máquina ha demostrado a esa escala.
+
+### ¿El algoritmo de Shor rompe también las curvas elípticas?
+
+Sí. Una variante resuelve el problema del logaritmo discreto en curvas elípticas, lo que rompe ECDH, ECDSA, X25519 y Ed25519. Las claves de curva elíptica son más cortas, así que hacen falta menos cúbits para romperlas que para claves RSA de fortaleza comparable.
+
+### ¿Sirve de algo alargar las claves RSA?
+
+No de forma útil. El trabajo del algoritmo de Shor crece despacio con el tamaño de la clave, mientras que el coste de usar la clave crece deprisa. Unas claves lo bastante grandes para resistir serían impracticables, y por eso la respuesta es cambiar de algoritmo.
+
+### ¿El algoritmo de Shor rompe AES-256?
+
+No. El algoritmo de Shor necesita la estructura matemática de la criptografía de clave pública, que AES no tiene. A AES solo le afecta el algoritmo de Grover, y AES-256 conserva unos 128 bits de seguridad frente a él.
+
+## Fuentes
+
+- Peter Shor, [algoritmos de tiempo polinómico para la factorización y los logaritmos discretos en una computadora cuántica](https://arxiv.org/abs/quant-ph/9508027) (en inglés)
+- Craig Gidney y Martin Ekerå, [cómo factorizar enteros RSA de 2048 bits en 8 horas con 20 millones de cúbits ruidosos](https://arxiv.org/abs/1905.09749) (en inglés)
+- Craig Gidney, [cómo factorizar enteros RSA de 2048 bits con menos de un millón de cúbits ruidosos](https://arxiv.org/abs/2505.15917) (en inglés)
+- Martin Roetteler y otros, [estimación de recursos cuánticos para calcular logaritmos discretos en curvas elípticas](https://arxiv.org/abs/1706.06752) (en inglés)
+- NIST, [IR 8105: informe sobre criptografía postcuántica](https://csrc.nist.gov/pubs/ir/8105/final) (en inglés)

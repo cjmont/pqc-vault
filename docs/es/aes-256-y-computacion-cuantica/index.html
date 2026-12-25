@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿AES-256 es seguro frente a la computación cuántica?</title>
+<meta name="description" content="AES-256 se considera seguro frente a las computadoras cuánticas. Qué hace el algoritmo de Grover y por qué el punto débil es cómo se entrega la clave AES.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="¿AES-256 es seguro frente a la computación cuántica?">
+<meta property="og:description" content="AES-256 se considera seguro frente a las computadoras cuánticas. Qué hace el algoritmo de Grover y por qué el punto débil es cómo se entrega la clave AES.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/#article",
+   "headline": "¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover",
+   "description": "AES-256 se considera seguro frente a las computadoras cuánticas. Qué hace el algoritmo de Grover y por qué el punto débil es cómo se entrega la clave AES.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Advanced Encryption Standard",
+    "sameAs": "https://en.wikipedia.org/wiki/Advanced_Encryption_Standard"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Puede una computadora cuántica romper AES-256?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No se conoce ningún ataque que lo consiga. El algoritmo de Grover deja a AES-256 con unos 128 bits de seguridad, que se consideran seguros, y el ataque es más difícil de ejecutar de lo que sugiere esa cifra."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿AES-128 es seguro frente a la computación cuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El NIST sigue aceptando AES-128 y espera que el algoritmo de Grover dé poca o ninguna ventaja práctica contra él. Su margen es menor, así que la recomendación habitual para los datos que deben seguir siendo secretos mucho tiempo es AES-256."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Tengo que sustituir AES por un cifrado postcuántico?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. No existe un sustituto postcuántico de AES porque no hace falta. La criptografía postcuántica sustituye a los algoritmos de clave pública: el intercambio de claves y las firmas."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿SHA-256 y SHA-3 son seguros frente a la computación cuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. Las funciones hash pierden algo de fortaleza sobre el papel frente al algoritmo de Grover, pero SHA-256, SHA-384, SHA-512 y SHA-3 conservan un margen amplio, y el NIST no ha pedido sustituirlas."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Si AES-256 es seguro, ¿para qué necesito cifrado postcuántico?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Porque la clave AES tiene que llegar al otro lado, o guardarse, y ese paso usa criptografía de clave pública. Si usa RSA o curvas elípticas, una computadora cuántica recupera la clave AES sin atacar AES en absoluto."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover",
+     "item": "https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/" hreflang="en" lang="en">English</a></p>
+<h1>¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</h1>
+<p class="tagline">Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#answer">La respuesta corta</a></li>
+<li><a href="#grover">Qué hace el algoritmo de Grover</a></li>
+<li><a href="#table">Los algoritmos simétricos frente a una computadora cuántica</a></li>
+<li><a href="#weakness">Dónde está la verdadera debilidad</a></li>
+<li><a href="#do">Qué hacer</a></li>
+<li><a href="#use">AES-256 con un intercambio de claves postcuántico</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="answer">
+<h2>La respuesta corta</h2>
+<p>Sí. AES-256 se considera seguro frente a las computadoras cuánticas. El mejor ataque cuántico conocido, el algoritmo de Grover, reduce el trabajo de encontrar una clave de 256 bits de 2 elevado a 256 operaciones a unas 2 elevado a 128, que sigue estando muy lejos de lo alcanzable.</p>
+<p>Lo que una computadora cuántica rompe es el paso de clave pública que entrega la clave AES: RSA, Diffie-Hellman y las curvas elípticas. Una clave AES-256 acordada con uno de ellos solo es tan segura como ese intercambio.</p>
+</section>
+
+<section id="grover">
+<h2>Qué hace el algoritmo de Grover</h2>
+<p>El algoritmo de Grover, publicado por Lov Grover en 1996, busca entre N posibilidades en unos pasos iguales a la raíz cuadrada de N. Aplicado a un cifrado, encuentra una clave de n bits en unas 2 elevado a n/2 evaluaciones cuánticas del cifrado, donde una computadora normal necesita unas 2 elevado a n.</p>
+<p>Sobre el papel, eso reduce a la mitad la longitud efectiva de la clave. En la práctica el ataque es peor para el atacante de lo que sugiere esa cifra:</p>
+<ul>
+<li><strong>No se paraleliza bien.</strong> Repartir la búsqueda entre muchas computadoras cuánticas gana mucho menos que en una búsqueda clásica.</li>
+<li><strong>Cada paso es caro.</strong> Cada uno de esos pasos es un cálculo completo de AES sobre cúbits con corrección de errores, y los pasos se ejecutan uno tras otro durante todo el ataque.</li>
+<li><strong>El NIST espera poco de él.</strong> La orientación del NIST es que el algoritmo de Grover muy probablemente dará poca o ninguna ventaja para atacar AES.</li>
+</ul>
+</section>
+
+<section id="table">
+<h2>Los algoritmos simétricos frente a una computadora cuántica</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Algoritmo</th><th scope="col">Tamaño de clave o de salida</th><th scope="col">Frente al algoritmo de Grover, sobre el papel</th><th scope="col">Veredicto</th></tr></thead>
+<tbody>
+<tr><td>AES-128</td><td>Clave de 128 bits</td><td>Unos 64 bits</td><td>El NIST lo sigue aceptando. AES-256 da más margen</td></tr>
+<tr><td>AES-192</td><td>Clave de 192 bits</td><td>Unos 96 bits</td><td>Resiste</td></tr>
+<tr><td>AES-256</td><td>Clave de 256 bits</td><td>Unos 128 bits</td><td>Resiste</td></tr>
+<tr><td>ChaCha20</td><td>Clave de 256 bits</td><td>Unos 128 bits</td><td>Resiste</td></tr>
+<tr><td>SHA-256</td><td>Salida de 256 bits</td><td>Unos 128 bits frente a preimágenes</td><td>Resiste</td></tr>
+<tr><td>SHA-384, SHA-512, SHA-3</td><td>Salida de 256 bits o más</td><td>128 bits o más frente a preimágenes</td><td>Resisten</td></tr>
+<tr><td>HMAC-SHA256, HKDF-SHA256</td><td>Claves de 256 bits</td><td>Unos 128 bits</td><td>Resisten</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="weakness">
+<h2>Dónde está la verdadera debilidad</h2>
+<p>Los datos casi nunca están protegidos solo por AES. Algo entrega o protege la clave AES, y normalmente es un algoritmo de clave pública:</p>
+<ul>
+<li><strong>En una conexión</strong>, la clave AES sale de un intercambio de claves como ECDH. Si se rompe el intercambio, se conoce la clave.</li>
+<li><strong>En los datos guardados</strong>, la clave AES suele estar envuelta con una clave pública RSA o de curva elíptica, en un sistema de gestión de claves o en el propio archivo.</li>
+<li><strong>En una copia de seguridad o una exportación</strong>, la misma clave envuelta viaja con los datos.</li>
+</ul>
+<p>Una computadora cuántica ataca ese paso con el algoritmo de Shor y nunca toca AES. Eso es también lo que hace posible <a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">capturar ahora, descifrar después</a>.</p>
+</section>
+
+<section id="do">
+<h2>Qué hacer</h2>
+<ul>
+<li><strong>Mantén AES-256</strong> para los datos. No hace falta sustituirlo.</li>
+<li><strong>Prefiere claves de 256 bits</strong> a las de 128 bits para los datos que deben seguir siendo secretos durante muchos años.</li>
+<li><strong>Sustituye el intercambio de claves o el envoltorio de claves</strong> por ML-KEM, o por un híbrido de ML-KEM y X25519.</li>
+<li><strong>Usa un modo autenticado</strong> como AES-256-GCM, para que los datos modificados se rechacen.</li>
+</ul>
+</section>
+
+<section id="use">
+<h2>AES-256 con un intercambio de claves postcuántico</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> cifra los datos con AES-256-GCM y acuerda la clave con X25519 y ML-KEM-768 a la vez, así que la clave no queda expuesta por romper una curva elíptica.</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+// Para cada mensaje se deriva una clave AES-256-GCM nueva.
+const primero = await seal(Buffer.from(&quot;extracto 2026-12&quot;), publicKey);
+const segundo = await seal(Buffer.from(&quot;extracto 2026-12&quot;), publicKey);
+console.log(primero.equals(segundo)); // false
+
+console.log((await open(primero, secretKey)).toString()); // extracto 2026-12</code></pre>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puede una computadora cuántica romper AES-256?</h3>
+<p>No se conoce ningún ataque que lo consiga. El algoritmo de Grover deja a AES-256 con unos 128 bits de seguridad, que se consideran seguros, y el ataque es más difícil de ejecutar de lo que sugiere esa cifra.</p>
+<h3>¿AES-128 es seguro frente a la computación cuántica?</h3>
+<p>El NIST sigue aceptando AES-128 y espera que el algoritmo de Grover dé poca o ninguna ventaja práctica contra él. Su margen es menor, así que la recomendación habitual para los datos que deben seguir siendo secretos mucho tiempo es AES-256.</p>
+<h3>¿Tengo que sustituir AES por un cifrado postcuántico?</h3>
+<p>No. No existe un sustituto postcuántico de AES porque no hace falta. La criptografía postcuántica sustituye a los algoritmos de clave pública: el intercambio de claves y las firmas.</p>
+<h3>¿SHA-256 y SHA-3 son seguros frente a la computación cuántica?</h3>
+<p>Sí. Las funciones hash pierden algo de fortaleza sobre el papel frente al algoritmo de Grover, pero SHA-256, SHA-384, SHA-512 y SHA-3 conservan un margen amplio, y el NIST no ha pedido sustituirlas.</p>
+<h3>Si AES-256 es seguro, ¿para qué necesito cifrado postcuántico?</h3>
+<p>Porque la clave AES tiene que llegar al otro lado, o guardarse, y ese paso usa criptografía de clave pública. Si usa RSA o curvas elípticas, una computadora cuántica recupera la clave AES sin atacar AES en absoluto.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>Lov Grover, <a href="https://arxiv.org/abs/quant-ph/9605043">un algoritmo mecánico-cuántico rápido para la búsqueda en bases de datos</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/post-quantum-cryptography/faqs">criptografía postcuántica: preguntas frecuentes</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8105/final">IR 8105: informe sobre criptografía postcuántica</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

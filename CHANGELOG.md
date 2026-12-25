@@ -8,6 +8,15 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ## [Unreleased]
 
+### Documentation
+
+- Ten more guides on the documentation site, each in English and Spanish: the
+  NIST standards, ML-KEM and Kyber, ML-DSA signatures, hybrid encryption,
+  harvest now and decrypt later, Shor's algorithm, AES-256 and Grover's
+  algorithm, migration deadlines and steps, and step-by-step tutorials for
+  Node.js and Rust. Every JavaScript example runs in CI; the Rust examples
+  were compiled and run against the published crate.
+
 ## [0.2.0] - 2026-12-25
 
 0.2.0 reads everything 0.1.x wrote. What it writes by default is new, and 0.1.x
