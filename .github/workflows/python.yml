@@ -289,13 +289,18 @@ jobs:
         with:
           python-version: "3.13"
           architecture: x64
+      # The Python that setup-python installs on macOS holds both architectures
+      # and starts as arm64 on Apple silicon: `arch -x86_64` runs its Intel half
+      # under Rosetta, and pip then picks the x86_64 wheel.
       - name: Test the x86_64 wheel under Rosetta
         run: |
-          python -c "import platform; assert platform.machine() == 'x86_64', platform.machine()"
           python -m venv /tmp/x86_64
-          /tmp/x86_64/bin/python -m pip install --quiet pytest
-          /tmp/x86_64/bin/python -m pip install --no-index --find-links "$PY_DIR/dist" pqc-vault
-          /tmp/x86_64/bin/python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+          intel() { arch -x86_64 /tmp/x86_64/bin/python "$@"; }
+          intel -c "import platform; assert platform.machine() == 'x86_64', platform.machine()"
+          intel -m pip install --quiet pytest
+          intel -m pip install --no-index --find-links "$PY_DIR/dist" pqc-vault
+          file "$(intel -c 'import pqc_vault._native as native; print(native.__file__)')" | grep x86_64
+          intel -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: python-wheel-macos
