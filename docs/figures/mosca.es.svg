@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 278" width="680" height="278" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">La desigualdad de Mosca</title>
+<desc id="figure-desc">Esquema de la desigualdad de Mosca. Una barra es X, los años que los datos deben seguir secretos, seguida de Y, los años que tarda la migración. Una segunda barra es Z, los años hasta que una computadora cuántica rompa las claves actuales. Donde X más Y pasa del final de Z, los datos quedan expuestos. Las longitudes no son estimaciones.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="278" rx="10"/>
+<text x="24" y="36" class="title">La desigualdad de Mosca</text>
+<text x="24" y="58" class="sub">Si X + Y dura más que Z, parte de los datos queda expuesta.</text>
+<g transform="translate(0 78)">
+<text x="24" y="48.5" class="bold">X + Y</text>
+<text x="24" y="106.5" class="bold">Z</text>
+<rect class="ctx" x="96" y="34" width="269" height="20"/>
+<rect class="ctx" x="367" y="34" width="88" height="20"/>
+<path class="cl" d="M457 34h159a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-159z"/>
+<path class="ctx" d="M96 92h355a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-355z"/>
+<text x="96" y="26" class="small dim">X: años que los datos deben seguir secretos</text>
+<text x="370" y="26" class="small dim">Y: años que tarda la migración</text>
+<text x="96" y="129" class="small dim">Z: años hasta que una computadora cuántica rompa las claves actuales</text>
+<line class="ref" x1="456" y1="34" x2="456" y2="116"/>
+<text x="538" y="71" class="small bold" text-anchor="middle">expuesto</text>
+<text x="24" y="160" class="small dim">Un esquema: las longitudes no son estimaciones.</text>
+</g>
+<text x="24" y="264" class="tiny">Fuente: M. Mosca, Cybersecurity in an era with quantum computers (2015) · cjmont.github.io/pqc-vault</text>
+</svg>

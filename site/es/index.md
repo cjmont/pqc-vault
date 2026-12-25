@@ -189,6 +189,8 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify
 
 Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas que se describen a sí mismas. La versión 0.2.0 lee todo lo que escribió 0.1.x.
 
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](figure:hybrid-key)
+
 ## Tamaños {#sizes}
 
 | | Clave pública | Clave secreta | Salida |
@@ -196,6 +198,8 @@ Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas 
 | Cifrado | 1222 bytes | 2438 bytes | datos + 1155 bytes |
 | Firma híbrida | 1990 bytes | 70 bytes | 3379 bytes |
 | Firma ML-DSA-65 (claves de 0.1.x) | 1958 bytes | 4038 bytes | 3315 bytes |
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](figure:sealed-message)
 
 ## Cómo se prueba {#tested}
 

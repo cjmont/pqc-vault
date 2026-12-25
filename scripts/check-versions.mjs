@@ -25,7 +25,7 @@ const workspace = cargo.split(/^\[workspace\.package\]\s*$/m)[1] ?? "";
 add("Cargo.toml [workspace.package]", /^version\s*=\s*"([^"]+)"/m.exec(workspace)?.[1]);
 
 const lock = readFileSync(join(root, "Cargo.lock"), "utf8");
-for (const name of ["pqc-vault", "pqc-vault-napi"]) {
+for (const name of ["pqc-vault", "pqc-vault-napi", "pqc-vault-py"]) {
   const entry = new RegExp(`name = "${name}"\\r?\\nversion = "([^"]+)"`).exec(lock);
   add(`Cargo.lock ${name}`, entry?.[1]);
 }

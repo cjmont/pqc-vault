@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg",
+    "https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Hybrid cryptosystem",
@@ -273,6 +281,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><strong>Cifrado.</strong> Cifra los datos con la clave derivada y un cifrado autenticado como AES-256-GCM.</li>
 </ul>
 <p>Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-Wing, mezclan también valores públicos del intercambio en la derivación, lo que liga la clave a ese intercambio y a ese destinatario.</p>
+<figure>
+<div class="figure"><img src="../../figures/hybrid-key.es.svg" alt="Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos." width="680" height="410" loading="lazy" decoding="async"></div>
+<figcaption>Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.</figcaption>
+</figure>
 </section>
 
 <section id="where">
@@ -292,6 +304,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <h2>Qué cuesta</h2>
 <p>Sobre todo bytes. X25519 añade 32 bytes a un mensaje y ML-KEM-768 añade un texto cifrado de 1088 bytes. La clave pública también crece, hasta algo más de 1,2 kB. El tiempo de cálculo es pequeño: las dos operaciones tardan mucho menos de un milisegundo en los procesadores actuales.</p>
 <p>Para los datos guardados y para la mayoría de los protocolos este coste es insignificante. Pesa más donde se intercambian muchos mensajes pequeños, o donde un saludo inicial deja de caber en un solo paquete de red.</p>
+<figure>
+<div class="figure"><img src="../../figures/sealed-message.es.svg" alt="Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto cifrado de ML-KEM-768 1088 bytes, clave pública X25519 32 bytes, nonce 12 bytes, los datos cifrados con la misma longitud que la entrada, etiqueta de autenticación 16 bytes. Las partes fijas suman 1155 bytes." width="680" height="266" loading="lazy" decoding="async"></div>
+<figcaption>Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.</figcaption>
+</figure>
 </section>
 
 <section id="positions">
@@ -343,6 +359,7 @@ console.log((await open(sellado, secretKey, { aad })).toString()); // ES91210004
 <ul class="guides">
 <li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>

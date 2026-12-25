@@ -35,6 +35,8 @@ LMS y XMSS tienen estado: cada clave de un solo uso puede firmar un único mensa
 
 Una clave pública Ed25519 ocupa 32 bytes y su firma 64 bytes, así que el cambio es sobre todo de tamaño. Firmar y verificar con ML-DSA es rápido en procesadores normales.
 
+![Tamaño de las firmas en bytes: Ed25519 y RSA-2048 junto a Falcon, ML-DSA y SLH-DSA.](figure:signature-sizes)
+
 ## ¿Qué tan urgentes son las firmas? {#urgency}
 
 Menos urgentes que el cifrado, pero no opcionales. Una firma no se puede falsificar hacia atrás en el tiempo: una firma comprobada hoy era válida hoy, pase lo que pase después. Eso distingue a las firmas de los datos cifrados, que se pueden grabar ahora y descifrar más adelante.

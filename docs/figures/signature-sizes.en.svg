@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 372" width="680" height="372" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">Signature sizes: classical and post-quantum</title>
+<desc id="figure-desc">Bar chart of signature sizes in bytes. Classical: Ed25519 64, RSA-2048 256. Post-quantum: Falcon-512 666, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627, SLH-DSA-128s 7856.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="372" rx="10"/>
+<text x="24" y="36" class="title">Signature sizes: classical and post-quantum</text>
+<text x="24" y="58" class="sub">Bytes per signature. Every post-quantum signature is larger than the ones it replaces.</text>
+<g transform="translate(0 78)">
+<rect class="cl" x="24" y="-1" width="10" height="10" rx="2"/><text x="40" y="8" class="small">Classical</text><rect class="pq" x="114.32" y="-1" width="10" height="10" rx="2"/><text x="130.32" y="8" class="small">Post-quantum</text>
+<text x="126" y="42.5" text-anchor="end">Ed25519</text>
+<path class="cl" d="M136 30h1.94a1.9389002036659877 1.9389002036659877 0 0 1 1.9389002036659877 1.9389002036659877v12.12a1.9389002036659877 1.9389002036659877 0 0 1 -1.9389002036659877 1.9389002036659877h-1.94z"/>
+<text x="147.88" y="42.5" class="num">64</text>
+<text x="126" y="72.5" text-anchor="end">RSA-2048</text>
+<path class="cl" d="M136 60h11.51a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-11.51z"/>
+<text x="159.51" y="72.5" class="num">256</text>
+<text x="126" y="102.5" text-anchor="end">Falcon-512</text>
+<path class="pq" d="M136 90h36.35a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-36.35z"/>
+<text x="184.35" y="102.5" class="num">666</text>
+<text x="126" y="132.5" text-anchor="end">ML-DSA-44</text>
+<path class="pq" d="M136 120h142.63a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-142.63z"/>
+<text x="290.63" y="132.5" class="num">2420</text>
+<text x="126" y="162.5" class="bold" text-anchor="end">ML-DSA-65</text>
+<path class="pq" d="M136 150h196.49a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-196.49z"/>
+<text x="344.49" y="162.5" class="num bold">3309</text>
+<text x="126" y="192.5" text-anchor="end">ML-DSA-87</text>
+<path class="pq" d="M136 180h276.35a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-276.35z"/>
+<text x="424.35" y="192.5" class="num">4627</text>
+<text x="126" y="222.5" text-anchor="end">SLH-DSA-128s</text>
+<path class="pq" d="M136 210h472a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-472z"/>
+<text x="620" y="222.5" class="num">7856</text>
+<line class="axis" x1="136" y1="24" x2="136" y2="232"/>
+<text x="24" y="254" class="small dim">In bold, the parameter set pqc-vault uses. Falcon-512 is not a final standard yet.</text>
+</g>
+<text x="24" y="358" class="tiny">Sources: FIPS 204, FIPS 205, RFC 8032, falcon-sign.info · cjmont.github.io/pqc-vault</text>
+</svg>

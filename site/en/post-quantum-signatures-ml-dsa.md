@@ -35,6 +35,8 @@ LMS and XMSS are stateful: each one-time key may sign a single message, so the s
 
 An Ed25519 public key is 32 bytes and its signature 64 bytes, so the change is mostly one of size. Signing and verifying with ML-DSA are fast on ordinary processors.
 
+![Signature sizes in bytes: Ed25519 and RSA-2048 next to Falcon, ML-DSA and SLH-DSA.](figure:signature-sizes)
+
 ## How urgent are signatures? {#urgency}
 
 Less urgent than encryption, but not optional. A signature cannot be forged retroactively: a signature checked today was valid today, whatever happens later. That makes signatures different from encrypted data, which can be recorded now and decrypted later.

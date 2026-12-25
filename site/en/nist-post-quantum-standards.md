@@ -57,6 +57,8 @@ NIST has selected two more algorithms, and both standards were still in developm
 
 NIST's transition plan, IR 8547, became final in October 2026. It deprecates the quantum-vulnerable public-key algorithms after 2030 and disallows them under NIST standards after 2035. United States federal agencies must move their high-value and high-impact systems to post-quantum key establishment by 31 December 2030 and to post-quantum signatures by 31 December 2031. How to plan a whole migration is in [Migrating to post-quantum cryptography]({{page:migration}}).
 
+![Post-quantum migration deadlines of NIST, the UK NCSC and the European Union, from 2024 to 2035.](figure:migration-deadlines)
+
 ## Using the standards from code {#use}
 
 [pqc-vault]({{page:index}}) uses the category 3 parameter sets, ML-KEM-768 and ML-DSA-65, each one combined with a classical algorithm. The sizes of its keys show it: an encryption public key is the 1184 bytes of ML-KEM-768 plus a 32-byte X25519 key and a 6-byte header.

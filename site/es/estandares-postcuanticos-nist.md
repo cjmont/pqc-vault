@@ -57,6 +57,8 @@ El NIST ha seleccionado dos algoritmos más, y los dos estándares seguían en d
 
 El plan de transición del NIST, el IR 8547, es definitivo desde octubre de 2026. Deja en desuso después de 2030 los algoritmos de clave pública vulnerables a la computación cuántica y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas de alto valor y alto impacto al acuerdo de claves postcuántico antes del 31 de diciembre de 2030, y a las firmas postcuánticas antes del 31 de diciembre de 2031. Cómo planificar una migración completa está en [Migración a la criptografía postcuántica]({{page:migration}}).
 
+![Plazos de migración postcuántica del NIST, el NCSC del Reino Unido y la Unión Europea, de 2024 a 2035.](figure:migration-deadlines)
+
 ## Usar los estándares desde el código {#use}
 
 [pqc-vault]({{page:index}}) usa los conjuntos de parámetros de categoría 3, ML-KEM-768 y ML-DSA-65, cada uno combinado con un algoritmo clásico. Se ve en el tamaño de sus claves: una clave pública de cifrado son los 1184 bytes de ML-KEM-768 más una clave X25519 de 32 bytes y una cabecera de 6 bytes.

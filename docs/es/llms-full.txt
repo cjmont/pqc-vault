@@ -187,6 +187,10 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify
 
 Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas que se describen a sí mismas. La versión 0.2.0 lee todo lo que escribió 0.1.x.
 
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg)
+
+Figura: Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos.
+
 ## Tamaños
 
 | | Clave pública | Clave secreta | Salida |
@@ -194,6 +198,10 @@ Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas 
 | Cifrado | 1222 bytes | 2438 bytes | datos + 1155 bytes |
 | Firma híbrida | 1990 bytes | 70 bytes | 3379 bytes |
 | Firma ML-DSA-65 (claves de 0.1.x) | 1958 bytes | 4038 bytes | 3315 bytes |
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg)
+
+Figura: Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto cifrado de ML-KEM-768 1088 bytes, clave pública X25519 32 bytes, nonce 12 bytes, los datos cifrados con la misma longitud que la entrada, etiqueta de autenticación 16 bytes. Las partes fijas suman 1155 bytes.
 
 ## Cómo se prueba
 
@@ -300,6 +308,10 @@ Sobre el papel, eso reduce a la mitad la longitud efectiva de la clave. En la pr
 - **Cada paso es caro.** Cada uno de esos pasos es un cálculo completo de AES sobre cúbits con corrección de errores, y los pasos se ejecutan uno tras otro durante todo el ataque.
 - **El NIST espera poco de él.** La orientación del NIST es que el algoritmo de Grover muy probablemente dará poca o ninguna ventaja para atacar AES.
 
+![Seguridad de AES-128, AES-192 y AES-256 en bits, frente a una computadora clásica y frente al algoritmo de Grover.](https://cjmont.github.io/pqc-vault/figures/grover-security.es.svg)
+
+Figura: Gráfico de la seguridad de AES en bits frente a una computadora clásica y frente al algoritmo de Grover en el mejor caso para el atacante: AES-128 pasa de 128 a 64, AES-192 de 192 a 96, AES-256 de 256 a 128. El NIST considera probable que el algoritmo de Grover dé poca o ninguna ventaja práctica contra AES.
+
 ## Los algoritmos simétricos frente a una computadora cuántica
 
 | Algoritmo | Tamaño de clave o de salida | Frente al algoritmo de Grover, sobre el papel | Veredicto |
@@ -398,6 +410,10 @@ El ataque no necesita hoy ninguna computadora cuántica, solo almacenamiento. Po
 
 Después no hay nada que hacer. Los datos enviados con un intercambio de claves clásico quedan expuestos mientras alguien conserve una copia.
 
+![El mismo tráfico grabado con un acuerdo de clave clásico y con uno híbrido, antes y después de que exista una gran computadora cuántica.](https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg)
+
+Figura: Línea de tiempo desde hoy hasta un momento en que existe una gran computadora cuántica. El tráfico protegido con RSA o curvas elípticas se graba y se guarda ilegible, y se descifra cuando esa computadora existe. El tráfico protegido con el acuerdo de clave híbrido X25519 más ML-KEM-768 se graba y se guarda ilegible, y sigue ilegible. No se indica ninguna fecha.
+
 ## Qué datos corren riesgo
 
 El riesgo depende de cuánto tiempo deben seguir siendo secretos los datos:
@@ -416,6 +432,10 @@ El riesgo depende de cuánto tiempo deben seguir siendo secretos los datos:
 Michele Mosca resumió la cuestión en una desigualdad. Sea X el número de años que los datos deben seguir siendo secretos, Y el número de años que se tarda en migrar tus sistemas, y Z el número de años que faltan para que una computadora cuántica pueda romper la criptografía de clave pública actual. Si X más Y es mayor que Z, los datos ya están en riesgo.
 
 Nadie conoce Z. Tú sí conoces X e Y, y para los datos de vida larga su suma suele superar los diez años.
+
+![La desigualdad de Mosca: los datos quedan expuestos cuando su tiempo de secreto más el de la migración supera el tiempo hasta una computadora cuántica.](https://cjmont.github.io/pqc-vault/figures/mosca.es.svg)
+
+Figura: Esquema de la desigualdad de Mosca. Una barra es X, los años que los datos deben seguir secretos, seguida de Y, los años que tarda la migración. Una segunda barra es Z, los años hasta que una computadora cuántica rompa las claves actuales. Donde X más Y pasa del final de Z, los datos quedan expuestos. Las longitudes no son estimaciones.
 
 ## A qué no afecta
 
@@ -509,6 +529,10 @@ Para cada mensaje, el remitente hace cuatro cosas:
 
 Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-Wing, mezclan también valores públicos del intercambio en la derivación, lo que liga la clave a ese intercambio y a ese destinatario.
 
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg)
+
+Figura: Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos.
+
 ## Dónde se usa
 
 | Dónde | Combinación | Estado |
@@ -523,6 +547,10 @@ Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-
 Sobre todo bytes. X25519 añade 32 bytes a un mensaje y ML-KEM-768 añade un texto cifrado de 1088 bytes. La clave pública también crece, hasta algo más de 1,2 kB. El tiempo de cálculo es pequeño: las dos operaciones tardan mucho menos de un milisegundo en los procesadores actuales.
 
 Para los datos guardados y para la mayoría de los protocolos este coste es insignificante. Pesa más donde se intercambian muchos mensajes pequeños, o donde un saludo inicial deja de caber en un solo paquete de red.
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg)
+
+Figura: Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto cifrado de ML-KEM-768 1088 bytes, clave pública X25519 32 bytes, nonce 12 bytes, los datos cifrados con la misma longitud que la entrada, etiqueta de autenticación 16 bytes. Las partes fijas suman 1155 bytes.
 
 ## Qué dicen los organismos de estandarización
 
@@ -576,6 +604,155 @@ Es el nombre del intercambio de claves híbrido que se usa en TLS 1.3: un interc
 
 ---
 
+# Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK
+
+> Qué incluye Java para criptografía postcuántica y desde qué JDK: ML-KEM y ML-DSA con ejemplos que se ejecutan, TLS híbrido y lo que queda en tus manos.
+
+Page: https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué incluye Java
+
+Java tiene los dos algoritmos postcuánticos principales del NIST en el propio JDK, sin ninguna librería adicional, desde el JDK 24. Las piezas llegaron a lo largo de varias versiones:
+
+| Función | Desde | Propuesta |
+| --- | --- | --- |
+| API de encapsulación de claves, `javax.crypto.KEM` | JDK 21 | JEP 452 |
+| ML-KEM (FIPS 203), encapsulación de claves | JDK 24 | JEP 496 |
+| ML-DSA (FIPS 204), firmas digitales | JDK 24 | JEP 497 |
+| API de derivación de claves con HKDF, `javax.crypto.KDF` | JDK 25 | JEP 510 |
+| Intercambio de claves híbrido para TLS 1.3 | JDK 27 | JEP 527 |
+
+El JDK 25 es una versión con soporte a largo plazo, así que es el mínimo práctico para trabajo nuevo. En un JDK anterior los algoritmos no existen: pedir `ML-KEM-768` en el JDK 17 lanza `NoSuchAlgorithmException`. Para esas versiones, la librería Bouncy Castle implementa ML-KEM y ML-DSA.
+
+## ML-KEM en Java
+
+ML-KEM es un mecanismo de encapsulación de claves. El remitente usa la clave pública del destinatario para producir un texto cifrado y un secreto compartido, y el destinatario recupera el mismo secreto a partir del texto cifrado. Este programa se ejecuta tal cual en el JDK 24 o superior, con `java MlKemExample.java`.
+
+```java
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.util.Arrays;
+import javax.crypto.KEM;
+import javax.crypto.SecretKey;
+
+public class MlKemExample {
+    public static void main(String[] args) throws Exception {
+        // El destinatario crea un par de claves y publica la clave pública.
+        KeyPair destinatario = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair();
+
+        // El remitente encapsula: un texto cifrado para enviar y un secreto compartido para guardar.
+        KEM kem = KEM.getInstance("ML-KEM");
+        KEM.Encapsulated enviado = kem.newEncapsulator(destinatario.getPublic()).encapsulate();
+
+        // El destinatario desencapsula el texto cifrado y obtiene el mismo secreto.
+        SecretKey recibido = kem.newDecapsulator(destinatario.getPrivate()).decapsulate(enviado.encapsulation());
+
+        System.out.println(enviado.encapsulation().length); // 1088
+        System.out.println(Arrays.equals(enviado.key().getEncoded(), recibido.getEncoded())); // true
+    }
+}
+```
+
+El texto cifrado de ML-KEM-768 ocupa 1088 bytes. El secreto compartido todavía no es una clave de cifrado para tus datos: antes pasa por una función de derivación de claves.
+
+![Bytes que se intercambian para acordar una clave con X25519 y con cada conjunto de parámetros de ML-KEM.](https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.es.svg)
+
+Figura: Gráfico de barras de los bytes que dos partes intercambian para acordar una clave: X25519 64 (32 más 32), ML-KEM-512 1568 (800 más 768), ML-KEM-768 2272 (1184 más 1088), ML-KEM-1024 3136 (1568 más 1568).
+
+## ML-DSA en Java
+
+ML-DSA es la firma postcuántica de FIPS 204. Usa la misma clase `Signature` que las firmas RSA y de curva elíptica, así que el código de firma existente cambia poco.
+
+```java
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+
+public class MlDsaExample {
+    public static void main(String[] args) throws Exception {
+        KeyPair firmante = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+        byte[] mensaje = "pago.aprobado po_3301".getBytes(StandardCharsets.UTF_8);
+
+        Signature firmador = Signature.getInstance("ML-DSA");
+        firmador.initSign(firmante.getPrivate());
+        firmador.update(mensaje);
+        byte[] firma = firmador.sign();
+        System.out.println(firma.length); // 3309
+
+        Signature verificador = Signature.getInstance("ML-DSA");
+        verificador.initVerify(firmante.getPublic());
+        verificador.update(mensaje);
+        System.out.println(verificador.verify(firma)); // true
+    }
+}
+```
+
+Una firma de ML-DSA-65 ocupa 3309 bytes, frente a los 64 bytes de Ed25519. Comprueba que tus columnas, cabeceras y límites de mensaje tienen sitio para ella.
+
+## De las primitivas a los datos cifrados
+
+El JDK te da los algoritmos. Cifrar un registro que se guardará durante años requiere más que llamar a ML-KEM, y estas partes las diseñas tú:
+
+- **Un intercambio clásico junto a ML-KEM.** Los despliegues combinan ML-KEM con X25519, disponible en Java mediante `KeyAgreement`, para que los datos sigan seguros si se rompe uno de los dos.
+- **Una derivación de claves que mezcle los dos secretos.** Los dos secretos compartidos entran en HKDF junto con los valores públicos del intercambio, lo que liga la clave a este mensaje y a este destinatario.
+- **Un cifrado autenticado.** AES-256-GCM, mediante `Cipher`, cifra los datos y detecta cualquier cambio en ellos.
+- **Un formato de mensaje.** Quien lee tiene que saber la versión, los algoritmos y dónde empieza cada parte, hoy y después del próximo cambio.
+- **Validación y errores uniformes.** Las claves y las entradas se comprueban antes de usarlas, y todo fallo de descifrado se ve igual desde fuera.
+
+Cómo funciona la combinación, y por qué se hace así, está en [Cifrado híbrido postcuántico](https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/).
+
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg)
+
+Figura: Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos.
+
+## TLS postcuántico en Java
+
+El JDK 27 añade el intercambio de claves híbrido a TLS 1.3. X25519MLKEM768 es la primera entrada de la lista por defecto, así que el código que usa las clases de `javax.net.ssl` lo obtiene sin cambios cuando el servidor lo admite.
+
+Eso protege una conexión mientras dura. No protege lo que escribes en una base de datos, una cola o un archivo: los datos guardados necesitan su propio cifrado, como en la sección anterior.
+
+## pqc-vault y Java
+
+pqc-vault es esa construcción, ya hecha y probada, para Node.js y Rust. Los dos paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.
+
+Si el servicio que guarda o lee los registros sensibles corre en Node.js o en Rust, los tutoriales son [Encriptación postcuántica en Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/) y [Encriptación postcuántica en Rust](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/).
+
+## Preguntas frecuentes
+
+### ¿Java admite criptografía postcuántica?
+
+Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. No hace falta ninguna librería adicional.
+
+### ¿Qué versión de Java necesito para ML-KEM y ML-DSA?
+
+El JDK 24 o superior. El JDK 25 es la primera versión con soporte a largo plazo que los incluye. En versiones anteriores los proporciona una librería como Bouncy Castle.
+
+### ¿ML-KEM en Java es híbrido?
+
+No. El JDK te da ML-KEM solo. Para hacerlo híbrido lo combinas con un intercambio clásico como X25519 y derivas una sola clave de los dos secretos.
+
+### ¿Java usa intercambio de claves postcuántico en TLS?
+
+Desde el JDK 27, TLS 1.3 ofrece por defecto el grupo híbrido X25519MLKEM768. Las versiones anteriores no lo incluyen.
+
+### ¿Existe un paquete de pqc-vault para Java?
+
+No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.
+
+## Fuentes
+
+- OpenJDK, [JEP 452: API de mecanismos de encapsulación de claves](https://openjdk.org/jeps/452) (en inglés)
+- OpenJDK, [JEP 496: mecanismo de encapsulación de claves basado en retículos modulares](https://openjdk.org/jeps/496) (en inglés)
+- OpenJDK, [JEP 497: algoritmo de firma digital basado en retículos modulares](https://openjdk.org/jeps/497) (en inglés)
+- OpenJDK, [JEP 510: API de funciones de derivación de claves](https://openjdk.org/jeps/510) (en inglés)
+- OpenJDK, [JEP 527: intercambio de claves híbrido postcuántico para TLS 1.3](https://openjdk.org/jeps/527) (en inglés)
+- [Bouncy Castle para Java](https://github.com/bcgit/bc-java) (en inglés)
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+
+---
+
 # Migración a la criptografía postcuántica: plazos y lista de pasos
 
 > Cómo migrar a la criptografía postcuántica: los plazos del NIST, del NCSC británico y de la Unión Europea, qué cambiar primero y una lista de pasos.
@@ -601,6 +778,10 @@ Migrar a la criptografía postcuántica significa sustituir RSA, Diffie-Hellman 
 | Hoja de ruta de la Unión Europea | Final de 2030 | Los casos de uso de alto riesgo están protegidos |
 
 Estas fechas obligan primero a los gobiernos y a sus proveedores. Las demás organizaciones las heredan a través de contratos, auditorías y normas sectoriales, y son una buena referencia para cualquier plan.
+
+![Plazos de migración postcuántica del NIST, el NCSC del Reino Unido y la Unión Europea, de 2024 a 2035.](https://cjmont.github.io/pqc-vault/figures/migration-deadlines.es.svg)
+
+Figura: Línea de tiempo de 2024 a 2035. Estados Unidos, NIST: FIPS 203, 204 y 205 publicados en 2024; los algoritmos de clave pública vulnerables a la computación cuántica quedan en desuso después de 2030 y prohibidos después de 2035. Reino Unido, NCSC: inventario y plan para 2028, sistemas prioritarios migrados para 2031, migración completa para 2035. Unión Europea, hoja de ruta coordinada: todos los Estados miembros han empezado antes de que acabe 2026, usos de alto riesgo migrados antes de que acabe 2030.
 
 ## Qué migrar primero
 
@@ -720,6 +901,10 @@ LMS y XMSS tienen estado: cada clave de un solo uso puede firmar un único mensa
 
 Una clave pública Ed25519 ocupa 32 bytes y su firma 64 bytes, así que el cambio es sobre todo de tamaño. Firmar y verificar con ML-DSA es rápido en procesadores normales.
 
+![Tamaño de las firmas en bytes: Ed25519 y RSA-2048 junto a Falcon, ML-DSA y SLH-DSA.](https://cjmont.github.io/pqc-vault/figures/signature-sizes.es.svg)
+
+Figura: Gráfico de barras del tamaño de las firmas en bytes. Clásicas: Ed25519 64, RSA-2048 256. Postcuánticas: Falcon-512 666, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627, SLH-DSA-128s 7856.
+
 ## ¿Qué tan urgentes son las firmas?
 
 Menos urgentes que el cifrado, pero no opcionales. Una firma no se puede falsificar hacia atrás en el tiempo: una firma comprobada hoy era válida hoy, pase lo que pase después. Eso distingue a las firmas de los datos cifrados, que se pueden grabar ahora y descifrar más adelante.
@@ -819,6 +1004,10 @@ Después, el secreto compartido alimenta una función de derivación de claves, 
 | ML-KEM-1024 | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
 
 El NIST recomienda ML-KEM-768 por defecto. Es el conjunto de parámetros que usan TLS 1.3 en los navegadores y OpenSSH, combinado con X25519.
+
+![Bytes que se intercambian para acordar una clave con X25519 y con cada conjunto de parámetros de ML-KEM.](https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.es.svg)
+
+Figura: Gráfico de barras de los bytes que dos partes intercambian para acordar una clave: X25519 64 (32 más 32), ML-KEM-512 1568 (800 más 768), ML-KEM-768 2272 (1184 más 1088), ML-KEM-1024 3136 (1568 más 1568).
 
 ## ML-KEM frente a Kyber: qué cambió
 
@@ -939,6 +1128,10 @@ El NIST ha seleccionado dos algoritmos más, y los dos estándares seguían en d
 ## Los plazos
 
 El plan de transición del NIST, el IR 8547, es definitivo desde octubre de 2026. Deja en desuso después de 2030 los algoritmos de clave pública vulnerables a la computación cuántica y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas de alto valor y alto impacto al acuerdo de claves postcuántico antes del 31 de diciembre de 2030, y a las firmas postcuánticas antes del 31 de diciembre de 2031. Cómo planificar una migración completa está en [Migración a la criptografía postcuántica](https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/).
+
+![Plazos de migración postcuántica del NIST, el NCSC del Reino Unido y la Unión Europea, de 2024 a 2035.](https://cjmont.github.io/pqc-vault/figures/migration-deadlines.es.svg)
+
+Figura: Línea de tiempo de 2024 a 2035. Estados Unidos, NIST: FIPS 203, 204 y 205 publicados en 2024; los algoritmos de clave pública vulnerables a la computación cuántica quedan en desuso después de 2030 y prohibidos después de 2035. Reino Unido, NCSC: inventario y plan para 2028, sistemas prioritarios migrados para 2031, migración completa para 2035. Unión Europea, hoja de ruta coordinada: todos los Estados miembros han empezado antes de que acabe 2026, usos de alto riesgo migrados antes de que acabe 2030.
 
 ## Usar los estándares desde el código
 
@@ -1151,6 +1344,10 @@ Ninguna computadora cuántica puede romper todavía el cifrado actual. Aun así 
 - **Las migraciones llevan años.** Encontrar todos los puntos en los que un sistema usa criptografía de clave pública y sustituirla es un trabajo lento. Esperar a que la amenaza sea visible no deja tiempo.
 - **Los estándares ya son definitivos, y el calendario también.** El NIST publicó los tres primeros estándares postcuánticos en agosto de 2024. Su plan de transición (IR 8547, definitivo desde octubre de 2026) deja en desuso después de 2030 los algoritmos de clave pública vulnerables, entre ellos RSA y las curvas elípticas, y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas más sensibles al acuerdo de claves postcuántico antes de que termine 2030.
 
+![Capturar ahora, descifrar después: qué pasa con el tráfico grabado con un acuerdo de clave clásico y con uno híbrido.](https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg)
+
+Figura: Línea de tiempo desde hoy hasta un momento en que existe una gran computadora cuántica. El tráfico protegido con RSA o curvas elípticas se graba y se guarda ilegible, y se descifra cuando esa computadora existe. El tráfico protegido con el acuerdo de clave híbrido X25519 más ML-KEM-768 se graba y se guarda ilegible, y sigue ilegible. No se indica ninguna fecha.
+
 ## ¿Qué algoritmos son postcuánticos?
 
 | Estándar | Algoritmo | Antes conocido como | Para qué sirve | Se basa en |
@@ -1272,6 +1469,10 @@ El resultado es desigual. Los algoritmos que acuerdan claves y firman quedan rot
 ## ¿Qué tan cerca están las computadoras cuánticas de romper la encriptación?
 
 Ninguna computadora cuántica construida hasta ahora puede romper RSA-2048 ni las curvas elípticas en uso. Para eso hace falta una máquina grande y con corrección de errores, a la que se suele llamar computadora cuántica criptográficamente relevante. Las estimaciones publicadas de su tamaño han ido bajando con los años; una estimación de 2025 sitúa la factorización de una clave RSA de 2048 bits en menos de un millón de cúbits con ruido. Ninguna máquina existente se acerca a eso en tamaño y tasa de error.
+
+![Dos estimaciones publicadas de los cúbits necesarios para factorizar RSA-2048 con el algoritmo de Shor.](https://cjmont.github.io/pqc-vault/figures/shor-estimates.es.svg)
+
+Figura: Dos estimaciones publicadas de los recursos para factorizar una clave RSA de 2048 bits con el algoritmo de Shor. En 2019 Gidney y Ekerå estimaron 20 millones de cúbits ruidosos y 8 horas. En 2025 Gidney estimó menos de 1 millón de cúbits ruidosos y menos de una semana.
 
 Nadie puede dar una fecha fiable. Los organismos de estandarización planifican como si pudiera ocurrir dentro de la vida útil de los datos actuales: el plan de transición del NIST deja en desuso después de 2030 los algoritmos de clave pública vulnerables y los prohíbe en sus estándares después de 2035.
 
@@ -1642,6 +1843,10 @@ Ejecutar el algoritmo de Shor contra claves reales requiere una computadora cuá
 - Para las curvas elípticas, una estimación de 2017 calculó que una curva de 256 bits necesita unos 2330 cúbits lógicos, menos que las claves RSA de fortaleza parecida.
 
 Ninguna máquina construida hasta ahora se acerca a esas cifras en tamaño y tasa de error. Las demostraciones en hardware real solo han factorizado números muy pequeños, como 15 y 21. Las estimaciones siguen bajando, y nadie puede dar una fecha fiable.
+
+![Dos estimaciones publicadas de los cúbits necesarios para factorizar RSA-2048 con el algoritmo de Shor.](https://cjmont.github.io/pqc-vault/figures/shor-estimates.es.svg)
+
+Figura: Dos estimaciones publicadas de los recursos para factorizar una clave RSA de 2048 bits con el algoritmo de Shor. En 2019 Gidney y Ekerå estimaron 20 millones de cúbits ruidosos y 8 horas. En 2025 Gidney estimó menos de 1 millón de cúbits ruidosos y menos de una semana.
 
 ## El algoritmo de Shor y el algoritmo de Grover
 

@@ -39,6 +39,8 @@ The result is uneven. The algorithms that agree on keys and sign are broken outr
 
 No quantum computer built so far can break RSA-2048 or the elliptic curves in use. That takes a large machine with error correction, often called a cryptographically relevant quantum computer. Published estimates of its size have fallen over the years; a 2025 estimate puts factoring a 2048-bit RSA key at under a million noisy qubits. No existing machine is close to that in size and error rate.
 
+![Two published estimates of the qubits needed to factor RSA-2048 with Shor's algorithm.](figure:shor-estimates)
+
 Nobody can give a reliable date. Standards bodies plan as if it could happen within the useful life of today's data: NIST's transition plan deprecates the quantum-vulnerable public-key algorithms after 2030 and disallows them under its standards after 2035.
 
 ## Harvest now, decrypt later {#hndl}

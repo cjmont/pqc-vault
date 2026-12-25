@@ -34,6 +34,8 @@ Después, el secreto compartido alimenta una función de derivación de claves, 
 
 El NIST recomienda ML-KEM-768 por defecto. Es el conjunto de parámetros que usan TLS 1.3 en los navegadores y OpenSSH, combinado con X25519.
 
+![Bytes que se intercambian para acordar una clave con X25519 y con cada conjunto de parámetros de ML-KEM.](figure:key-agreement-bytes)
+
 ## ML-KEM frente a Kyber: qué cambió {#kyber}
 
 ML-KEM es Kyber con unos pocos cambios hechos durante la estandarización. Bastan para que los dos produzcan resultados distintos:

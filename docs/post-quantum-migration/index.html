@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/migration-deadlines.en.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Post-quantum cryptography",
@@ -269,6 +276,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 </tbody>
 </table></div>
 <p>These dates bind governments and their suppliers first. Other organisations inherit them through contracts, audits and sector rules, and they are a sound reference for any plan.</p>
+<figure>
+<div class="figure"><img src="../figures/migration-deadlines.en.svg" alt="Timeline from 2024 to 2035. United States, NIST: FIPS 203, 204 and 205 published in 2024; quantum-vulnerable public-key algorithms deprecated after 2030 and disallowed after 2035. United Kingdom, NCSC: discovery and a plan by 2028, priority systems migrated by 2031, migration complete by 2035. European Union, coordinated roadmap: every member state has started by the end of 2026, high-risk uses migrated by the end of 2030." width="680" height="348" loading="lazy" decoding="async"></div>
+<figcaption>Post-quantum migration deadlines of NIST, the UK NCSC and the European Union, from 2024 to 2035.</figcaption>
+</figure>
 </section>
 
 <section id="order">
@@ -363,6 +374,7 @@ console.log(opened.toString()); // IBAN ES9121000418450200051332</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>

@@ -55,6 +55,10 @@ pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
 thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
 .guides a{font-weight:650}
@@ -141,6 +145,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/harvest-timeline.es.svg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Post-quantum cryptography",
@@ -269,6 +276,10 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><strong>Las migraciones llevan años.</strong> Encontrar todos los puntos en los que un sistema usa criptografía de clave pública y sustituirla es un trabajo lento. Esperar a que la amenaza sea visible no deja tiempo.</li>
 <li><strong>Los estándares ya son definitivos, y el calendario también.</strong> El NIST publicó los tres primeros estándares postcuánticos en agosto de 2024. Su plan de transición (IR 8547, definitivo desde octubre de 2026) deja en desuso después de 2030 los algoritmos de clave pública vulnerables, entre ellos RSA y las curvas elípticas, y los prohíbe en los estándares del NIST después de 2035. Las agencias federales de Estados Unidos deben pasar sus sistemas más sensibles al acuerdo de claves postcuántico antes de que termine 2030.</li>
 </ul>
+<figure>
+<div class="figure"><img src="../../figures/harvest-timeline.es.svg" alt="Línea de tiempo desde hoy hasta un momento en que existe una gran computadora cuántica. El tráfico protegido con RSA o curvas elípticas se graba y se guarda ilegible, y se descifra cuando esa computadora existe. El tráfico protegido con el acuerdo de clave híbrido X25519 más ML-KEM-768 se graba y se guarda ilegible, y sigue ilegible. No se indica ninguna fecha." width="680" height="304" loading="lazy" decoding="async"></div>
+<figcaption>Capturar ahora, descifrar después: qué pasa con el tráfico grabado con un acuerdo de clave clásico y con uno híbrido.</figcaption>
+</figure>
 </section>
 
 <section id="algorithms">
@@ -353,6 +364,7 @@ console.log(recuperado.toString()); // historia clínica 4711</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>

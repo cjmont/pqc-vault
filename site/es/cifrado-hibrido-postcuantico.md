@@ -32,6 +32,8 @@ Para cada mensaje, el remitente hace cuatro cosas:
 
 Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-Wing, mezclan también valores públicos del intercambio en la derivación, lo que liga la clave a ese intercambio y a ese destinatario.
 
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](figure:hybrid-key)
+
 ## Dónde se usa {#where}
 
 | Dónde | Combinación | Estado |
@@ -46,6 +48,8 @@ Importa cómo se combinan los dos secretos. Los combinadores cuidadosos, como X-
 Sobre todo bytes. X25519 añade 32 bytes a un mensaje y ML-KEM-768 añade un texto cifrado de 1088 bytes. La clave pública también crece, hasta algo más de 1,2 kB. El tiempo de cálculo es pequeño: las dos operaciones tardan mucho menos de un milisegundo en los procesadores actuales.
 
 Para los datos guardados y para la mayoría de los protocolos este coste es insignificante. Pesa más donde se intercambian muchos mensajes pequeños, o donde un saludo inicial deja de caber en un solo paquete de red.
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](figure:sealed-message)
 
 ## Qué dicen los organismos de estandarización {#positions}
 

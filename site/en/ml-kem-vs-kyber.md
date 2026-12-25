@@ -34,6 +34,8 @@ The shared secret then feeds a key derivation function, and the derived key encr
 
 NIST recommends ML-KEM-768 as the default. It is the parameter set that TLS 1.3 in browsers and OpenSSH use, combined with X25519.
 
+![Bytes exchanged to agree on a key with X25519 and with each ML-KEM parameter set.](figure:key-agreement-bytes)
+
 ## ML-KEM vs Kyber: what changed {#kyber}
 
 ML-KEM is Kyber with a small number of changes made during standardisation. They are enough for the two to produce different results:

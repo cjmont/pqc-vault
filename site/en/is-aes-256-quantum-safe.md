@@ -24,6 +24,8 @@ On paper that halves the effective key length. In practice the attack is worse f
 - **Each step is expensive.** Every one of those steps is a full AES computation on error-corrected qubits, and the steps run one after another for the whole attack.
 - **NIST expects little from it.** NIST's guidance is that Grover's algorithm will quite likely provide little or no advantage in attacking AES.
 
+![Security of AES-128, AES-192 and AES-256 in bits, against a classical computer and against Grover's algorithm.](figure:grover-security)
+
 ## Symmetric algorithms against a quantum computer {#table}
 
 | Algorithm | Key or output size | Against Grover's algorithm, on paper | Verdict |

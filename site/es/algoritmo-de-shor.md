@@ -47,6 +47,8 @@ Ejecutar el algoritmo de Shor contra claves reales requiere una computadora cuá
 
 Ninguna máquina construida hasta ahora se acerca a esas cifras en tamaño y tasa de error. Las demostraciones en hardware real solo han factorizado números muy pequeños, como 15 y 21. Las estimaciones siguen bajando, y nadie puede dar una fecha fiable.
 
+![Dos estimaciones publicadas de los cúbits necesarios para factorizar RSA-2048 con el algoritmo de Shor.](figure:shor-estimates)
+
 ## El algoritmo de Shor y el algoritmo de Grover {#grover}
 
 | | Algoritmo de Shor | Algoritmo de Grover |

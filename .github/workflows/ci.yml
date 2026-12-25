@@ -39,10 +39,18 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Clippy (binding with test hooks)
         run: cargo clippy -p pqc-vault-napi --all-targets --features test-hooks --locked -- -D warnings
+      - name: Clippy (Python binding, with test hooks)
+        run: cargo clippy -p pqc-vault-py --all-targets --features test-hooks --locked -- -D warnings
       - name: Crate, npm packages and lockfile carry the same version
         run: node scripts/check-versions.mjs
       - name: The documentation site and the README sections match their sources
         run: node scripts/build-docs.mjs --check
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: The Java examples of the documentation run
+        run: node scripts/build-docs.mjs --run-java-examples
       - name: The crate packages and builds from its tarball
         run: cargo publish -p pqc-vault --dry-run --locked
 

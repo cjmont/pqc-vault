@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 304" width="680" height="304" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">Capturar ahora, descifrar después</title>
+<desc id="figure-desc">Línea de tiempo desde hoy hasta un momento en que existe una gran computadora cuántica. El tráfico protegido con RSA o curvas elípticas se graba y se guarda ilegible, y se descifra cuando esa computadora existe. El tráfico protegido con el acuerdo de clave híbrido X25519 más ML-KEM-768 se graba y se guarda ilegible, y sigue ilegible. No se indica ninguna fecha.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="304" rx="10"/>
+<text x="24" y="36" class="title">Capturar ahora, descifrar después</text>
+<text x="24" y="58" class="sub">El mismo tráfico grabado, protegido por dos tipos de acuerdo de clave.</text>
+<g transform="translate(0 78)">
+<line class="flow" x1="204" y1="30" x2="649" y2="30"/><polygon class="flowhead" points="656,30 649,26.4 649,33.6"/>
+<text x="204" y="20" class="small dim">hoy</text>
+<text x="475.2" y="20" class="small dim" text-anchor="middle">existe una gran computadora cuántica</text>
+<text x="24" y="62" class="bold">RSA o curvas elípticas</text>
+<text x="24" y="79" class="small dim">acuerdo de clave clásico</text>
+<rect class="ctx" x="204" y="52" width="270.2" height="20"/>
+<path class="cl" d="M476.2 52h175.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-175.8z"/>
+<text x="204" y="88" class="small dim">grabado y guardado: ilegible</text>
+<text x="481.2" y="88" class="small">descifrado</text>
+<text x="24" y="126" class="bold">X25519 + ML-KEM-768</text>
+<text x="24" y="143" class="small dim">acuerdo de clave híbrido</text>
+<rect class="pq" x="204" y="116" width="270.2" height="20"/>
+<path class="pq" d="M476.2 116h175.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-175.8z"/>
+<text x="204" y="152" class="small dim">grabado y guardado: ilegible</text>
+<text x="481.2" y="152" class="small">sigue ilegible</text>
+<line class="ref" x1="475.2" y1="34" x2="475.2" y2="158"/>
+<text x="24" y="186" class="small dim">No se indica ninguna fecha: nadie sabe cuándo existirá una máquina así.</text>
+</g>
+<text x="24" y="290" class="tiny">cjmont.github.io/pqc-vault</text>
+</svg>

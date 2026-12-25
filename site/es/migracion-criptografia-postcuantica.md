@@ -28,6 +28,8 @@ Migrar a la criptografía postcuántica significa sustituir RSA, Diffie-Hellman 
 
 Estas fechas obligan primero a los gobiernos y a sus proveedores. Las demás organizaciones las heredan a través de contratos, auditorías y normas sectoriales, y son una buena referencia para cualquier plan.
 
+![Plazos de migración postcuántica del NIST, el NCSC del Reino Unido y la Unión Europea, de 2024 a 2035.](figure:migration-deadlines)
+
 ## Qué migrar primero {#order}
 
 | Prioridad | Qué | Por qué |
