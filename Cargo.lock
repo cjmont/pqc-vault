@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault"
-version = "0.1.5"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "ed25519-dalek",
@@ -926,12 +926,13 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-napi"
-version = "0.1.5"
+version = "0.2.0"
 dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
  "pqc-vault",
+ "zeroize",
 ]
 
 [[package]]

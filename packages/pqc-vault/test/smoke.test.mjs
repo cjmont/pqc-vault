@@ -41,7 +41,7 @@ test("sealed message has versioned PQCV header", async () => {
   const sealed = await seal(Buffer.from("x"), publicKey);
   assert.deepEqual([...sealed.subarray(0, 4)], [...Buffer.from("PQCV")]);
   assert.equal(sealed[4], 1); // version
-  assert.equal(sealed[5], 1); // suite
+  assert.equal(sealed[5], 2); // suite
 });
 
 test("wrong key fails to open", async () => {

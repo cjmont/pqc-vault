@@ -210,3 +210,34 @@ fn truncation_and_extension_are_rejected() {
     longer.push(0);
     assert_eq!(open(&longer, &sk), Err(Error::DecryptionFailed));
 }
+
+/// Flip every single bit of a secret key. The key must stop working, except for the bits that the
+/// primitives themselves ignore: the five bits X25519 clamps away, and the ML-KEM implicit-rejection
+/// seed `z`, which is only used to answer an invalid ciphertext. Those leave an equivalent key that
+/// returns the same plaintext. No flipped bit ever yields a different plaintext.
+#[test]
+fn every_single_bit_flip_in_a_secret_key_breaks_it_or_leaves_it_equivalent() {
+    let (pk, sk) = generate_keypair().unwrap();
+    let sealed = seal(b"payload", &pk).unwrap();
+    let z_start = sk.len() - 32;
+
+    for byte in 0..sk.len() {
+        for bit in 0..8 {
+            let mut flipped = sk.clone();
+            flipped[byte] ^= 1 << bit;
+            let clamped_away =
+                (byte == HDR && bit < 3) || (byte == HDR + X25519_LEN - 1 && bit >= 6);
+            let ignored = clamped_away || byte >= z_start;
+            match open(&sealed, &flipped) {
+                Ok(plaintext) => {
+                    assert_eq!(plaintext, b"payload");
+                    assert!(
+                        ignored,
+                        "byte {byte} bit {bit} flipped and the key still works"
+                    );
+                }
+                Err(_) => assert!(!ignored, "byte {byte} bit {bit} is expected to be ignored"),
+            }
+        }
+    }
+}

@@ -5,11 +5,12 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (ML-DSA-65) — a libsodium-style API over the formally-verified libcrux backend."
+description = "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (Ed25519 + ML-DSA-65) — a libsodium-style API over the formally-verified libcrux backend."
 readme = "README.md"
-keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "cryptography"]
+keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "hybrid"]
 categories = ["cryptography"]
 exclude = ["tests/"]
+rust-version = "1.85"
 
 [dependencies]
 libcrux-ml-kem = "0.0.13"

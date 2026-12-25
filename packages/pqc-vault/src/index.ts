@@ -1,23 +1,29 @@
 /**
  * pqc-vault — hybrid post-quantum encryption and signatures for Node.js.
  *
- * Hybrid (classical + post-quantum) construction using X25519 + ML-KEM-768 for
- * encryption and ML-DSA-65 for signatures, via the formally-verified libcrux
- * backend.
+ * Encryption combines X25519 with ML-KEM-768; signatures combine Ed25519 with
+ * ML-DSA-65. In both cases an attacker has to break the classical and the
+ * post-quantum scheme. The post-quantum primitives come from the
+ * formally-verified libcrux backend.
  *
  * All functions accept any `Uint8Array` (a Node `Buffer` is a `Uint8Array`, so
  * Buffers work too) and resolve to a `Buffer` (which is itself a `Uint8Array`).
+ * Every function returns a promise and never throws synchronously: a wrong
+ * argument rejects the promise like any other failure. Every rejection is a
+ * {@link PqcVaultError} with a stable `code`.
  */
+
+import { types } from "node:util";
 
 // The native addon loader is shipped alongside this file and kept external from
 // the bundle, so its relative `require` of the platform `.node` stays correct.
 import native from "../binding.js";
 
-/** A hybrid keypair. Both fields are self-describing binary blobs. */
+/** A keypair. Both fields are self-describing binary blobs. */
 export interface KeyPair {
-  /** Recipient public key (X25519 + ML-KEM-768), safe to share. */
+  /** Public key, safe to share. */
   publicKey: Buffer;
-  /** Recipient secret key (X25519 + ML-KEM-768). Keep secret. */
+  /** Secret key. Keep secret. */
   secretKey: Buffer;
 }
 
@@ -25,10 +31,136 @@ export interface KeyPair {
 export type BytesInput = Uint8Array;
 
 /**
+ * Stable, machine-readable reason of a {@link PqcVaultError}.
+ *
+ * - `ERR_PQC_INVALID_ARGUMENT`: an argument has the wrong type or value.
+ * - `ERR_PQC_INVALID_KEY`: not a key of the expected kind, or key material that
+ *   fails validation.
+ * - `ERR_PQC_INVALID_CIPHERTEXT`: not a sealed message (bad magic, version,
+ *   suite or length).
+ * - `ERR_PQC_DECRYPTION_FAILED`: wrong key, modified message, or associated
+ *   data that does not match. The cause is deliberately not distinguished.
+ * - `ERR_PQC_MESSAGE_TOO_LARGE`: more than one sealed message can carry.
+ * - `ERR_PQC_CONTEXT_TOO_LONG`: a signing context above 255 bytes.
+ * - `ERR_PQC_UNSUPPORTED`: the operation is not available for this key type.
+ * - `ERR_PQC_RANDOMNESS_UNAVAILABLE`: the system random generator failed.
+ * - `ERR_PQC_INTERNAL`: an unexpected failure inside the library.
+ */
+export type PqcVaultErrorCode =
+  | "ERR_PQC_INVALID_ARGUMENT"
+  | "ERR_PQC_INVALID_KEY"
+  | "ERR_PQC_INVALID_CIPHERTEXT"
+  | "ERR_PQC_DECRYPTION_FAILED"
+  | "ERR_PQC_MESSAGE_TOO_LARGE"
+  | "ERR_PQC_CONTEXT_TOO_LONG"
+  | "ERR_PQC_UNSUPPORTED"
+  | "ERR_PQC_RANDOMNESS_UNAVAILABLE"
+  | "ERR_PQC_INTERNAL";
+
+/**
+ * The error every pqc-vault function rejects with. Branch on `code`; the
+ * `message` is a short generic sentence and never contains key or message
+ * material.
+ */
+export class PqcVaultError extends Error {
+  readonly code: PqcVaultErrorCode;
+
+  constructor(code: PqcVaultErrorCode, message: string) {
+    super(message);
+    this.name = "PqcVaultError";
+    this.code = code;
+  }
+}
+
+// The native layer reports failures with the fixed messages of the Rust core.
+// The test suite triggers every one of them and checks it maps to its code.
+const CODE_BY_MESSAGE: Readonly<Record<string, PqcVaultErrorCode>> = {
+  "invalid key": "ERR_PQC_INVALID_KEY",
+  "invalid ciphertext format": "ERR_PQC_INVALID_CIPHERTEXT",
+  "decryption failed": "ERR_PQC_DECRYPTION_FAILED",
+  "message too large": "ERR_PQC_MESSAGE_TOO_LARGE",
+  "context too long": "ERR_PQC_CONTEXT_TOO_LONG",
+  "operation not supported for this key type": "ERR_PQC_UNSUPPORTED",
+  "system randomness unavailable": "ERR_PQC_RANDOMNESS_UNAVAILABLE",
+  "internal error": "ERR_PQC_INTERNAL",
+};
+
+function fromNative(error: unknown): PqcVaultError {
+  const message = error instanceof Error ? error.message : "";
+  const code = Object.prototype.hasOwnProperty.call(CODE_BY_MESSAGE, message)
+    ? CODE_BY_MESSAGE[message]
+    : undefined;
+  // Anything unexpected is reported as an internal error, without passing an
+  // unknown native message through.
+  return code
+    ? new PqcVaultError(code, message)
+    : new PqcVaultError("ERR_PQC_INTERNAL", "internal error");
+}
+
+function invalidArgument(message: string): PqcVaultError {
+  return new PqcVaultError("ERR_PQC_INVALID_ARGUMENT", message);
+}
+
+function bytes(name: string, value: unknown): Uint8Array {
+  // `isUint8Array` also recognises arrays created in another realm (a worker,
+  // a vm context), which `instanceof` does not.
+  if (!types.isUint8Array(value)) {
+    throw invalidArgument(`${name} must be a Uint8Array or Buffer`);
+  }
+  return value;
+}
+
+function optionalBytes(name: string, value: unknown): Uint8Array | undefined {
+  return value === undefined ? undefined : bytes(name, value);
+}
+
+function options<T extends object>(name: string, value: T | undefined): T {
+  if (value === undefined) return {} as T;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw invalidArgument(`${name} must be an object`);
+  }
+  return value;
+}
+
+/** Run a native call, converting whatever it rejects with. */
+async function call<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw fromNative(error);
+  }
+}
+
+// ---- Encryption (X25519 + ML-KEM-768) ----
+
+/** Options for {@link seal}. */
+export interface SealOptions {
+  /**
+   * Associated data: authenticated together with the message but neither
+   * encrypted nor stored in it. {@link open} must be given the same bytes.
+   * Use it to tie a sealed blob to where it belongs (a record id, a tenant, a
+   * field name), so a blob moved elsewhere fails to open.
+   */
+  aad?: BytesInput;
+  /**
+   * Wire format to write. `2` (default) binds the recipient public key and
+   * supports `aad`. `1` is the format of pqc-vault 0.1.x: use it only while
+   * readers older than 0.2.0 are still deployed. It cannot carry `aad`.
+   */
+  suite?: 1 | 2;
+}
+
+/** Options for {@link open}. */
+export interface OpenOptions {
+  /** The associated data the message was sealed with, if any. */
+  aad?: BytesInput;
+}
+
+/**
  * Generate a fresh hybrid encryption keypair (X25519 + ML-KEM-768).
  */
-export function generateKeypair(): Promise<KeyPair> {
-  return native.generateKeypair();
+export async function generateKeypair(): Promise<KeyPair> {
+  return call(() => native.generateKeypair());
 }
 
 /**
@@ -37,57 +169,135 @@ export function generateKeypair(): Promise<KeyPair> {
  * Internally: ephemeral X25519 + ML-KEM-768 encapsulation, combined via
  * HKDF-SHA256, then AES-256-GCM over the payload. The output is a versioned,
  * self-describing binary message.
+ *
+ * Rejects with `ERR_PQC_INVALID_KEY` if the public key is malformed or fails
+ * validation (an ML-KEM key that fails the FIPS 203 input check, a low-order
+ * or non-canonical X25519 key).
  */
-export function seal(
+export async function seal(
   data: BytesInput,
   recipientPublicKey: BytesInput,
+  sealOptions?: SealOptions,
 ): Promise<Buffer> {
-  return native.seal(data, recipientPublicKey);
+  const message = bytes("data", data);
+  const publicKey = bytes("recipientPublicKey", recipientPublicKey);
+  const { aad, suite = 2 } = options("options", sealOptions);
+  const associated = optionalBytes("options.aad", aad);
+  if (suite !== 1 && suite !== 2) {
+    throw invalidArgument("options.suite must be 1 or 2");
+  }
+  if (suite === 1 && associated !== undefined && associated.length > 0) {
+    throw invalidArgument("options.aad needs suite 2: suite 1 cannot carry associated data");
+  }
+  return call(() => native.seal(message, publicKey, associated, suite === 1));
 }
 
 /**
  * Decrypt a message produced by {@link seal} using `recipientSecretKey`.
  *
- * Rejects with a generic error on any failure (wrong key, tampered ciphertext,
- * tampered tag) without distinguishing the cause.
+ * Opens both the current format and the one written by pqc-vault 0.1.x.
+ *
+ * Rejects with `ERR_PQC_DECRYPTION_FAILED` on any cryptographic failure (wrong
+ * key, tampered ciphertext, tampered tag, different associated data) without
+ * distinguishing the cause.
  */
-export function open(
+export async function open(
   ciphertext: BytesInput,
   recipientSecretKey: BytesInput,
+  openOptions?: OpenOptions,
 ): Promise<Buffer> {
-  return native.open(ciphertext, recipientSecretKey);
+  const sealed = bytes("ciphertext", ciphertext);
+  const secretKey = bytes("recipientSecretKey", recipientSecretKey);
+  const { aad } = options("options", openOptions);
+  const associated = optionalBytes("options.aad", aad);
+  return call(() => native.open(sealed, secretKey, associated));
 }
 
-// ---- Signatures (ML-DSA-65) ----
+// ---- Signatures (Ed25519 + ML-DSA-65) ----
 
-/**
- * Generate a fresh ML-DSA-65 signing keypair.
- */
-export function generateSigningKeypair(): Promise<KeyPair> {
-  return native.generateSigningKeypair();
+/** Options for {@link generateSigningKeypair}. */
+export interface SigningKeypairOptions {
+  /**
+   * `"hybrid"` (default): Ed25519 + ML-DSA-65. A signature is valid only if
+   * both halves are. `"ml-dsa-65"`: ML-DSA-65 alone, the keys pqc-vault 0.1.x
+   * produced; use it only for verifiers older than 0.2.0.
+   */
+  algorithm?: "hybrid" | "ml-dsa-65";
+}
+
+/** Options for {@link sign} and {@link verify}. */
+export interface SignatureOptions {
+  /**
+   * What the signature is for, at most 255 bytes (for example
+   * `Buffer.from("login")`). A signature only verifies under the context it
+   * was made with, so it cannot be replayed for another purpose. Needs a
+   * hybrid key.
+   */
+  context?: BytesInput;
 }
 
 /**
- * Sign `message` with an ML-DSA-65 signing secret key. Returns a versioned,
- * self-describing signature blob.
+ * Generate a fresh signing keypair (hybrid Ed25519 + ML-DSA-65 by default).
  */
-export function sign(
+export async function generateSigningKeypair(
+  keypairOptions?: SigningKeypairOptions,
+): Promise<KeyPair> {
+  const { algorithm = "hybrid" } = options("options", keypairOptions);
+  if (algorithm !== "hybrid" && algorithm !== "ml-dsa-65") {
+    throw invalidArgument('options.algorithm must be "hybrid" or "ml-dsa-65"');
+  }
+  return call(() => native.generateSigningKeypair(algorithm === "ml-dsa-65"));
+}
+
+/**
+ * Sign `message` with a signing secret key. Returns a versioned,
+ * self-describing signature blob. The scheme follows the key: a hybrid key
+ * gives a hybrid signature, an ML-DSA-65 key gives the 0.1.x signature.
+ */
+export async function sign(
   message: BytesInput,
   secretKey: BytesInput,
+  signatureOptions?: SignatureOptions,
 ): Promise<Buffer> {
-  return native.sign(message, secretKey);
+  const signed = bytes("message", message);
+  const key = bytes("secretKey", secretKey);
+  const { context } = options("options", signatureOptions);
+  const purpose = optionalBytes("options.context", context);
+  return call(() => native.sign(signed, key, purpose));
 }
 
 /**
  * Verify a `signature` over `message` against a signing public key.
  *
- * Resolves to `true`/`false`. A malformed signature resolves to `false`; a
- * malformed public key rejects with an error.
+ * Resolves to `true`/`false`: always check the result. A malformed signature,
+ * a different message or a different context resolve to `false`; a malformed
+ * public key rejects with `ERR_PQC_INVALID_KEY`.
  */
-export function verify(
+export async function verify(
   message: BytesInput,
   signature: BytesInput,
   publicKey: BytesInput,
+  signatureOptions?: SignatureOptions,
 ): Promise<boolean> {
-  return native.verify(message, signature, publicKey);
+  const signed = bytes("message", message);
+  const candidate = bytes("signature", signature);
+  const key = bytes("publicKey", publicKey);
+  const { context } = options("options", signatureOptions);
+  const purpose = optionalBytes("options.context", context);
+  return call(() => native.verify(signed, candidate, key, purpose));
+}
+
+// ---- Keys ----
+
+/**
+ * Recompute the public key that belongs to a secret key.
+ *
+ * Works for encryption secret keys and hybrid signing secret keys. Use it to
+ * recover a lost public key or to check that a public key really pairs with a
+ * secret key you hold. Rejects with `ERR_PQC_UNSUPPORTED` for an ML-DSA-65-only
+ * signing key, whose public key cannot be recomputed from the secret.
+ */
+export async function publicKeyFromSecret(secretKey: BytesInput): Promise<Buffer> {
+  const key = bytes("secretKey", secretKey);
+  return call(() => native.publicKeyFromSecret(key));
 }
