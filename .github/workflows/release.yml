@@ -1,86 +1,108 @@
 name: Release
 
+# How a release is made
+#
+#   1. Set the new version everywhere (`node scripts/check-versions.mjs` says
+#      whether every place agrees), update CHANGELOG.md, merge to main.
+#   2. Push the tag `vX.Y.Z` on that commit. This workflow then:
+#        - checks the tag against every version, runs the core tests and the
+#          advisory check;
+#        - builds the addon for every platform and tests each binary on a
+#          machine of that platform (build.yml);
+#        - installs the packed tarballs into an empty project and runs them;
+#        - publishes the platform packages and then the main package to npm,
+#          with provenance, signs the binaries (cosign keyless) and creates the
+#          GitHub release;
+#        - publishes the crate to crates.io;
+#        - installs the published package from the registry on four platforms
+#          and runs it.
+#      Every publishing step skips what is already published, so a failed run
+#      can be re-run.
+#
+# Running it by hand (workflow_dispatch) is a rehearsal: it does all of the
+# above with `--dry-run`, signs nothing and publishes nothing. It reports an
+# npm token that is no longer valid as a warning.
+#
+# Credentials. Each registry accepts either a stored token or trusted
+# publishing (OIDC), which needs no secret and does not expire:
+#
+#   npm        NPM_TOKEN secret: a granular token allowed to publish
+#              `pqc-vault` and the `@post-quantum-cryptography` scope. Or, on
+#              npmjs.com, a trusted publisher for each package (this
+#              repository, workflow release.yml, environment release). A
+#              package that does not exist yet can only be created with a
+#              token.
+#   crates.io  CARGO_REGISTRY_TOKEN secret. Or, on crates.io, a trusted
+#              publisher for the crate (same repository, workflow and
+#              environment).
+
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   CARGO_TERM_COLOR: always
   PACKAGE_DIR: packages/pqc-vault
+  # "true" for a real release (tag push), "false" for a rehearsal.
+  PUBLISH: ${{ github.event_name == 'push' }}
 
 jobs:
-  # 1. Build a prebuilt .node for every supported platform. No user ever
-  #    compiles Rust on `npm install`.
-  build:
-    name: Prebuild ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-          - target: aarch64-apple-darwin
-            os: macos-latest
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            cross: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
-      - name: Install deps
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm ci
-      - name: Build prebuilt addon
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: >-
-          npx napi build --release --platform
-          --target ${{ matrix.target }}
-          ${{ matrix.cross && '--use-napi-cross' || '' }}
-          --js-package-name @post-quantum-cryptography/pqc-vault
-          --manifest-path ../../crates/pqc-vault-napi/Cargo.toml
-          --js binding.js --dts binding.d.ts --output-dir .
-      - name: Upload prebuilt artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: bindings-${{ matrix.target }}
-          path: ${{ env.PACKAGE_DIR }}/*.node
-          if-no-files-found: error
-
-  # 2. Publish: assemble platform packages, sign binaries (cosign keyless),
-  #    publish to npm with provenance (SLSA). Gated by a protected environment.
-  publish:
-    name: Sign & publish
-    needs: build
+  verify:
+    name: Versions, tests, advisories
     runs-on: ubuntu-latest
-    environment: release # configure required reviewers in repo settings
-    permissions:
-      contents: write # create GitHub Release
-      id-token: write # npm provenance + cosign keyless (OIDC)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+      - name: Tag, crate and npm packages carry the same version
+        run: |
+          if [ "$PUBLISH" = "true" ]; then
+            node scripts/check-versions.mjs "$GITHUB_REF_NAME"
+          else
+            node scripts/check-versions.mjs
+          fi
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Core tests, NIST ACVP vectors, interop fixtures
+        run: cargo test -p pqc-vault --locked
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: cargo-audit
+      - name: RustSec advisories
+        run: cargo audit --deny unsound
+
+  build:
+    name: Prebuilds
+    uses: ./.github/workflows/build.yml
+    with:
+      use-cache: false
+
+  npm:
+    name: Sign and publish to npm
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # npm provenance and cosign keyless (OIDC)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
           registry-url: "https://registry.npmjs.org"
-          cache: npm
-          cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       # Before anything is signed or published: an expired token stops the
       # release here, with nothing half done.
@@ -89,28 +111,27 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::The NPM_TOKEN secret is not set."
+            echo "::notice::No NPM_TOKEN secret: publishing relies on npm trusted publishing (OIDC)."
+            exit 0
+          fi
+          if npm whoami >/dev/null; then
+            echo "npm token accepted"
+            exit 0
+          fi
+          message="npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
+          if [ "$PUBLISH" = "true" ]; then
+            echo "::error::$message"
             exit 1
           fi
-          if ! npm whoami >/dev/null; then
-            echo "::error::npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
-            exit 1
-          fi
-          echo "npm token accepted"
-
-      - name: Verify tag matches package version
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          PKG=$(node -p "require('./${PACKAGE_DIR}/package.json').version")
-          echo "tag=$TAG pkg=$PKG"
-          test "$TAG" = "$PKG" || { echo "::error::tag v$TAG != package version $PKG"; exit 1; }
+          # A rehearsal publishes nothing: report it and check the other steps.
+          echo "::warning::$message"
 
       - name: Install deps
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm ci
 
       - name: Download all prebuilt artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
           pattern: bindings-*
@@ -120,11 +141,43 @@ jobs:
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npx napi artifacts --npm-dir npm -d ../../artifacts
 
+      - name: Every platform package has its binary
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          missing=0
+          for dir in npm/*/; do
+            main=$(node -p "require('./${dir}package.json').main")
+            if [ -s "${dir}${main}" ]; then
+              echo "ok  ${dir}${main} ($(stat -c %s "${dir}${main}") bytes)"
+            else
+              echo "::error::${dir}${main} is missing"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Every platform package carries the license
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: for dir in npm/*/; do cp LICENSE "$dir"; done
+
       - name: Build TypeScript (ESM + CJS + d.ts)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:ts
 
+      # What is about to be published, installed the way a user installs it:
+      # the packed main package plus the platform package of this runner.
+      - name: The packed tarballs install and work
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          node ../../scripts/add-platform-packages.mjs
+          npm pack --pack-destination "$RUNNER_TEMP/tarballs"
+          npm pack ./npm/linux-x64-gnu --pack-destination "$RUNNER_TEMP/tarballs"
+          version=$(node -p "require('./package.json').version")
+          node ../../scripts/verify-published.mjs "$version" --tarballs "$RUNNER_TEMP/tarballs"
+
       - name: Sign prebuilt binaries (cosign keyless)
+        if: env.PUBLISH == 'true'
         working-directory: ${{ env.PACKAGE_DIR }}
         run: |
           for node_file in npm/*/*.node; do
@@ -134,21 +187,17 @@ jobs:
               "${node_file}"
           done
 
-      - name: Create signed GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ env.PACKAGE_DIR }}/npm/*/*.node
-            ${{ env.PACKAGE_DIR }}/npm/*/*.node.sig
-            ${{ env.PACKAGE_DIR }}/npm/*/*.node.pem
-          generate_release_notes: true
-
       - name: Publish platform packages (with provenance)
         working-directory: ${{ env.PACKAGE_DIR }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
         run: |
+          if [ "$PUBLISH" = "true" ]; then
+            export NPM_CONFIG_PROVENANCE=true
+            flags=""
+          else
+            flags="--dry-run"
+          fi
           # `latest` must keep pointing at the newest version: a fix for an older
           # line is published under its own dist-tag (release-0.1, ...).
           dist_tag() {
@@ -159,20 +208,26 @@ jobs:
           for dir in npm/*/; do
             name=$(node -p "require('./${dir}package.json').name")
             ver=$(node -p "require('./${dir}package.json').version")
-            if npm view "$name@$ver" version >/dev/null 2>&1; then
+            published=$(npm view "$name@$ver" version 2>/dev/null || true)
+            if [ "$published" = "$ver" ]; then
               echo "skip already-published $name@$ver"
             else
-              npm publish "$dir" --access public --tag "$(dist_tag "$name" "$ver")"
-              sleep 10
+              npm publish "$dir" --access public --tag "$(dist_tag "$name" "$ver")" $flags
+              if [ "$PUBLISH" = "true" ]; then sleep 10; fi
             fi
           done
 
-      - name: Publish meta package (with provenance)
+      - name: Publish main package (with provenance)
         working-directory: ${{ env.PACKAGE_DIR }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
         run: |
+          if [ "$PUBLISH" = "true" ]; then
+            export NPM_CONFIG_PROVENANCE=true
+            flags=""
+          else
+            flags="--dry-run"
+          fi
           # `latest` must keep pointing at the newest version: a fix for an older
           # line is published under its own dist-tag (release-0.1, ...).
           dist_tag() {
@@ -182,8 +237,103 @@ jobs:
           }
           name=$(node -p "require('./package.json').name")
           ver=$(node -p "require('./package.json').version")
-          if npm view "$name@$ver" version >/dev/null 2>&1; then
+          published=$(npm view "$name@$ver" version 2>/dev/null || true)
+          if [ "$published" = "$ver" ]; then
             echo "skip already-published $name@$ver"
           else
-            npm publish --access public --tag "$(dist_tag "$name" "$ver")"
+            # The platform packages become optionalDependencies only here: they
+            # exist on the registry now, and they are not committed.
+            node ../../scripts/add-platform-packages.mjs
+            node ../../scripts/check-versions.mjs
+            npm publish --access public --tag "$(dist_tag "$name" "$ver")" $flags
           fi
+
+      - name: Create signed GitHub release
+        if: env.PUBLISH == 'true'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            ${{ env.PACKAGE_DIR }}/npm/*/*.node
+            ${{ env.PACKAGE_DIR }}/npm/*/*.node.sig
+            ${{ env.PACKAGE_DIR }}/npm/*/*.node.pem
+          generate_release_notes: true
+
+  crate:
+    name: Publish to crates.io
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing (OIDC)
+    env:
+      HAS_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Is this version on crates.io already?
+        id: state
+        run: |
+          ver=$(node -p "require('./${PACKAGE_DIR}/package.json').version")
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --user-agent "pqc-vault-release-workflow" \
+            "https://crates.io/api/v1/crates/pqc-vault/$ver")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "200" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "pqc-vault $ver on crates.io: HTTP $status"
+      # Without a stored token, ask crates.io for a short-lived one. This works
+      # once the crate has this workflow as a trusted publisher.
+      - name: Short-lived crates.io token (trusted publishing)
+        id: oidc
+        if: env.PUBLISH == 'true' && env.HAS_TOKEN != 'true' && steps.state.outputs.published != 'true'
+        continue-on-error: true
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish the crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.oidc.outputs.token }}
+          VERSION: ${{ steps.state.outputs.version }}
+          PUBLISHED: ${{ steps.state.outputs.published }}
+        run: |
+          if [ "$PUBLISH" != "true" ]; then
+            cargo publish -p pqc-vault --locked --dry-run
+            exit 0
+          fi
+          if [ "$PUBLISHED" = "true" ]; then
+            echo "skip already-published pqc-vault $VERSION"
+            exit 0
+          fi
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "::error::pqc-vault $VERSION was not published to crates.io: there is no CARGO_REGISTRY_TOKEN secret and crates.io did not issue a trusted-publishing token. Add one of the two and re-run this job, or run 'cargo publish -p pqc-vault' from this tag."
+            exit 1
+          fi
+          cargo publish -p pqc-vault --locked
+
+  # The registry is the last thing to trust: install what was just published,
+  # the way a user would, and run it.
+  installed:
+    name: Install from npm (${{ matrix.os }})
+    needs: npm
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the published package and use it
+        run: node scripts/verify-published.mjs "${GITHUB_REF_NAME#v}"
+        shell: bash

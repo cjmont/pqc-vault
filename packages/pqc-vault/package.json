@@ -1,25 +1,43 @@
 {
   "name": "pqc-vault",
-  "version": "0.1.5",
-  "description": "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (ML-DSA-65) for Node.js — libsodium-style API over the formally-verified libcrux backend.",
+  "version": "0.2.0",
+  "description": "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (Ed25519 + ML-DSA-65) for Node.js — libsodium-style API over the formally-verified libcrux backend.",
   "author": "carlosmontanor",
   "license": "Apache-2.0",
+  "homepage": "https://cjmont.github.io/pqc-vault/",
+  "bugs": {
+    "url": "https://github.com/cjmont/pqc-vault/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cjmont/pqc-vault.git"
   },
   "keywords": [
     "post-quantum",
+    "post-quantum-cryptography",
     "pqc",
     "ml-kem",
+    "ml-kem-768",
     "ml-dsa",
+    "ml-dsa-65",
+    "fips-203",
+    "fips-204",
     "kyber",
     "dilithium",
     "x25519",
+    "ed25519",
+    "aes-gcm",
+    "kem",
     "hybrid",
+    "hybrid-encryption",
     "encryption",
+    "signature",
+    "cryptography",
+    "harvest-now-decrypt-later",
     "libcrux",
-    "napi-rs"
+    "napi-rs",
+    "rust",
+    "typescript"
   ],
   "type": "commonjs",
   "main": "./dist/index.cjs",
@@ -27,10 +45,16 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -38,35 +62,34 @@
     "binding.d.ts"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "napi": {
     "binaryName": "pqc-vault",
     "packageName": "@post-quantum-cryptography/pqc-vault",
     "targets": [
       "x86_64-pc-windows-msvc",
+      "aarch64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu",
       "aarch64-unknown-linux-gnu",
-      "aarch64-apple-darwin"
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin"
     ]
   },
   "scripts": {
-    "build:rust": "napi build --release --platform --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
-    "build:rust:debug": "napi build --platform --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust": "napi build --release --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust:debug": "napi build --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
+    "build:rust:test": "napi build --features test-hooks --platform --no-dts-cache --js-package-name @post-quantum-cryptography/pqc-vault --manifest-path ../../crates/pqc-vault-napi/Cargo.toml --js binding.js --dts binding.d.ts --output-dir .",
     "build:ts": "tsup",
     "build": "npm run build:rust && npm run build:ts",
-    "test": "node --test test/smoke.test.mjs"
+    "test": "node --test test/smoke.test.mjs test/api.test.mjs test/cjs.test.cjs"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.0.0",
     "@types/node": "^22.0.0",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0"
-  },
-  "optionalDependencies": {
-    "@post-quantum-cryptography/pqc-vault-darwin-arm64": "0.1.5",
-    "@post-quantum-cryptography/pqc-vault-linux-arm64-gnu": "0.1.5",
-    "@post-quantum-cryptography/pqc-vault-linux-x64-gnu": "0.1.5",
-    "@post-quantum-cryptography/pqc-vault-win32-x64-msvc": "0.1.5"
   }
 }

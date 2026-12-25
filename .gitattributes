@@ -1,0 +1,2 @@
+# Test vectors are hashed byte for byte (tests/wycheproof.rs): never convert line endings.
+crates/pqc-vault-core/tests/vectors/wycheproof/** -text

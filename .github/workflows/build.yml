@@ -1,0 +1,148 @@
+name: Build prebuilt addons
+
+# Reusable: builds the native addon for every supported platform in release
+# mode, runs the Node test suite against each binary on a machine of that
+# platform, and uploads it as `bindings-<target>`.
+#
+# CI calls it on every pull request, so a platform that stops building or stops
+# passing is caught before a release. The release workflow calls it to produce
+# the binaries it publishes: what is published is what was tested.
+
+on:
+  workflow_call:
+    inputs:
+      # A release builds from scratch: nothing restored from a cache goes into
+      # a published binary.
+      use-cache:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PACKAGE_DIR: packages/pqc-vault
+
+jobs:
+  native:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+          # The two glibc builds link against an old glibc sysroot
+          # (--use-napi-cross), so the binaries also load on older
+          # distributions than the runner's.
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            build-args: --use-napi-cross
+            check-loader: true
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            build-args: --use-napi-cross
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          # Built on Apple silicon and tested with an x64 Node under Rosetta.
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            node-arch: x64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          architecture: ${{ matrix.node-arch }}
+          cache: ${{ inputs.use-cache && 'npm' || '' }}
+          cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.use-cache
+        with:
+          key: prebuild-${{ matrix.target }}
+      - name: Install deps
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm ci
+      - name: Build prebuilt addon (release)
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: >-
+          npx napi build --release --platform --no-dts-cache
+          --target ${{ matrix.target }}
+          ${{ matrix.build-args }}
+          --js-package-name @post-quantum-cryptography/pqc-vault
+          --manifest-path ../../crates/pqc-vault-napi/Cargo.toml
+          --js binding.js --dts binding.d.ts --output-dir .
+      - name: The binary loads on glibc 2.17 and newer
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          newest=$(objdump -T ./*.node | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1)
+          echo "newest glibc symbol version needed: $newest"
+          test "$(printf '%s\n' GLIBC_2.17 "$newest" | sort -V | tail -n 1)" = GLIBC_2.17
+      - name: Committed loader matches the generated one
+        if: matrix.check-loader
+        run: git diff --exit-code -- "$PACKAGE_DIR/binding.js" "$PACKAGE_DIR/binding.d.ts"
+        shell: bash
+      - name: Build TypeScript (ESM + CJS + d.ts)
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm run build:ts
+      - name: Test the prebuilt addon
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm test
+      - name: Upload prebuilt artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bindings-${{ matrix.target }}
+          path: ${{ env.PACKAGE_DIR }}/*.node
+          if-no-files-found: error
+          retention-days: 7
+
+  # musl: built and tested inside Alpine, on a runner of the same architecture.
+  musl:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build the Alpine image
+        run: docker build --tag pqc-vault-musl .github/docker/musl
+      - name: Build, then test the prebuilt addon inside Alpine
+        run: |
+          docker run --rm \
+            --volume "$PWD:/work" --workdir "/work/$PACKAGE_DIR" \
+            --env CARGO_TERM_COLOR --env TARGET="${{ matrix.target }}" \
+            pqc-vault-musl sh -euc '
+              npm ci
+              npx napi build --release --platform --no-dts-cache --target "$TARGET" \
+                --js-package-name @post-quantum-cryptography/pqc-vault \
+                --manifest-path ../../crates/pqc-vault-napi/Cargo.toml \
+                --js binding.js --dts binding.d.ts --output-dir .
+              npm run build:ts
+              npm test
+            '
+      - name: Upload prebuilt artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bindings-${{ matrix.target }}
+          path: ${{ env.PACKAGE_DIR }}/*.node
+          if-no-files-found: error
+          retention-days: 7

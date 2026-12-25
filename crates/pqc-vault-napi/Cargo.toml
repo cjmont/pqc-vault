@@ -6,6 +6,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Node.js (napi-rs) binding for pqc-vault."
+# Shipped inside the npm package; never published to crates.io.
+publish = false
 
 [lib]
 crate-type = ["cdylib"]
@@ -14,6 +16,12 @@ crate-type = ["cdylib"]
 napi = { version = "3", default-features = false, features = ["napi8"] }
 napi-derive = "3"
 pqc-vault = { path = "../pqc-vault-core" }
+zeroize = "1"
+
+[features]
+# Exports a function that panics on the worker thread. Used by the Node tests to
+# prove panics are contained; never enabled in a published build.
+test-hooks = []
 
 [build-dependencies]
 napi-build = "2"

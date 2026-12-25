@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum encryption vs post-quantum encryption: the difference</title>
+<meta name="description" content="Quantum encryption (QKD) shares keys with quantum physics and dedicated hardware. Post-quantum encryption is software that resists quantum attacks.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Quantum encryption vs post-quantum encryption: the difference">
+<meta property="og:description" content="Quantum encryption (QKD) shares keys with quantum physics and dedicated hardware. Post-quantum encryption is software that resists quantum attacks.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/#article",
+   "headline": "Quantum encryption vs post-quantum encryption: the difference, and which one you need",
+   "description": "Quantum encryption (QKD) shares keys with quantum physics and dedicated hardware. Post-quantum encryption is software that resists quantum attacks.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Quantum key distribution",
+    "sameAs": "https://en.wikipedia.org/wiki/Quantum_key_distribution"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is quantum encryption unbreakable?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No practical system is. The physics behind quantum key distribution gives a strong guarantee for the key exchange in theory, but real devices have had flaws that attackers could use, and QKD does not confirm the identity of the other party by itself."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is quantum cryptography the same as post-quantum cryptography?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Quantum cryptography uses quantum physics, and in practice means quantum key distribution with dedicated hardware. Post-quantum cryptography is classical software designed to resist attacks from quantum computers. The names are similar; the technologies are not."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does post-quantum encryption use a quantum computer?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. It runs on ordinary computers and phones. The name describes the attacker it is designed for, an attacker who has a quantum computer."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is quantum-safe or quantum-resistant encryption?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "They are other names for post-quantum encryption: encryption for which no efficient quantum attack is known. NIST's ML-KEM (FIPS 203) is the standard algorithm for agreeing on keys in that category."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can quantum key distribution and post-quantum encryption be used together?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Some networks use both, with QKD on a dedicated link and post-quantum algorithms everywhere else. For most applications post-quantum encryption alone is what is deployed, because it needs no special hardware."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Quantum encryption vs post-quantum encryption: the difference, and which one you need",
+     "item": "https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/" hreflang="es" lang="es">Español</a></p>
+<h1>Quantum encryption vs post-quantum encryption: the difference, and which one you need</h1>
+<p class="tagline">Two things with similar names. One needs special hardware, the other is a software update.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#short">The short answer</a></li>
+<li><a href="#compare">Quantum encryption and post-quantum encryption compared</a></li>
+<li><a href="#qkd">What quantum encryption is</a></li>
+<li><a href="#pqc">What post-quantum encryption is</a></li>
+<li><a href="#which">Which one do you need?</a></li>
+<li><a href="#use">Using post-quantum encryption today</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="short">
+<h2>The short answer</h2>
+<p>Quantum encryption usually means quantum key distribution (QKD): two sites share a secret key by exchanging quantum states of light over an optical fibre or a satellite link. Post-quantum encryption is ordinary software, built on mathematical problems that quantum computers are not known to solve, and it runs on the computers and networks that already exist.</p>
+<p>People often say &quot;quantum encryption&quot; when they mean encryption that is safe against quantum computers. If you are protecting an application, a database, an API or stored files, that is post-quantum encryption.</p>
+</section>
+
+<section id="compare">
+<h2>Quantum encryption and post-quantum encryption compared</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Quantum encryption (QKD)</th><th scope="col">Post-quantum encryption</th></tr></thead>
+<tbody>
+<tr><th scope="row">What it is</th><td>Sharing keys by means of quantum physics</td><td>Algorithms that resist quantum attacks</td></tr>
+<tr><th scope="row">What it needs</th><td>Dedicated optical hardware and links</td><td>A software update</td></tr>
+<tr><th scope="row">Works over the internet</th><td>No. Point-to-point links of limited distance</td><td>Yes</td></tr>
+<tr><th scope="row">Proves who you are talking to</th><td>No. It needs another mechanism for that</td><td>Yes, with signatures such as ML-DSA</td></tr>
+<tr><th scope="row">Standards</th><td>ETSI and ITU specifications</td><td>NIST FIPS 203, 204 and 205</td></tr>
+<tr><th scope="row">Security rests on</th><td>Physics, and devices that behave as modelled</td><td>Hard mathematical problems</td></tr>
+<tr><th scope="row">Typical use</th><td>Links between a few fixed sites</td><td>Web, apps, messaging, stored data</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="qkd">
+<h2>What quantum encryption is</h2>
+<p>Quantum key distribution sends the bits of a key as quantum states, usually of single photons. Measuring a quantum state disturbs it, so someone listening on the line leaves a trace that the two ends can detect. The first protocol, BB84, was published by Charles Bennett and Gilles Brassard in 1984.</p>
+<p>QKD only distributes keys; the data is then encrypted with a normal cipher such as AES. It has practical limits: it needs its own hardware at both ends, it works over limited distances unless trusted relay stations are added, it does not by itself confirm who is at the other end, and real devices have had weaknesses that the theory does not cover.</p>
+</section>
+
+<section id="pqc">
+<h2>What post-quantum encryption is</h2>
+<p>Post-quantum encryption replaces the public-key algorithms a quantum computer would break (RSA, Diffie-Hellman, elliptic curves) with algorithms it is not known to break. NIST standardised the first of them in 2024: ML-KEM for agreeing on keys, and ML-DSA and SLH-DSA for signatures. They run on ordinary processors.</p>
+<p>The full explanation is in <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption</a>, and what a quantum computer breaks is in <a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption</a>.</p>
+</section>
+
+<section id="which">
+<h2>Which one do you need?</h2>
+<p>For software and for anything that travels over the internet, post-quantum encryption. It is the only one of the two that can be deployed as an update, that works between any two parties, and that also covers authentication.</p>
+<p>Security agencies say the same. The NSA in the United States and the NCSC in the United Kingdom recommend post-quantum cryptography as the way to prepare for quantum computers, and do not recommend relying on QKD for that purpose. QKD has a place on dedicated links between fixed sites, alongside post-quantum cryptography and not instead of it.</p>
+</section>
+
+<section id="use">
+<h2>Using post-quantum encryption today</h2>
+<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> is an open-source library for Node.js and Rust. It combines a classical and a post-quantum key exchange (X25519 and ML-KEM-768) and encrypts the data with AES-256-GCM:</p>
+<pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+
+const sealed = await seal(Buffer.from(&quot;passport scan, page 1&quot;), publicKey);
+const recovered = await open(sealed, secretKey);
+
+console.log(recovered.toString()); // passport scan, page 1</code></pre>
+<p>Install it with <code>npm install pqc-vault</code> or <code>cargo add pqc-vault</code>. The rest is in the <a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a>.</p>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Is quantum encryption unbreakable?</h3>
+<p>No practical system is. The physics behind quantum key distribution gives a strong guarantee for the key exchange in theory, but real devices have had flaws that attackers could use, and QKD does not confirm the identity of the other party by itself.</p>
+<h3>Is quantum cryptography the same as post-quantum cryptography?</h3>
+<p>No. Quantum cryptography uses quantum physics, and in practice means quantum key distribution with dedicated hardware. Post-quantum cryptography is classical software designed to resist attacks from quantum computers. The names are similar; the technologies are not.</p>
+<h3>Does post-quantum encryption use a quantum computer?</h3>
+<p>No. It runs on ordinary computers and phones. The name describes the attacker it is designed for, an attacker who has a quantum computer.</p>
+<h3>What is quantum-safe or quantum-resistant encryption?</h3>
+<p>They are other names for post-quantum encryption: encryption for which no efficient quantum attack is known. NIST's ML-KEM (FIPS 203) is the standard algorithm for agreeing on keys in that category.</p>
+<h3>Can quantum key distribution and post-quantum encryption be used together?</h3>
+<p>Yes. Some networks use both, with QKD on a dedicated link and post-quantum algorithms everywhere else. For most applications post-quantum encryption alone is what is deployed, because it needs no special hardware.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>NCSC (United Kingdom), <a href="https://www.ncsc.gov.uk/whitepaper/quantum-security-technologies">Quantum security technologies</a></li>
+<li>NCSC (United Kingdom), <a href="https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography">Next steps in preparing for post-quantum cryptography</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">Post-Quantum Cryptography project</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

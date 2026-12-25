@@ -41,6 +41,14 @@ fn vendored_vectors_match_manifest() {
             include_str!("vectors/ml-kem-768-decap.json"),
         ),
         (
+            "ml-kem-768-encap-keycheck.json",
+            include_str!("vectors/ml-kem-768-encap-keycheck.json"),
+        ),
+        (
+            "ml-kem-768-decap-keycheck.json",
+            include_str!("vectors/ml-kem-768-decap-keycheck.json"),
+        ),
+        (
             "ml-dsa-65-keygen.json",
             include_str!("vectors/ml-dsa-65-keygen.json"),
         ),
@@ -117,6 +125,91 @@ fn ml_kem_768_decapsulate() {
         assert_eq!(k.as_slice(), hx(t, "k").as_slice(), "k tc {}", t["tcId"]);
     }
     println!("ML-KEM-768 decapsulate: {}/{} passing", v.len(), v.len());
+}
+
+/// FIPS 203 section 7.2 encapsulation-key check. The backend must accept and reject exactly as NIST
+/// says, and `seal` must refuse every key NIST rejects.
+#[test]
+fn ml_kem_768_encapsulation_key_check() {
+    let v = cases(include_str!("vectors/ml-kem-768-encap-keycheck.json"));
+    assert!(!v.is_empty());
+    let (valid_blob, _) = pqc_vault::generate_keypair().unwrap();
+    let (mut accepted, mut rejected) = (0, 0);
+    for t in &v {
+        let ek_bytes = hx(t, "ek");
+        let expected = t["testPassed"].as_bool().unwrap();
+        let ek = mlkem768::MlKem768PublicKey::from(arr::<1184>(&ek_bytes));
+        assert_eq!(
+            mlkem768::validate_public_key(&ek),
+            expected,
+            "backend check tc {}",
+            t["tcId"]
+        );
+
+        // The same key inside a pqc-vault public-key blob (header and X25519 part of a real key).
+        let mut blob = valid_blob[..6 + 32].to_vec();
+        blob.extend_from_slice(&ek_bytes);
+        let sealed = pqc_vault::seal(b"x", &blob);
+        if expected {
+            assert!(sealed.is_ok(), "seal refused a valid key, tc {}", t["tcId"]);
+            accepted += 1;
+        } else {
+            assert_eq!(
+                sealed,
+                Err(pqc_vault::Error::InvalidKey),
+                "seal accepted an invalid key, tc {}",
+                t["tcId"]
+            );
+            rejected += 1;
+        }
+    }
+    assert!(accepted > 0 && rejected > 0);
+    println!(
+        "ML-KEM-768 encapsulationKeyCheck: {}/{} passing",
+        v.len(),
+        v.len()
+    );
+}
+
+/// FIPS 203 section 7.3 decapsulation-key check, and `open` refusing every key NIST rejects.
+#[test]
+fn ml_kem_768_decapsulation_key_check() {
+    let v = cases(include_str!("vectors/ml-kem-768-decap-keycheck.json"));
+    assert!(!v.is_empty());
+    let (public_blob, secret_blob) = pqc_vault::generate_keypair().unwrap();
+    let sealed = pqc_vault::seal(b"x", &public_blob).unwrap();
+    let any_ct = mlkem768::MlKem768Ciphertext::from([0u8; 1088]);
+    let (mut accepted, mut rejected) = (0, 0);
+    for t in &v {
+        let dk_bytes = hx(t, "dk");
+        let expected = t["testPassed"].as_bool().unwrap();
+        let dk = mlkem768::MlKem768PrivateKey::from(arr::<2400>(&dk_bytes));
+        assert_eq!(
+            mlkem768::validate_private_key(&dk, &any_ct),
+            expected,
+            "backend check tc {}",
+            t["tcId"]
+        );
+
+        // The same key inside a pqc-vault secret-key blob. A valid but different key fails to
+        // decrypt; an invalid one must be refused as a key before any decryption is attempted.
+        let mut blob = secret_blob[..6 + 32].to_vec();
+        blob.extend_from_slice(&dk_bytes);
+        let opened = pqc_vault::open(&sealed, &blob);
+        if expected {
+            assert_eq!(opened, Err(pqc_vault::Error::DecryptionFailed));
+            accepted += 1;
+        } else {
+            assert_eq!(opened, Err(pqc_vault::Error::InvalidKey));
+            rejected += 1;
+        }
+    }
+    assert!(accepted > 0 && rejected > 0);
+    println!(
+        "ML-KEM-768 decapsulationKeyCheck: {}/{} passing",
+        v.len(),
+        v.len()
+    );
 }
 
 // ---------------- ML-DSA-65 (external/pure) ----------------

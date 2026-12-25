@@ -1,0 +1,44 @@
+# pqc-vault
+
+> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js and Rust, built on libcrux.
+
+- **Current version:** 0.2.0 (2026-12-25), the same number on npm and on crates.io.
+- **License:** Apache-2.0. Free to use, also commercially.
+- **Runtimes:** Node.js 20 or newer (ESM and CommonJS, TypeScript types included) and Rust 1.89 or newer.
+- **Standards:** ML-KEM-768 is specified in [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and ML-DSA-65 in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). NIST rates both parameter sets at security category 3.
+- **Backend:** ML-KEM and ML-DSA come from [libcrux](https://github.com/cryspen/libcrux), which is formally verified. pqc-vault implements no cryptographic primitive by hand.
+- **Source:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Packages on [npm](https://www.npmjs.com/package/pqc-vault) and [crates.io](https://crates.io/crates/pqc-vault).
+- Not a FIPS 140-3 validated module, and no independent third-party security audit.
+
+## Documentation
+
+- [Full documentation as Markdown](https://cjmont.github.io/pqc-vault/llms-full.txt): the library documentation and every guide in one file
+- [Documentation site, English](https://cjmont.github.io/pqc-vault/): install, examples, API, sizes and FAQ
+- [Documentation site, Spanish](https://cjmont.github.io/pqc-vault/es/): the same content in Spanish
+- [Node.js guide](https://github.com/cjmont/pqc-vault/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
+- [Rust guide](https://github.com/cjmont/pqc-vault/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
+- [Rust API reference](https://docs.rs/pqc-vault): every function and type of the crate
+
+## Guides
+
+- [Post-quantum encryption: what it is and how to start using it](https://cjmont.github.io/pqc-vault/post-quantum-encryption/): Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.
+- [Quantum computing and encryption: what a quantum computer can and cannot break](https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/): Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.
+- [Quantum encryption vs post-quantum encryption: the difference, and which one you need](https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/): Two things with similar names. One needs special hardware, the other is a software update.
+
+## Guides in Spanish
+
+- [Full documentation in Spanish as Markdown](https://cjmont.github.io/pqc-vault/es/llms-full.txt)
+- [Encriptación postcuántica: qué es y cómo empezar a usarla](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/): Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.
+- [Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no](https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/): Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.
+- [Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas](https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/): Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.
+
+## Source and packages
+
+- [Repository](https://github.com/cjmont/pqc-vault): source code, tests, test vectors, fuzz targets
+- [npm package](https://www.npmjs.com/package/pqc-vault): `npm install pqc-vault`
+- [crates.io crate](https://crates.io/crates/pqc-vault): `cargo add pqc-vault`
+
+## Optional
+
+- [Changelog](https://github.com/cjmont/pqc-vault/blob/main/CHANGELOG.md): what changed in each version
+- [Security policy](https://github.com/cjmont/pqc-vault/blob/main/SECURITY.md): supported versions and how to report a vulnerability

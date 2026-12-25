@@ -1,7 +1,7 @@
 {
   "source": "usnistgov/ACVP-Server gen-val/json-files (internalProjection.json)",
   "branch": "master",
-  "note": "Trimmed to ML-KEM-768 and ML-DSA-65 (external/pure). Vendored by scripts/vendor-acvp.mjs.",
+  "note": "Trimmed to ML-KEM-768 (including the FIPS 203 key checks) and ML-DSA-65 (external/pure). Vendored by scripts/vendor-acvp.mjs. The key-check files were vendored later than the others, from a newer upstream snapshot.",
   "files": {
     "ml-kem-768-keygen.json": {
       "count": 25,
@@ -26,6 +26,14 @@
     "ml-dsa-65-sigver.json": {
       "count": 15,
       "sha256": "e235939c4273a1f660c45a2e58e4f903fe6dc6d7ec1c202978fa70bb8c89a217"
+    },
+    "ml-kem-768-encap-keycheck.json": {
+      "count": 10,
+      "sha256": "9c4f81877fb9f2d617f3f4e88d476362f02b2c603a73789e7b251374ec22faa4"
+    },
+    "ml-kem-768-decap-keycheck.json": {
+      "count": 10,
+      "sha256": "830662bb0ca8a349feca28cef9066363e302ecce73f466eaa0846652a617838d"
     }
   }
 }

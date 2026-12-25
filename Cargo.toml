@@ -4,15 +4,24 @@ members = [
     "crates/pqc-vault-core",
     "crates/pqc-vault-napi",
 ]
+# Fuzz targets: their own workspace, built with nightly (see fuzz/README.md).
+exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.1.5"
+version = "0.2.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["carlosmontanor"]
 repository = "https://github.com/cjmont/pqc-vault"
 
+# Dependencies are optimized in dev and test builds too: the unoptimized lattice
+# arithmetic makes the exhaustive tamper tests take minutes instead of seconds.
+[profile.dev.package."*"]
+opt-level = 3
+
+# Panics unwind (the default) on purpose: the Node binding catches them and
+# rejects the promise. With `panic = "abort"` a panic in any dependency would
+# take the whole Node process down.
 [profile.release]
 lto = true
 codegen-units = 1
-panic = "abort"

@@ -48,6 +48,19 @@ const files = {};
     (g) => g.parameterSet === "ML-KEM-768" && g.function === "decapsulation",
     (t) => ({ tcId: t.tcId, dk: t.dk, c: t.c, k: t.k }),
   );
+
+  // FIPS 203 input checks (section 7.2 and 7.3): keys that must be accepted or
+  // rejected before they are used.
+  files["ml-kem-768-encap-keycheck.json"] = extract(
+    ed,
+    (g) => g.parameterSet === "ML-KEM-768" && g.function === "encapsulationKeyCheck",
+    (t) => ({ tcId: t.tcId, testPassed: t.testPassed, reason: t.reason, ek: t.ek }),
+  );
+  files["ml-kem-768-decap-keycheck.json"] = extract(
+    ed,
+    (g) => g.parameterSet === "ML-KEM-768" && g.function === "decapsulationKeyCheck",
+    (t) => ({ tcId: t.tcId, testPassed: t.testPassed, reason: t.reason, dk: t.dk }),
+  );
 }
 
 // ---- ML-DSA-65 (external interface, pure) ----

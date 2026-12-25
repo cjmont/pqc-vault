@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computación cuántica y encriptación: qué rompe y qué no</title>
+<meta name="description" content="El algoritmo de Shor rompe RSA y las curvas elípticas, el de Grover solo debilita las claves simétricas y AES-256 resiste. Qué hacer hoy con tu cifrado.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Computación cuántica y encriptación: qué rompe y qué no">
+<meta property="og:description" content="El algoritmo de Shor rompe RSA y las curvas elípticas, el de Grover solo debilita las claves simétricas y AES-256 resiste. Qué hacer hoy con tu cifrado.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/#article",
+   "headline": "Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no",
+   "description": "El algoritmo de Shor rompe RSA y las curvas elípticas, el de Grover solo debilita las claves simétricas y AES-256 resiste. Qué hacer hoy con tu cifrado.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "about": {
+    "@type": "Thing",
+    "name": "Quantum computing",
+    "sameAs": "https://en.wikipedia.org/wiki/Quantum_computing"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Puede una computadora cuántica romper AES-256?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No se conoce ningún ataque que lo consiga. El algoritmo de Grover reduce el trabajo de buscar la clave a más o menos su raíz cuadrada, lo que deja a AES-256 con unos 128 bits de seguridad. Eso se considera seguro, y por eso AES-256 sigue siendo el cifrado recomendado para los datos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puede una computadora cuántica romper RSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí, en principio. El algoritmo de Shor factoriza el número con el que se construye una clave RSA, y con eso se puede calcular la clave privada a partir de la pública. Ninguna computadora cuántica construida hasta ahora es lo bastante grande para hacerlo con los tamaños de clave en uso."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es el algoritmo de Shor?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El algoritmo de Shor es un algoritmo cuántico, publicado por Peter Shor en 1994, que factoriza enteros y calcula logaritmos discretos en tiempo polinómico. Esos son los problemas difíciles en los que se apoyan RSA, Diffie-Hellman y la criptografía de curva elíptica, así que rompe los tres en una computadora cuántica lo bastante grande."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es un cúbit?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Un cúbit (qubit) es la unidad de información de una computadora cuántica. A diferencia de un bit, que vale 0 o 1, un cúbit puede estar en una combinación de ambos hasta que se mide. Las computadoras cuánticas útiles necesitan muchos cúbits con tasas de error bajas, y esa es la principal dificultad de ingeniería."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué es el Q-Day?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Q-Day o Día Q es el nombre informal del día en que una computadora cuántica sea capaz de romper la criptografía de clave pública que se usa hoy. Su fecha se desconoce. Los datos grabados antes del Q-Day y protegidos solo con un intercambio de claves clásico se podrán descifrar después."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Pueden las computadoras cuánticas romper Bitcoin?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Las firmas de Bitcoin usan curvas elípticas, que el algoritmo de Shor rompe, así que una computadora cuántica lo bastante grande podría falsificarlas. Sus funciones hash solo se debilitan con el algoritmo de Grover. Ninguna máquina existente puede hacer ninguna de las dos cosas, y pasar una cadena de bloques a firmas postcuánticas es un problema de ingeniería abierto."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no",
+     "item": "https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/" hreflang="en" lang="en">English</a></p>
+<h1>Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</h1>
+<p class="tagline">Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">¿Qué es la computación cuántica?</a></li>
+<li><a href="#threat">Por qué la computación cuántica amenaza la encriptación</a></li>
+<li><a href="#breaks">Qué rompe una computadora cuántica</a></li>
+<li><a href="#when">¿Qué tan cerca están las computadoras cuánticas de romper la encriptación?</a></li>
+<li><a href="#hndl">Capturar ahora, descifrar después</a></li>
+<li><a href="#today">Qué hacer hoy</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>¿Qué es la computación cuántica?</h2>
+<p>La computación cuántica es computación con cúbits en lugar de bits. Un cúbit puede estar en una combinación de 0 y 1 a la vez, y varios cúbits pueden enlazarse de modo que se comporten como un solo sistema. Para un número pequeño de problemas, esto permite algoritmos que necesitan muchos menos pasos que cualquier algoritmo conocido para una computadora normal.</p>
+<p>Una computadora cuántica no es una computadora más rápida en general. Para la mayoría de las tareas no ofrece ninguna ventaja. Uno de los pocos problemas en los que sí la ofrece es justo aquel del que depende casi toda la criptografía de clave pública actual.</p>
+</section>
+
+<section id="threat">
+<h2>Por qué la computación cuántica amenaza la encriptación</h2>
+<p>Dos algoritmos cuánticos importan para la criptografía:</p>
+<ul>
+<li><strong>El algoritmo de Shor</strong> (1994) encuentra los factores primos de un número y resuelve logaritmos discretos de forma eficiente. La seguridad de RSA, Diffie-Hellman y las curvas elípticas se apoya en que esos dos problemas son difíciles, así que una computadora cuántica lo bastante grande rompe los tres.</li>
+<li><strong>El algoritmo de Grover</strong> (1996) acelera la búsqueda entre todas las claves posibles, pero solo de forma cuadrática. Reduce a la mitad la fortaleza efectiva de una clave simétrica: una clave de 256 bits conserva unos 128 bits de seguridad, que siguen estando fuera de alcance.</li>
+</ul>
+<p>El resultado es desigual. Los algoritmos que acuerdan claves y firman quedan rotos del todo. Los algoritmos que cifran los datos y calculan hashes solo se debilitan, y las claves largas lo compensan.</p>
+</section>
+
+<section id="breaks">
+<h2>Qué rompe una computadora cuántica</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Algoritmo</th><th scope="col">Para qué se usa</th><th scope="col">Frente a una computadora cuántica</th></tr></thead>
+<tbody>
+<tr><td>RSA</td><td>Intercambio de claves, firmas, certificados</td><td>Lo rompe el algoritmo de Shor</td></tr>
+<tr><td>Diffie-Hellman</td><td>Intercambio de claves</td><td>Lo rompe el algoritmo de Shor</td></tr>
+<tr><td>Curvas elípticas (ECDH, ECDSA, X25519, Ed25519)</td><td>Intercambio de claves, firmas</td><td>Las rompe el algoritmo de Shor</td></tr>
+<tr><td>AES-128</td><td>Cifrar datos</td><td>Lo debilita el algoritmo de Grover</td></tr>
+<tr><td>AES-256</td><td>Cifrar datos</td><td>Resiste, con unos 128 bits de seguridad</td></tr>
+<tr><td>SHA-256, SHA-3</td><td>Funciones hash</td><td>Resisten</td></tr>
+<tr><td>ML-KEM, ML-DSA, SLH-DSA</td><td>Acuerdo de claves, firmas</td><td>No se conoce ningún ataque cuántico</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="when">
+<h2>¿Qué tan cerca están las computadoras cuánticas de romper la encriptación?</h2>
+<p>Ninguna computadora cuántica construida hasta ahora puede romper RSA-2048 ni las curvas elípticas en uso. Para eso hace falta una máquina grande y con corrección de errores, a la que se suele llamar computadora cuántica criptográficamente relevante. Las estimaciones publicadas de su tamaño han ido bajando con los años; una estimación de 2025 sitúa la factorización de una clave RSA de 2048 bits en menos de un millón de cúbits con ruido. Ninguna máquina existente se acerca a eso en tamaño y tasa de error.</p>
+<p>Nadie puede dar una fecha fiable. Los organismos de estandarización planifican como si pudiera ocurrir dentro de la vida útil de los datos actuales: el plan de transición del NIST deja en desuso después de 2030 los algoritmos de clave pública vulnerables y los prohíbe en sus estándares después de 2035.</p>
+</section>
+
+<section id="hndl">
+<h2>Capturar ahora, descifrar después</h2>
+<p>Capturar ahora, descifrar después (harvest now, decrypt later) es el ataque que hace que la fecha importe menos. Alguien graba hoy tráfico cifrado o copia archivos cifrados, los guarda, y los descifra cuando una computadora cuántica pueda romper el intercambio de claves que los protegía. Nada de lo ya grabado se puede arreglar después.</p>
+<p>Los datos en riesgo son los que deben seguir siendo secretos durante mucho tiempo: datos personales y médicos, registros financieros, documentos de identidad, secretos comerciales, archivos de gobierno. Para esos datos, el momento de cambiar el intercambio de claves es antes de enviarlos o guardarlos, es decir, ahora.</p>
+</section>
+
+<section id="today">
+<h2>Qué hacer hoy</h2>
+<ul>
+<li><strong>Mantén AES-256</strong> para los datos en sí. No hace falta sustituirlo.</li>
+<li><strong>Cambia primero el intercambio de claves.</strong> Sustituye o combina el intercambio de claves con RSA y curvas elípticas por ML-KEM, el estándar postcuántico (FIPS 203). Eso es lo que detiene el ataque de capturar ahora y descifrar después.</li>
+<li><strong>Usa el modo híbrido.</strong> Combinar un intercambio clásico con ML-KEM mantiene los datos seguros si cualquiera de los dos resiste.</li>
+<li><strong>Planifica las firmas.</strong> Una firma no se puede falsificar hacia atrás en el tiempo, así que es menos urgente que el cifrado, pero las claves y los certificados que deben ser de confianza durante muchos años deberían pasar a ML-DSA (FIPS 204).</li>
+<li><strong>Usa una implementación revisada.</strong> No escribas estos algoritmos por tu cuenta.</li>
+</ul>
+<p>En Node.js y Rust, <a href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> hace la construcción híbrida en una sola llamada, para cifrar y para firmar:</p>
+<pre><code class="language-js">import { generateSigningKeypair, sign, verify } from &quot;pqc-vault&quot;;
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+
+const contrato = Buffer.from(&quot;contrato 2026-0042, vigente hasta 2046&quot;);
+const firma = await sign(contrato, secretKey); // Ed25519 + ML-DSA-65
+
+console.log(await verify(contrato, firma, publicKey)); // true</code></pre>
+<p>Más sobre los algoritmos y sobre cómo cifrar datos en <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica</a>.</p>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puede una computadora cuántica romper AES-256?</h3>
+<p>No se conoce ningún ataque que lo consiga. El algoritmo de Grover reduce el trabajo de buscar la clave a más o menos su raíz cuadrada, lo que deja a AES-256 con unos 128 bits de seguridad. Eso se considera seguro, y por eso AES-256 sigue siendo el cifrado recomendado para los datos.</p>
+<h3>¿Puede una computadora cuántica romper RSA?</h3>
+<p>Sí, en principio. El algoritmo de Shor factoriza el número con el que se construye una clave RSA, y con eso se puede calcular la clave privada a partir de la pública. Ninguna computadora cuántica construida hasta ahora es lo bastante grande para hacerlo con los tamaños de clave en uso.</p>
+<h3>¿Qué es el algoritmo de Shor?</h3>
+<p>El algoritmo de Shor es un algoritmo cuántico, publicado por Peter Shor en 1994, que factoriza enteros y calcula logaritmos discretos en tiempo polinómico. Esos son los problemas difíciles en los que se apoyan RSA, Diffie-Hellman y la criptografía de curva elíptica, así que rompe los tres en una computadora cuántica lo bastante grande.</p>
+<h3>¿Qué es un cúbit?</h3>
+<p>Un cúbit (qubit) es la unidad de información de una computadora cuántica. A diferencia de un bit, que vale 0 o 1, un cúbit puede estar en una combinación de ambos hasta que se mide. Las computadoras cuánticas útiles necesitan muchos cúbits con tasas de error bajas, y esa es la principal dificultad de ingeniería.</p>
+<h3>¿Qué es el Q-Day?</h3>
+<p>Q-Day o Día Q es el nombre informal del día en que una computadora cuántica sea capaz de romper la criptografía de clave pública que se usa hoy. Su fecha se desconoce. Los datos grabados antes del Q-Day y protegidos solo con un intercambio de claves clásico se podrán descifrar después.</p>
+<h3>¿Pueden las computadoras cuánticas romper Bitcoin?</h3>
+<p>Las firmas de Bitcoin usan curvas elípticas, que el algoritmo de Shor rompe, así que una computadora cuántica lo bastante grande podría falsificarlas. Sus funciones hash solo se debilitan con el algoritmo de Grover. Ninguna máquina existente puede hacer ninguna de las dos cosas, y pasar una cadena de bloques a firmas postcuánticas es un problema de ingeniería abierto.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>Peter Shor, <a href="https://arxiv.org/abs/quant-ph/9508027">algoritmos de tiempo polinómico para la factorización y los logaritmos discretos en una computadora cuántica</a> (en inglés)</li>
+<li>Lov Grover, <a href="https://arxiv.org/abs/quant-ph/9605043">un algoritmo cuántico rápido para la búsqueda en bases de datos</a> (en inglés)</li>
+<li>Craig Gidney, <a href="https://arxiv.org/abs/2505.15917">cómo factorizar enteros RSA de 2048 bits con menos de un millón de cúbits con ruido</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547: transición a los estándares de criptografía postcuántica</a> (en inglés)</li>
+<li>CISA, NSA y NIST, <a href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">preparación cuántica: migración a la criptografía postcuántica</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>
