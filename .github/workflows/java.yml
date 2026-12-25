@@ -205,13 +205,15 @@ jobs:
         run: |
           # A shared library on musl has to link the C library dynamically
           # (-crt-static). The unwinder is linked in instead: Alpine images
-          # with a Java runtime do not have libgcc_s, so the linker is shown
-          # the static libgcc_eh under that name.
+          # with a Java runtime do not have libgcc_s, so the linker is shown,
+          # under that name, a script that pulls in the static libgcc_eh and
+          # the libgcc it leans on.
           docker run --rm --volume "$PWD:/work" --workdir /work --env CARGO_TERM_COLOR \
             --env RUSTFLAGS="-C target-feature=-crt-static -L native=/tmp/static-gcc" \
             pqc-vault-musl sh -euc '
               mkdir -p /tmp/static-gcc
-              ln -s "$(gcc -print-file-name=libgcc_eh.a)" /tmp/static-gcc/libgcc_s.a
+              printf "GROUP ( %s %s )\n" "$(gcc -print-file-name=libgcc_eh.a)" "$(gcc -print-libgcc-file-name)" \
+                > /tmp/static-gcc/libgcc_s.a
               cargo build --release --locked -p pqc-vault-jni
             '
           mkdir -p "staged/linux-musl-${{ matrix.arch }}"
