@@ -8,7 +8,7 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-24
+## [0.2.0] - 2026-12-25
 
 0.2.0 reads everything 0.1.x wrote. What it writes by default is new, and 0.1.x
 cannot read it: see "Upgrading from 0.1.x" before deploying to a system where

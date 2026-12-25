@@ -12,9 +12,7 @@ name: Release
 #        - publishes the platform packages and then the main package to npm,
 #          with provenance, signs the binaries (cosign keyless) and creates the
 #          GitHub release;
-#        - publishes the crate to crates.io when the CARGO_REGISTRY_TOKEN
-#          secret exists (otherwise run `cargo publish -p pqc-vault` by hand
-#          from the tagged commit);
+#        - publishes the crate to crates.io;
 #        - installs the published package from the registry on four platforms
 #          and runs it.
 #      Every publishing step skips what is already published, so a failed run
@@ -24,8 +22,18 @@ name: Release
 # above with `--dry-run`, signs nothing and publishes nothing. It does check
 # that the npm token is still valid.
 #
-# Secrets: NPM_TOKEN (granular token allowed to publish `pqc-vault` and the
-# `@post-quantum-cryptography` scope), optionally CARGO_REGISTRY_TOKEN.
+# Credentials. Each registry accepts either a stored token or trusted
+# publishing (OIDC), which needs no secret and does not expire:
+#
+#   npm        NPM_TOKEN secret: a granular token allowed to publish
+#              `pqc-vault` and the `@post-quantum-cryptography` scope. Or, on
+#              npmjs.com, a trusted publisher for each package (this
+#              repository, workflow release.yml, environment release). A
+#              package that does not exist yet can only be created with a
+#              token.
+#   crates.io  CARGO_REGISTRY_TOKEN secret. Or, on crates.io, a trusted
+#              publisher for the crate (same repository, workflow and
+#              environment).
 
 on:
   push:
@@ -95,15 +103,15 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
-      # Before anything is signed or published: a missing or expired token
-      # stops the release here, with nothing half done.
+      # Before anything is signed or published: an expired token stops the
+      # release here, with nothing half done.
       - name: npm token is valid
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::The NPM_TOKEN secret is not set."
-            exit 1
+            echo "::notice::No NPM_TOKEN secret: publishing relies on npm trusted publishing (OIDC)."
+            exit 0
           fi
           if ! npm whoami >/dev/null; then
             echo "::error::npm rejected NPM_TOKEN (expired or revoked). Create a new granular token that can publish pqc-vault and the @post-quantum-cryptography scope, store it as the NPM_TOKEN secret, and re-run this job."
@@ -171,6 +179,13 @@ jobs:
           else
             flags="--dry-run"
           fi
+          # `latest` must keep pointing at the newest version: a fix for an older
+          # line is published under its own dist-tag (release-0.1, ...).
+          dist_tag() {
+            current=$(npm view "$1" dist-tags.latest 2>/dev/null || echo 0.0.0)
+            newest=$(printf '%s\n' "$current" "$2" | sort -V | tail -n 1)
+            if [ "$newest" = "$2" ]; then echo latest; else echo "release-${2%.*}"; fi
+          }
           for dir in npm/*/; do
             name=$(node -p "require('./${dir}package.json').name")
             ver=$(node -p "require('./${dir}package.json').version")
@@ -178,7 +193,7 @@ jobs:
             if [ "$published" = "$ver" ]; then
               echo "skip already-published $name@$ver"
             else
-              npm publish "$dir" --access public $flags
+              npm publish "$dir" --access public --tag "$(dist_tag "$name" "$ver")" $flags
               if [ "$PUBLISH" = "true" ]; then sleep 10; fi
             fi
           done
@@ -194,6 +209,13 @@ jobs:
           else
             flags="--dry-run"
           fi
+          # `latest` must keep pointing at the newest version: a fix for an older
+          # line is published under its own dist-tag (release-0.1, ...).
+          dist_tag() {
+            current=$(npm view "$1" dist-tags.latest 2>/dev/null || echo 0.0.0)
+            newest=$(printf '%s\n' "$current" "$2" | sort -V | tail -n 1)
+            if [ "$newest" = "$2" ]; then echo latest; else echo "release-${2%.*}"; fi
+          }
           name=$(node -p "require('./package.json').name")
           ver=$(node -p "require('./package.json').version")
           published=$(npm view "$name@$ver" version 2>/dev/null || true)
@@ -204,7 +226,7 @@ jobs:
             # exist on the registry now, and they are not committed.
             node ../../scripts/add-platform-packages.mjs
             node ../../scripts/check-versions.mjs
-            npm publish --access public $flags
+            npm publish --access public --tag "$(dist_tag "$name" "$ver")" $flags
           fi
 
       - name: Create signed GitHub release
@@ -222,6 +244,11 @@ jobs:
     needs: [verify, build]
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing (OIDC)
+    env:
+      HAS_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -229,25 +256,44 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - name: Publish the crate
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Is this version on crates.io already?
+        id: state
         run: |
           ver=$(node -p "require('./${PACKAGE_DIR}/package.json').version")
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --user-agent "pqc-vault-release-workflow" \
+            "https://crates.io/api/v1/crates/pqc-vault/$ver")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "200" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "pqc-vault $ver on crates.io: HTTP $status"
+      # Without a stored token, ask crates.io for a short-lived one. This works
+      # once the crate has this workflow as a trusted publisher.
+      - name: Short-lived crates.io token (trusted publishing)
+        id: oidc
+        if: env.PUBLISH == 'true' && env.HAS_TOKEN != 'true' && steps.state.outputs.published != 'true'
+        continue-on-error: true
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish the crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.oidc.outputs.token }}
+          VERSION: ${{ steps.state.outputs.version }}
+          PUBLISHED: ${{ steps.state.outputs.published }}
+        run: |
           if [ "$PUBLISH" != "true" ]; then
             cargo publish -p pqc-vault --locked --dry-run
             exit 0
           fi
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-            --user-agent "pqc-vault-release-workflow" \
-            "https://crates.io/api/v1/crates/pqc-vault/$ver")
-          if [ "$status" = "200" ]; then
-            echo "skip already-published pqc-vault $ver"
+          if [ "$PUBLISHED" = "true" ]; then
+            echo "skip already-published pqc-vault $VERSION"
             exit 0
           fi
           if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
-            echo "::warning::CARGO_REGISTRY_TOKEN is not set: pqc-vault $ver was not published to crates.io. Run 'cargo publish -p pqc-vault' from this tag."
-            exit 0
+            echo "::error::pqc-vault $VERSION was not published to crates.io: there is no CARGO_REGISTRY_TOKEN secret and crates.io did not issue a trusted-publishing token. Add one of the two and re-run this job, or run 'cargo publish -p pqc-vault' from this tag."
+            exit 1
           fi
           cargo publish -p pqc-vault --locked
 

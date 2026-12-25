@@ -24,6 +24,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # v4 installs cosign 3, whose sign-blob options differ from the ones the
+      # release uses. Update the signing step and the installer together.
+      - dependency-name: sigstore/cosign-installer
+        update-types: [version-update:semver-major]
 
   # The Alpine image the musl prebuilds are built and tested in.
   - package-ecosystem: docker
