@@ -34,3 +34,13 @@ fuzz/coverage/
 
 # examples of the documentation, written and removed by scripts/build-docs.mjs
 packages/*/.docs-examples/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# The extension `maturin develop` builds next to the Python sources.
+crates/pqc-vault-py/python/pqc_vault/*.so
+crates/pqc-vault-py/python/pqc_vault/*.pyd
+crates/pqc-vault-py/dist/

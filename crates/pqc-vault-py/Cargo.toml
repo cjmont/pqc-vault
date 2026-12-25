@@ -1,0 +1,26 @@
+[package]
+name = "pqc-vault-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Python (PyO3) binding for pqc-vault."
+# Shipped as the `pqc-vault` distribution on PyPI; never published to crates.io.
+publish = false
+
+[lib]
+# The file Python imports as `pqc_vault._native`.
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pqc-vault = { path = "../pqc-vault-core" }
+# abi3: one wheel per platform serves every CPython from 3.9 on.
+pyo3 = { version = "0.30", features = ["abi3-py39"] }
+zeroize = "1"
+
+[features]
+# Exports a function that panics inside a guarded call. Used by the tests to
+# prove panics are contained; never enabled in a published wheel.
+test-hooks = []

@@ -1,0 +1,438 @@
+name: Python
+
+# The Python package (`pqc-vault` on PyPI): a PyO3 binding over the same core
+# as the crate and the npm package, in crates/pqc-vault-py.
+#
+# Every run builds the source distribution and one wheel per platform (abi3: a
+# wheel serves every CPython from 3.9 on), and tests each wheel on a machine of
+# that platform. What is published is what was tested.
+#
+#   - Pull requests and pushes to main: build and test. Nothing is published.
+#   - A tag `vX.Y.Z`: build, test, publish to PyPI, then install from PyPI on
+#     four platforms and run it.
+#   - By hand (workflow_dispatch): a rehearsal that publishes nothing, unless
+#     `publish` is set: then it publishes the version of the commit it runs on.
+#     That is how a version whose tag already exists reaches PyPI.
+#
+# Publishing skips files PyPI already has, so a failed run can be re-run.
+#
+# Credentials: PyPI trusted publishing (OIDC). No secret is stored and nothing
+# expires. On pypi.org the project `pqc-vault` trusts this repository, the
+# workflow `python.yml` and the environment `pypi`.
+
+# The paths: what the package is built from, and the pages whose Python
+# examples its tests run. A tag always runs.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "README.md"
+      - "site/**"
+      - "scripts/verify-published.py"
+      - "scripts/check-versions.mjs"
+      - ".github/workflows/python.yml"
+  pull_request:
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "README.md"
+      - "site/**"
+      - "scripts/verify-published.py"
+      - "scripts/check-versions.mjs"
+      - ".github/workflows/python.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this commit's version to PyPI (off: a rehearsal that publishes nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  PY_DIR: crates/pqc-vault-py
+  # The maturin every job builds with.
+  MATURIN_VERSION: v1.17.1
+
+jobs:
+  source:
+    name: Source build, all tests, sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The tag is the version of every package
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: node scripts/check-versions.mjs "$GITHUB_REF_NAME"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-source
+      - name: Install maturin and pytest in a virtual environment
+        working-directory: ${{ env.PY_DIR }}
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet "maturin==${MATURIN_VERSION#v}" pytest
+      # Before anything is built in place: the source distribution carries
+      # sources only.
+      - name: Build the source distribution
+        working-directory: ${{ env.PY_DIR }}
+        run: |
+          .venv/bin/maturin sdist --out dist
+          tar -tzf dist/*.tar.gz
+          if tar -tzf dist/*.tar.gz | grep -E '\.(so|pyd|dylib|dll|pyc)$'; then
+            echo "a built file is in the source distribution"; exit 1
+          fi
+      # With the test hooks, so the suite can make the extension panic and check
+      # that Python gets an ordinary exception. Published wheels never have them.
+      - name: Build in place (test hooks)
+        working-directory: ${{ env.PY_DIR }}
+        run: VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --locked --features test-hooks
+      - name: Tests, the examples of the documentation included
+        working-directory: ${{ env.PY_DIR }}
+        env:
+          PQC_VAULT_REQUIRE_TEST_HOOKS: "1"
+        run: .venv/bin/python -m pytest -rs
+      - name: The source distribution builds and passes on its own
+        run: |
+          python -m venv /tmp/from-sdist
+          /tmp/from-sdist/bin/python -m pip install --quiet pytest
+          /tmp/from-sdist/bin/python -m pip install "$PY_DIR"/dist/*.tar.gz
+          /tmp/from-sdist/bin/python -m pytest -p no:cacheprovider "$PY_DIR/tests"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python-sdist
+          path: ${{ env.PY_DIR }}/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  wheels:
+    name: Wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # glibc: built in the manylinux2014 image, so the wheels load on
+          # glibc 2.17 and newer.
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            tag: manylinux_2_17_x86_64
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            tag: manylinux_2_17_aarch64
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            tag: win_amd64
+          - name: windows-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            tag: win_arm64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        if: runner.os != 'Linux'
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - name: Build the wheel (release)
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          command: build
+          args: --release --locked --out dist
+          target: ${{ matrix.target }}
+          manylinux: "2014"
+          working-directory: ${{ env.PY_DIR }}
+      - name: One abi3 wheel with the expected platform tag
+        shell: bash
+        run: |
+          ls -l "$PY_DIR/dist"
+          test "$(find "$PY_DIR/dist" -maxdepth 1 -name '*.whl' | wc -l)" -eq 1
+          ls "$PY_DIR"/dist/pqc_vault-*-cp39-abi3-*${{ matrix.tag }}*.whl
+      - name: Test the wheel
+        shell: bash
+        run: |
+          python -m pip install --quiet pytest
+          python -m pip install --no-index --find-links "$PY_DIR/dist" pqc-vault
+          python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python-wheel-${{ matrix.name }}
+          path: ${{ env.PY_DIR }}/dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  # musl (Alpine): built in the musl cross image, tested inside Alpine on a
+  # runner of the same architecture.
+  musllinux:
+    name: Wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: musllinux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            tag: musllinux_1_2_x86_64
+          - name: musllinux-aarch64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            tag: musllinux_1_2_aarch64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build the wheel (release)
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          command: build
+          args: --release --locked --out dist
+          target: ${{ matrix.target }}
+          manylinux: musllinux_1_2
+          working-directory: ${{ env.PY_DIR }}
+      - name: One abi3 wheel with the expected platform tag
+        run: |
+          ls -l "$PY_DIR/dist"
+          test "$(find "$PY_DIR/dist" -maxdepth 1 -name '*.whl' | wc -l)" -eq 1
+          ls "$PY_DIR"/dist/pqc_vault-*-cp39-abi3-*${{ matrix.tag }}*.whl
+      # The repository is mounted read-only: the test image cannot touch the
+      # wheel that is uploaded afterwards.
+      - name: Test the wheel inside Alpine
+        run: |
+          docker run --rm --volume "$PWD:/work:ro" --workdir /work \
+            --env PY_DIR python:3.13-alpine sh -euc '
+              python -m pip install --quiet --root-user-action=ignore pytest
+              python -m pip install --root-user-action=ignore --no-index --find-links "$PY_DIR/dist" pqc-vault
+              python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+            '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python-wheel-${{ matrix.name }}
+          path: ${{ env.PY_DIR }}/dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  # macOS runners are the scarce ones: one job builds both wheels. The x86_64
+  # wheel is built on Apple silicon and tested with an x64 Python under Rosetta.
+  macos:
+    name: Wheels macos-arm64 and macos-x86_64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build the arm64 wheel (release)
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          command: build
+          args: --release --locked --out dist
+          target: aarch64-apple-darwin
+          working-directory: ${{ env.PY_DIR }}
+      - name: Build the x86_64 wheel (release)
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          command: build
+          args: --release --locked --out dist
+          target: x86_64-apple-darwin
+          working-directory: ${{ env.PY_DIR }}
+      - name: Two abi3 wheels, one per architecture
+        run: |
+          ls -l "$PY_DIR/dist"
+          test "$(find "$PY_DIR/dist" -maxdepth 1 -name '*.whl' | wc -l)" -eq 2
+          ls "$PY_DIR"/dist/pqc_vault-*-cp39-abi3-macosx_*_arm64.whl
+          ls "$PY_DIR"/dist/pqc_vault-*-cp39-abi3-macosx_*_x86_64.whl
+      - name: Test the arm64 wheel
+        run: |
+          python -c "import platform; assert platform.machine() == 'arm64', platform.machine()"
+          python -m venv /tmp/arm64
+          /tmp/arm64/bin/python -m pip install --quiet pytest
+          /tmp/arm64/bin/python -m pip install --no-index --find-links "$PY_DIR/dist" pqc-vault
+          /tmp/arm64/bin/python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Test the x86_64 wheel under Rosetta
+        run: |
+          python -c "import platform; assert platform.machine() == 'x86_64', platform.machine()"
+          python -m venv /tmp/x86_64
+          /tmp/x86_64/bin/python -m pip install --quiet pytest
+          /tmp/x86_64/bin/python -m pip install --no-index --find-links "$PY_DIR/dist" pqc-vault
+          /tmp/x86_64/bin/python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python-wheel-macos
+          path: ${{ env.PY_DIR }}/dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  # One wheel serves every CPython from 3.9 on: prove it on the oldest and on
+  # each later version.
+  compat:
+    name: Python ${{ matrix.python }} (${{ matrix.os }})
+    needs: wheels
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.14"]
+        artifact: [python-wheel-linux-x86_64]
+        include:
+          - os: windows-latest
+            python: "3.9"
+            artifact: python-wheel-windows-x64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+      - name: Test the wheel
+        shell: bash
+        run: |
+          python -m pip install --quiet pytest
+          python -m pip install --no-index --find-links dist pqc-vault
+          python -m pytest -p no:cacheprovider -rs "$PY_DIR/tests"
+
+  assemble:
+    name: Every file of the release, checked
+    needs: [source, wheels, musllinux, macos, compat]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: python-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Eight wheels and the source distribution, all at the workspace version
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          echo "version: $version"
+          ls -l dist
+          test "$(find dist -maxdepth 1 -name '*.whl' | wc -l)" -eq 8
+          test "$(find dist -maxdepth 1 -name '*.tar.gz' | wc -l)" -eq 1
+          test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 9
+          for file in dist/*; do
+            case "$(basename "$file")" in
+              "pqc_vault-$version-"*.whl | "pqc_vault-$version.tar.gz") ;;
+              *) echo "unexpected file or version: $file"; exit 1 ;;
+            esac
+          done
+      - name: The metadata and the README are valid for PyPI
+        run: |
+          python -m pip install --quiet twine
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pypi-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to PyPI
+    needs: assemble
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pqc-vault/
+    permissions:
+      # Trusted publishing: PyPI accepts the identity of this job. No token.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Publish, with attestations
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          # A re-run after a partial upload publishes what is missing.
+          skip-existing: true
+
+  installed:
+    name: Install from PyPI (${{ matrix.os }})
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the published version and run it
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          python -m venv "$RUNNER_TEMP/published"
+          py="$RUNNER_TEMP/published/bin/python"
+          [ -x "$py" ] || py="$RUNNER_TEMP/published/Scripts/python.exe"
+          # PyPI serves a new version within a minute or two. A wheel only: an
+          # install that had to compile would hide a missing wheel.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if "$py" -m pip install --no-cache-dir --only-binary :all: "pqc-vault==$version"; then
+              break
+            fi
+            if [ "$attempt" -eq 10 ]; then exit 1; fi
+            sleep 30
+          done
+          cd "$RUNNER_TEMP"
+          "$py" "$GITHUB_WORKSPACE/scripts/verify-published.py" "$version"

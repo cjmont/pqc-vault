@@ -8,7 +8,31 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ## [Unreleased]
 
+### Added
+
+- A Python package, `pqc-vault` (imported as `pqc_vault`), in
+  `crates/pqc-vault-py`: a PyO3 binding over the same core as the crate and the
+  npm package. It writes and reads the same sealed messages and signatures.
+  One wheel per platform serves every CPython from 3.9 on: Linux (glibc and
+  musl), macOS and Windows, on x64 and arm64, plus a source distribution. It
+  has type hints and no dependencies, releases the global interpreter lock
+  while it works, and raises subclasses of `PqcVaultError` that carry the same
+  codes as the npm package. `.github/workflows/python.yml` builds it, tests
+  every wheel on its own platform and publishes with PyPI trusted publishing.
+  At the time of this entry it is not on PyPI yet.
+
 ### Documentation
+
+- Nine figures on the documentation site, in English and Spanish, each with a
+  light and a dark variant: signature sizes, bytes sent to agree on a key, the
+  layout of a sealed message, the hybrid key derivation, harvest now and
+  decrypt later, Mosca's inequality, migration deadlines, Grover's algorithm
+  against AES, and the estimates for Shor's algorithm. They are drawn from
+  their numbers by `scripts/figures.mjs`, and every figure carries its
+  description in words for readers and crawlers that do not see images.
+- A Python tutorial in English and Spanish. The site leaves it out until the
+  package is on PyPI (`AVAILABLE` in `scripts/build-docs.mjs`); its examples
+  already run in the tests of the Python package.
 
 - Ten more guides on the documentation site, each in English and Spanish: the
   NIST standards, ML-KEM and Kyber, ML-DSA signatures, hybrid encryption,
