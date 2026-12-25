@@ -25,10 +25,19 @@ const workspace = cargo.split(/^\[workspace\.package\]\s*$/m)[1] ?? "";
 add("Cargo.toml [workspace.package]", /^version\s*=\s*"([^"]+)"/m.exec(workspace)?.[1]);
 
 const lock = readFileSync(join(root, "Cargo.lock"), "utf8");
-for (const name of ["pqc-vault", "pqc-vault-napi", "pqc-vault-py"]) {
+for (const name of ["pqc-vault", "pqc-vault-napi", "pqc-vault-py", "pqc-vault-jni"]) {
   const entry = new RegExp(`name = "${name}"\\r?\\nversion = "([^"]+)"`).exec(lock);
   add(`Cargo.lock ${name}`, entry?.[1]);
 }
+
+// The Java package: its own version is the first <version> of the pom.
+const pom = readFileSync(join(root, "packages", "pqc-vault-java", "pom.xml"), "utf8");
+add("packages/pqc-vault-java/pom.xml", /<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/.exec(pom)?.[1]);
+
+// The dependency snippets of its README name the version too.
+const javaReadme = readFileSync(join(root, "packages", "pqc-vault-java", "README.md"), "utf8");
+add("packages/pqc-vault-java/README.md (Maven)", /<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/.exec(javaReadme)?.[1]);
+add("packages/pqc-vault-java/README.md (Gradle)", /io\.github\.cjmont:pqc-vault:([^"]+)"/.exec(javaReadme)?.[1]);
 
 const pkg = readJson(join(pkgDir, "package.json"));
 add("packages/pqc-vault/package.json", pkg.version);

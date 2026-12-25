@@ -5,8 +5,10 @@
 //   node scripts/build-docs.mjs --check          fail if they are not what the sources produce
 //   node scripts/build-docs.mjs --run-examples   run every JavaScript example of the pages
 //                                                against the built package
-//   node scripts/build-docs.mjs --run-java-examples   run every Java example of the pages with
-//                                                the java on the PATH (JDK 24 or newer)
+//   node scripts/build-docs.mjs --run-java-examples   run every Java example of the pages that needs
+//                                                only the JDK, with the java on the PATH (JDK 24
+//                                                or newer); the ones that use pqc-vault are run by
+//                                                the tests of the Java package (DocsTest)
 //   node scripts/build-docs.mjs --drafts         preview the site with the pages that wait for
 //                                                something (see AVAILABLE), in target/docs-preview/
 //
@@ -31,19 +33,22 @@ const NPM = "https://www.npmjs.com/package/pqc-vault";
 const CRATE = "https://crates.io/crates/pqc-vault";
 const DOCS_RS = "https://docs.rs/pqc-vault";
 const PYPI = "https://pypi.org/project/pqc-vault/";
+const MAVEN = "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault";
 // What exists outside this repository. A page whose front matter says
-// "requires: pypi" is built only once this says so, and the same switch adds
-// the Python package to the links, the structured data and llms.txt: the site
+// "requires: maven" is built only once this says so, and the same switch adds
+// the Java package to the links, the structured data and llms.txt: the site
 // never names a package that cannot be installed yet. --drafts previews the
 // site with everything switched on. When switching one on, also add it to the
-// pages that list where pqc-vault runs (the home page and the Java guide).
-const AVAILABLE = { pypi: true };
+// pages that list where pqc-vault runs (the home page, the guides that name
+// the languages and the README).
+const AVAILABLE = { pypi: true, maven: false };
 const DRAFTS = process.argv.includes("--drafts");
 function available(what) {
   if (!(what in AVAILABLE)) throw new Error(`nothing is known about "${what}"`);
   return DRAFTS || AVAILABLE[what];
 }
 const PYTHON = available("pypi");
+const JAVA = available("maven");
 const AUTHOR = { "@type": "Person", name: "carlosmontanor", url: "https://github.com/cjmont" };
 // IndexNow key: public by design, it only proves that this site asked to be crawled.
 const INDEXNOW_KEY = "aa050c91c25ccccf0f364619ae369dc7";
@@ -430,15 +435,15 @@ function structuredData(page) {
     description: home.meta.description,
     url: home.url,
     codeRepository: REPO,
-    programmingLanguage: ["Rust", "TypeScript", "JavaScript", ...(PYTHON ? ["Python"] : [])],
-    runtimePlatform: ["Node.js", "Rust", ...(PYTHON ? ["Python"] : [])],
+    programmingLanguage: ["Rust", "TypeScript", "JavaScript", ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
+    runtimePlatform: ["Node.js", "Rust", ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
     license: "https://www.apache.org/licenses/LICENSE-2.0",
     version,
     dateModified: date,
     isAccessibleForFree: true,
     author: AUTHOR,
-    sameAs: [REPO, NPM, CRATE, DOCS_RS, ...(PYTHON ? [PYPI] : [])],
-    keywords: [...SOFTWARE_KEYWORDS, ...(PYTHON ? ["Python"] : [])],
+    sameAs: [REPO, NPM, CRATE, DOCS_RS, ...(PYTHON ? [PYPI] : []), ...(JAVA ? [MAVEN] : [])],
+    keywords: [...SOFTWARE_KEYWORDS, ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
   };
   const article = {
     "@type": "TechArticle",
@@ -518,7 +523,7 @@ function pageHtml(page) {
         `<section id="${section.id}">\n<h2>${inlineHtml(section.title)}</h2>\n${section.blocks.map((block) => blockHtml(block, page)).join("\n")}\n</section>`,
     )
     .join("\n\n");
-  const links = `<a href="${REPO}">GitHub</a> · <a href="${NPM}">npm</a> · <a href="${CRATE}">crates.io</a>${PYTHON ? ` · <a href="${PYPI}">PyPI</a>` : ""} · <a href="${DOCS_RS}">docs.rs</a>`;
+  const links = `<a href="${REPO}">GitHub</a> · <a href="${NPM}">npm</a> · <a href="${CRATE}">crates.io</a>${PYTHON ? ` · <a href="${PYPI}">PyPI</a>` : ""}${JAVA ? ` · <a href="${MAVEN}">Maven Central</a>` : ""} · <a href="${DOCS_RS}">docs.rs</a>`;
   const metaLine = isHome
     ? `${esc(strings.version)} ${version} · <time datetime="${date}">${date}</time> · ${links}`
     : `${esc(strings.updated)} <time datetime="${date}">${date}</time> · pqc-vault ${version} · ${links}`;
@@ -629,7 +634,7 @@ ${facts.items.map((item) => `- ${item}`).join("\n")}
 - [Documentation site, Spanish](${SITE}es/): the same content in Spanish
 - [Node.js guide](${REPO}/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
 - [Rust guide](${REPO}/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
-${PYTHON ? `- [Python guide](${REPO}/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio\n` : ""}- [Rust API reference](${DOCS_RS}): every function and type of the crate
+${PYTHON ? `- [Python guide](${REPO}/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio\n` : ""}${JAVA ? `- [Java guide](${REPO}/blob/main/packages/pqc-vault-java/README.md): usage from Java, exception classes, the native library\n` : ""}- [Rust API reference](${DOCS_RS}): every function and type of the crate
 
 ## Guides
 
@@ -645,7 +650,7 @@ ${guideLinks("es")}
 - [Repository](${REPO}): source code, tests, test vectors, fuzz targets
 - [npm package](${NPM}): \`npm install pqc-vault\`
 - [crates.io crate](${CRATE}): \`cargo add pqc-vault\`
-${PYTHON ? `- [PyPI package](${PYPI}): \`pip install pqc-vault\`\n` : ""}
+${PYTHON ? `- [PyPI package](${PYPI}): \`pip install pqc-vault\`\n` : ""}${JAVA ? `- [Maven Central](${MAVEN}): \`io.github.cjmont:pqc-vault\`\n` : ""}
 ## Optional
 
 - [Changelog](${REPO}/blob/main/CHANGELOG.md): what changed in each version
@@ -749,7 +754,10 @@ if (process.argv.includes("--run-java-examples")) {
   let count = 0;
   try {
     for (const page of pages) {
-      const examples = page.blocks.filter((block) => block.type === "code" && block.lang === "java");
+      // The examples that use pqc-vault need its JAR: DocsTest runs those.
+      const examples = page.blocks.filter(
+        (block) => block.type === "code" && block.lang === "java" && !block.text.includes("io.github.cjmont.pqcvault"),
+      );
       for (const [index, block] of examples.entries()) {
         const file = join(dir, `${page.lang}-${page.key}-${index + 1}.java`);
         writeFileSync(file, `${block.text}\n`);

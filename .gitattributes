@@ -1,2 +1,9 @@
 # Test vectors are hashed byte for byte (tests/wycheproof.rs): never convert line endings.
 crates/pqc-vault-core/tests/vectors/wycheproof/** -text
+
+# The Maven wrapper is a shell script on Unix and a batch file on Windows.
+packages/pqc-vault-java/mvnw text eol=lf
+# The wrapper reads the checksum from this file as it is: a carriage return
+# after it makes the check fail on a Windows checkout.
+packages/pqc-vault-java/.mvn/wrapper/maven-wrapper.properties text eol=lf
+packages/pqc-vault-java/mvnw.cmd text eol=crlf

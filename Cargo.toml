@@ -4,6 +4,7 @@ members = [
     "crates/pqc-vault-core",
     "crates/pqc-vault-napi",
     "crates/pqc-vault-py",
+    "crates/pqc-vault-jni",
 ]
 # Fuzz targets: their own workspace, built with nightly (see fuzz/README.md).
 exclude = ["fuzz"]

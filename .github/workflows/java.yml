@@ -1,0 +1,545 @@
+name: Java
+
+# The Java package (`io.github.cjmont:pqc-vault` on Maven Central): a JNI
+# binding over the same core as the crate, the npm package and the Python
+# package. The Rust side is crates/pqc-vault-jni, the Java side
+# packages/pqc-vault-java.
+#
+# Every run builds the native library for eight platforms, puts them all in one
+# JAR, and runs the test suite on a machine of each platform with the library
+# loaded from inside that JAR, as an application loads it. The JAR runs on
+# Java 8 and newer.
+#
+#   - Pull requests and pushes to main: build and test. Nothing is published.
+#   - A tag `vX.Y.Z`: build, test, publish to Maven Central, then download the
+#     JAR from Maven Central on four platforms and run it.
+#   - By hand (workflow_dispatch): a rehearsal that publishes nothing, unless
+#     `publish` is set: then it publishes the version of the commit it runs on.
+#
+# Publishing is skipped when Maven Central already has the version, so a failed
+# run can be re-run. A published version can never be replaced.
+#
+# Credentials, as repository secrets:
+#   CENTRAL_USERNAME, CENTRAL_PASSWORD   a user token of central.sonatype.com
+#   MAVEN_GPG_PRIVATE_KEY                the armored private key that signs
+#   MAVEN_GPG_PASSPHRASE                 its passphrase
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "crates/pqc-vault-core/**"
+      - "crates/pqc-vault-jni/**"
+      - "packages/pqc-vault-java/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "scripts/VerifyPublished.java"
+      - "scripts/check-versions.mjs"
+      - ".github/docker/musl/**"
+      - ".github/workflows/java.yml"
+  pull_request:
+    paths:
+      - "crates/pqc-vault-core/**"
+      - "crates/pqc-vault-jni/**"
+      - "packages/pqc-vault-java/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "scripts/VerifyPublished.java"
+      - "scripts/check-versions.mjs"
+      - ".github/docker/musl/**"
+      - ".github/workflows/java.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this commit's version to Maven Central (off: a rehearsal that publishes nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: java-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  JAVA_DIR: packages/pqc-vault-java
+  # Where the JAR keeps the native libraries, one directory per platform.
+  NATIVE_DIR: packages/pqc-vault-java/src/main/resources/io/github/cjmont/pqcvault/native
+  # The JDK that compiles and assembles. The result targets Java 8.
+  BUILD_JDK: "25"
+
+jobs:
+  # ---- The native library, once per platform ----
+
+  native:
+    name: Library ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            file: pqc_vault_jni.dll
+          - platform: windows-aarch64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            file: pqc_vault_jni.dll
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      # The C runtime is linked in: the library then loads on a machine
+      # without the Visual C++ redistributable, whatever the Java version.
+      - name: Build (release)
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --release --locked -p pqc-vault-jni --target "${{ matrix.target }}"
+          mkdir -p "staged/${{ matrix.platform }}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "staged/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jni-${{ matrix.platform }}
+          path: staged
+          if-no-files-found: error
+          retention-days: 7
+
+  # Both macOS libraries in one job: macOS runners are the scarce ones.
+  native-macos:
+    name: Libraries macos-aarch64 and macos-x86_64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Build (release)
+        run: |
+          MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --release --locked -p pqc-vault-jni --target aarch64-apple-darwin
+          MACOSX_DEPLOYMENT_TARGET=10.12 cargo build --release --locked -p pqc-vault-jni --target x86_64-apple-darwin
+          mkdir -p staged/macos-aarch64 staged/macos-x86_64
+          cp target/aarch64-apple-darwin/release/libpqc_vault_jni.dylib staged/macos-aarch64/
+          cp target/x86_64-apple-darwin/release/libpqc_vault_jni.dylib staged/macos-x86_64/
+          file staged/*/libpqc_vault_jni.dylib
+          file staged/macos-aarch64/libpqc_vault_jni.dylib | grep -q arm64
+          file staged/macos-x86_64/libpqc_vault_jni.dylib | grep -q x86_64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jni-macos
+          path: staged
+          if-no-files-found: error
+          retention-days: 7
+
+  # glibc: built inside the manylinux2014 image, whose glibc is 2.17, so the
+  # library also loads on distributions older than the runner's.
+  native-glibc:
+    name: Library linux-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build inside manylinux2014
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir /work --env CARGO_TERM_COLOR \
+            "quay.io/pypa/manylinux2014_${{ matrix.arch }}" bash -euc '
+              curl --proto "=https" --tlsv1.2 --retry 5 --silent --show-error --fail https://sh.rustup.rs \
+                | sh -s -- -y --profile minimal --default-toolchain stable
+              . "$HOME/.cargo/env"
+              cargo build --release --locked -p pqc-vault-jni
+            '
+          mkdir -p "staged/linux-${{ matrix.arch }}"
+          cp target/release/libpqc_vault_jni.so "staged/linux-${{ matrix.arch }}/"
+      - name: The library loads on glibc 2.17 and newer
+        run: |
+          newest=$(objdump -T staged/*/libpqc_vault_jni.so | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1)
+          echo "newest glibc symbol version needed: $newest"
+          test "$(printf '%s\n' GLIBC_2.17 "$newest" | sort -V | tail -n 1)" = GLIBC_2.17
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jni-linux-${{ matrix.arch }}
+          path: staged
+          if-no-files-found: error
+          retention-days: 7
+
+  # musl: built inside Alpine, on a runner of the same architecture.
+  native-musl:
+    name: Library linux-musl-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build the Alpine image
+        run: docker build --tag pqc-vault-musl .github/docker/musl
+      - name: Build inside Alpine
+        run: |
+          # A shared library on musl has to link the C library dynamically
+          # (-crt-static). The unwinder is linked in instead: Alpine images
+          # with a Java runtime do not have libgcc_s, so the linker is shown,
+          # under that name, a script that pulls in the static libgcc_eh and
+          # the libgcc it leans on.
+          docker run --rm --volume "$PWD:/work" --workdir /work --env CARGO_TERM_COLOR \
+            --env RUSTFLAGS="-C target-feature=-crt-static -L native=/tmp/static-gcc" \
+            pqc-vault-musl sh -euc '
+              mkdir -p /tmp/static-gcc
+              printf "GROUP ( %s %s )\n" "$(gcc -print-file-name=libgcc_eh.a)" "$(gcc -print-libgcc-file-name)" \
+                > /tmp/static-gcc/libgcc_s.a
+              cargo build --release --locked -p pqc-vault-jni
+            '
+          mkdir -p "staged/linux-musl-${{ matrix.arch }}"
+          cp target/release/libpqc_vault_jni.so "staged/linux-musl-${{ matrix.arch }}/"
+      - name: The library needs nothing but the C library
+        run: |
+          objdump -p staged/*/libpqc_vault_jni.so | grep NEEDED
+          ! objdump -p staged/*/libpqc_vault_jni.so | grep NEEDED | grep -v 'libc\.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jni-linux-musl-${{ matrix.arch }}
+          path: staged
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---- The JAR ----
+
+  jar:
+    name: JAR with eight platforms, all tests
+    needs: [native, native-macos, native-glibc, native-musl]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Every version agrees
+        run: node scripts/check-versions.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: jni-*
+          merge-multiple: true
+          path: ${{ env.NATIVE_DIR }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JDK }}
+      - name: Build, test, package
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          ls -lR src/main/resources/io/github/cjmont/pqcvault/native
+          ./mvnw -B -ntp verify -Dpqcvault.require.all.platforms=true
+      - name: A second build gives the same JAR
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          sha256sum target/pqc-vault-*.jar | tee first.sha256
+          ./mvnw -B -ntp -q clean package -DskipTests
+          sha256sum --check first.sha256
+          rm first.sha256
+      - name: Collect what is published
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          mkdir dist
+          cp target/pqc-vault-*.jar pom.xml dist/
+          (cd dist && sha256sum ./*.jar > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: java-dist
+          path: ${{ env.JAVA_DIR }}/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---- The whole test suite on every platform ----
+
+  platforms:
+    name: Tests on ${{ matrix.name }}
+    needs: jar
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            distribution: temurin
+          - name: windows-x86_64
+            os: windows-latest
+            distribution: temurin
+          - name: windows-aarch64
+            os: windows-11-arm
+            distribution: microsoft
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: jni-*
+          merge-multiple: true
+          path: ${{ env.NATIVE_DIR }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: ${{ matrix.distribution }}
+          java-version: "21"
+      - name: Test, with the library loaded from the class path
+        if: runner.os != 'Windows'
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          java -XshowSettings:properties -version 2>&1 | grep -E 'os\.(name|arch)|java\.version '
+          ./mvnw -B -ntp test -Dpqcvault.require.all.platforms=true
+      # On Windows the wrapper is mvnw.cmd, which is what a Windows developer
+      # runs. The Unix script under Git Bash rejected the checksum of its own
+      # download on the hosted runners.
+      - name: Test, with the library loaded from the class path (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ env.JAVA_DIR }}
+        shell: pwsh
+        run: |
+          java -XshowSettings:properties -version 2>&1 | Select-String 'os\.(name|arch)|java\.version '
+          .\mvnw.cmd -B -ntp test "-Dpqcvault.require.all.platforms=true"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  # macOS, both architectures in one job. An Intel JDK on Apple silicon runs
+  # under Rosetta and loads the Intel library.
+  platforms-macos:
+    name: Tests on macos-aarch64 and macos-x86_64
+    needs: jar
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: jni-*
+          merge-multiple: true
+          path: ${{ env.NATIVE_DIR }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test on Apple silicon
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch' | grep aarch64
+          ./mvnw -B -ntp test -Dpqcvault.require.all.platforms=true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          architecture: x64
+      - name: Test on Intel, under Rosetta
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch' | grep x86_64
+          ./mvnw -B -ntp clean test -Dpqcvault.require.all.platforms=true
+
+  # Alpine: the tests run inside the official JDK image for Alpine.
+  platforms-musl:
+    name: Tests on linux-musl-${{ matrix.arch }}
+    needs: jar
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: jni-*
+          merge-multiple: true
+          path: ${{ env.NATIVE_DIR }}
+      - name: Test inside Alpine
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir "/work/$JAVA_DIR" \
+            eclipse-temurin:21-jdk-alpine sh -euc '
+              cat /etc/alpine-release
+              ./mvnw -B -ntp test -Dpqcvault.require.all.platforms=true
+            '
+      # The image an application is deployed on: a Java runtime and nothing
+      # else. It has no libgcc, which the library must not need.
+      - name: The JAR runs on a bare Alpine Java runtime
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          docker run --rm --volume "$PWD:/work" --workdir /work eclipse-temurin:21-jdk-alpine sh -euc "
+            cd $JAVA_DIR && ./mvnw -B -ntp -q package -DskipTests && cd /work
+            mkdir -p verify-out
+            javac -cp $JAVA_DIR/target/pqc-vault-$version.jar -d verify-out scripts/VerifyPublished.java
+          "
+          docker run --rm --volume "$PWD:/work" --workdir /tmp eclipse-temurin:21-jre-alpine \
+            java -cp "/work/$JAVA_DIR/target/pqc-vault-$version.jar:/work/verify-out" VerifyPublished "$version"
+
+  # The JAR on every long-term-support Java since 8, used as an application
+  # uses it: compiled against the JAR, the library loaded from inside it.
+  compat:
+    name: Java ${{ matrix.java }} (Linux)
+    needs: jar
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["8", "11", "17", "21", "25"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: java-dist
+          path: dist
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Compile against the JAR and run
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          jar="$PWD/dist/pqc-vault-$version.jar"
+          mkdir out
+          javac -cp "$jar" -d out scripts/VerifyPublished.java
+          cd "$RUNNER_TEMP"
+          java -cp "$jar:$GITHUB_WORKSPACE/out" VerifyPublished "$version"
+
+  # ---- Publishing ----
+
+  publish:
+    name: Publish to Maven Central
+    needs: [jar, platforms, platforms-macos, platforms-musl, compat]
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Is this version already on Maven Central?
+        id: central
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          url="https://repo1.maven.org/maven2/io/github/cjmont/pqc-vault/$version/pqc-vault-$version.pom"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 3 "$url")
+          echo "$url answered $status"
+          case "$status" in
+            200) echo "published=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::cannot tell whether $version is published"; exit 1 ;;
+          esac
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.central.outputs.published == 'false'
+        with:
+          pattern: jni-*
+          merge-multiple: true
+          path: ${{ env.NATIVE_DIR }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.central.outputs.published == 'false'
+        with:
+          name: java-dist
+          path: tested
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.central.outputs.published == 'false'
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JDK }}
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      # The build is reproducible: the JAR assembled here has to be, byte for
+      # byte, the one the tests ran against. Only then is anything signed.
+      - name: Rebuild and compare with the tested JAR
+        if: steps.central.outputs.published == 'false'
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          ./mvnw -B -ntp -q package -DskipTests
+          (cd target && sha256sum --check "$GITHUB_WORKSPACE/tested/SHA256SUMS")
+      - name: Sign and publish
+        if: steps.central.outputs.published == 'false'
+        working-directory: ${{ env.JAVA_DIR }}
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$CENTRAL_USERNAME" ] || [ -z "$CENTRAL_PASSWORD" ] || [ -z "$MAVEN_GPG_PASSPHRASE" ]; then
+            echo "::error::the secrets CENTRAL_USERNAME, CENTRAL_PASSWORD, MAVEN_GPG_PRIVATE_KEY and MAVEN_GPG_PASSPHRASE are needed"
+            exit 1
+          fi
+          ./mvnw -B -ntp -Prelease deploy -DskipTests
+          (cd target && sha256sum --check "$GITHUB_WORKSPACE/tested/SHA256SUMS")
+
+  installed:
+    name: Download from Maven Central (${{ matrix.os }})
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download the published JAR and run it
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          url="https://repo1.maven.org/maven2/io/github/cjmont/pqc-vault/$version/pqc-vault-$version.jar"
+          # Maven Central serves a new version some minutes after it is published.
+          for attempt in $(seq 1 40); do
+            if curl --silent --show-error --fail --location --output pqc-vault.jar "$url"; then
+              break
+            fi
+            if [ "$attempt" -eq 40 ]; then exit 1; fi
+            sleep 30
+          done
+          mkdir out
+          javac -cp pqc-vault.jar -d out scripts/VerifyPublished.java
+          separator=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then separator=";"; fi
+          java -cp "pqc-vault.jar${separator}out" VerifyPublished "$version"
