@@ -5,6 +5,8 @@
 //   node scripts/build-docs.mjs --check          fail if they are not what the sources produce
 //   node scripts/build-docs.mjs --run-examples   run every JavaScript example of the pages
 //                                                against the built package
+//   node scripts/build-docs.mjs --run-java-examples   run every Java example of the pages with
+//                                                the java on the PATH (JDK 24 or newer)
 //   node scripts/build-docs.mjs --drafts         preview the site with the pages that wait for
 //                                                something (see AVAILABLE), in target/docs-preview/
 //
@@ -33,7 +35,8 @@ const PYPI = "https://pypi.org/project/pqc-vault/";
 // "requires: pypi" is built only once this says so, and the same switch adds
 // the Python package to the links, the structured data and llms.txt: the site
 // never names a package that cannot be installed yet. --drafts previews the
-// site with everything switched on.
+// site with everything switched on. When switching one on, also add it to the
+// pages that list where pqc-vault runs (the home page and the Java guide).
 const AVAILABLE = { pypi: false };
 const DRAFTS = process.argv.includes("--drafts");
 function available(what) {
@@ -735,6 +738,29 @@ if (process.argv.includes("--run-examples")) {
     rmSync(dir, { recursive: true, force: true });
   }
   console.log(`ok: ${count} examples of the documentation run`);
+  process.exit(0);
+}
+
+// The Java examples are whole programs: each runs as it is, from its source file.
+if (process.argv.includes("--run-java-examples")) {
+  const dir = join(ROOT, "target", "docs-java-examples");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  let count = 0;
+  try {
+    for (const page of pages) {
+      const examples = page.blocks.filter((block) => block.type === "code" && block.lang === "java");
+      for (const [index, block] of examples.entries()) {
+        const file = join(dir, `${page.lang}-${page.key}-${index + 1}.java`);
+        writeFileSync(file, `${block.text}\n`);
+        execFileSync("java", [file], { stdio: ["ignore", "ignore", "inherit"] });
+        count++;
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  console.log(`ok: ${count} Java examples of the documentation run`);
   process.exit(0);
 }
 

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</title>
+<meta name="description" content="Qué incluye Java para criptografía postcuántica y desde qué JDK: ML-KEM y ML-DSA con ejemplos que se ejecutan, TLS híbrido y lo que queda en tus manos.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK">
+<meta property="og:description" content="Qué incluye Java para criptografía postcuántica y desde qué JDK: ML-KEM y ML-DSA con ejemplos que se ejecutan, TLS híbrido y lo que queda en tus manos.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/#article",
+   "headline": "Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK",
+   "description": "Qué incluye Java para criptografía postcuántica y desde qué JDK: ML-KEM y ML-DSA con ejemplos que se ejecutan, TLS híbrido y lo que queda en tus manos.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.es.svg",
+    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Java",
+    "sameAs": "https://es.wikipedia.org/wiki/Java_(lenguaje_de_programaci%C3%B3n)"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Java admite criptografía postcuántica?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. No hace falta ninguna librería adicional."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué versión de Java necesito para ML-KEM y ML-DSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "El JDK 24 o superior. El JDK 25 es la primera versión con soporte a largo plazo que los incluye. En versiones anteriores los proporciona una librería como Bouncy Castle."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿ML-KEM en Java es híbrido?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. El JDK te da ML-KEM solo. Para hacerlo híbrido lo combinas con un intercambio clásico como X25519 y derivas una sola clave de los dos secretos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Java usa intercambio de claves postcuántico en TLS?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Desde el JDK 27, TLS 1.3 ofrece por defecto el grupo híbrido X25519MLKEM768. Las versiones anteriores no lo incluyen."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Existe un paquete de pqc-vault para Java?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK",
+     "item": "https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/" hreflang="en" lang="en">English</a></p>
+<h1>Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</h1>
+<p class="tagline">Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">Qué incluye Java</a></li>
+<li><a href="#mlkem">ML-KEM en Java</a></li>
+<li><a href="#mldsa">ML-DSA en Java</a></li>
+<li><a href="#construction">De las primitivas a los datos cifrados</a></li>
+<li><a href="#tls">TLS postcuántico en Java</a></li>
+<li><a href="#pqc-vault">pqc-vault y Java</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>Qué incluye Java</h2>
+<p>Java tiene los dos algoritmos postcuánticos principales del NIST en el propio JDK, sin ninguna librería adicional, desde el JDK 24. Las piezas llegaron a lo largo de varias versiones:</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Función</th><th scope="col">Desde</th><th scope="col">Propuesta</th></tr></thead>
+<tbody>
+<tr><td>API de encapsulación de claves, <code>javax.crypto.KEM</code></td><td>JDK 21</td><td>JEP 452</td></tr>
+<tr><td>ML-KEM (FIPS 203), encapsulación de claves</td><td>JDK 24</td><td>JEP 496</td></tr>
+<tr><td>ML-DSA (FIPS 204), firmas digitales</td><td>JDK 24</td><td>JEP 497</td></tr>
+<tr><td>API de derivación de claves con HKDF, <code>javax.crypto.KDF</code></td><td>JDK 25</td><td>JEP 510</td></tr>
+<tr><td>Intercambio de claves híbrido para TLS 1.3</td><td>JDK 27</td><td>JEP 527</td></tr>
+</tbody>
+</table></div>
+<p>El JDK 25 es una versión con soporte a largo plazo, así que es el mínimo práctico para trabajo nuevo. En un JDK anterior los algoritmos no existen: pedir <code>ML-KEM-768</code> en el JDK 17 lanza <code>NoSuchAlgorithmException</code>. Para esas versiones, la librería Bouncy Castle implementa ML-KEM y ML-DSA.</p>
+</section>
+
+<section id="mlkem">
+<h2>ML-KEM en Java</h2>
+<p>ML-KEM es un mecanismo de encapsulación de claves. El remitente usa la clave pública del destinatario para producir un texto cifrado y un secreto compartido, y el destinatario recupera el mismo secreto a partir del texto cifrado. Este programa se ejecuta tal cual en el JDK 24 o superior, con <code>java MlKemExample.java</code>.</p>
+<pre><code class="language-java">import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.util.Arrays;
+import javax.crypto.KEM;
+import javax.crypto.SecretKey;
+
+public class MlKemExample {
+    public static void main(String[] args) throws Exception {
+        // El destinatario crea un par de claves y publica la clave pública.
+        KeyPair destinatario = KeyPairGenerator.getInstance(&quot;ML-KEM-768&quot;).generateKeyPair();
+
+        // El remitente encapsula: un texto cifrado para enviar y un secreto compartido para guardar.
+        KEM kem = KEM.getInstance(&quot;ML-KEM&quot;);
+        KEM.Encapsulated enviado = kem.newEncapsulator(destinatario.getPublic()).encapsulate();
+
+        // El destinatario desencapsula el texto cifrado y obtiene el mismo secreto.
+        SecretKey recibido = kem.newDecapsulator(destinatario.getPrivate()).decapsulate(enviado.encapsulation());
+
+        System.out.println(enviado.encapsulation().length); // 1088
+        System.out.println(Arrays.equals(enviado.key().getEncoded(), recibido.getEncoded())); // true
+    }
+}</code></pre>
+<p>El texto cifrado de ML-KEM-768 ocupa 1088 bytes. El secreto compartido todavía no es una clave de cifrado para tus datos: antes pasa por una función de derivación de claves.</p>
+<figure>
+<div class="figure"><img src="../../figures/key-agreement-bytes.es.svg" alt="Gráfico de barras de los bytes que dos partes intercambian para acordar una clave: X25519 64 (32 más 32), ML-KEM-512 1568 (800 más 768), ML-KEM-768 2272 (1184 más 1088), ML-KEM-1024 3136 (1568 más 1568)." width="680" height="315" loading="lazy" decoding="async"></div>
+<figcaption>Bytes que se intercambian para acordar una clave con X25519 y con cada conjunto de parámetros de ML-KEM.</figcaption>
+</figure>
+</section>
+
+<section id="mldsa">
+<h2>ML-DSA en Java</h2>
+<p>ML-DSA es la firma postcuántica de FIPS 204. Usa la misma clase <code>Signature</code> que las firmas RSA y de curva elíptica, así que el código de firma existente cambia poco.</p>
+<pre><code class="language-java">import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+
+public class MlDsaExample {
+    public static void main(String[] args) throws Exception {
+        KeyPair firmante = KeyPairGenerator.getInstance(&quot;ML-DSA-65&quot;).generateKeyPair();
+        byte[] mensaje = &quot;pago.aprobado po_3301&quot;.getBytes(StandardCharsets.UTF_8);
+
+        Signature firmador = Signature.getInstance(&quot;ML-DSA&quot;);
+        firmador.initSign(firmante.getPrivate());
+        firmador.update(mensaje);
+        byte[] firma = firmador.sign();
+        System.out.println(firma.length); // 3309
+
+        Signature verificador = Signature.getInstance(&quot;ML-DSA&quot;);
+        verificador.initVerify(firmante.getPublic());
+        verificador.update(mensaje);
+        System.out.println(verificador.verify(firma)); // true
+    }
+}</code></pre>
+<p>Una firma de ML-DSA-65 ocupa 3309 bytes, frente a los 64 bytes de Ed25519. Comprueba que tus columnas, cabeceras y límites de mensaje tienen sitio para ella.</p>
+</section>
+
+<section id="construction">
+<h2>De las primitivas a los datos cifrados</h2>
+<p>El JDK te da los algoritmos. Cifrar un registro que se guardará durante años requiere más que llamar a ML-KEM, y estas partes las diseñas tú:</p>
+<ul>
+<li><strong>Un intercambio clásico junto a ML-KEM.</strong> Los despliegues combinan ML-KEM con X25519, disponible en Java mediante <code>KeyAgreement</code>, para que los datos sigan seguros si se rompe uno de los dos.</li>
+<li><strong>Una derivación de claves que mezcle los dos secretos.</strong> Los dos secretos compartidos entran en HKDF junto con los valores públicos del intercambio, lo que liga la clave a este mensaje y a este destinatario.</li>
+<li><strong>Un cifrado autenticado.</strong> AES-256-GCM, mediante <code>Cipher</code>, cifra los datos y detecta cualquier cambio en ellos.</li>
+<li><strong>Un formato de mensaje.</strong> Quien lee tiene que saber la versión, los algoritmos y dónde empieza cada parte, hoy y después del próximo cambio.</li>
+<li><strong>Validación y errores uniformes.</strong> Las claves y las entradas se comprueban antes de usarlas, y todo fallo de descifrado se ve igual desde fuera.</li>
+</ul>
+<p>Cómo funciona la combinación, y por qué se hace así, está en <a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico</a>.</p>
+<figure>
+<div class="figure"><img src="../../figures/hybrid-key.es.svg" alt="Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos." width="680" height="410" loading="lazy" decoding="async"></div>
+<figcaption>Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.</figcaption>
+</figure>
+</section>
+
+<section id="tls">
+<h2>TLS postcuántico en Java</h2>
+<p>El JDK 27 añade el intercambio de claves híbrido a TLS 1.3. X25519MLKEM768 es la primera entrada de la lista por defecto, así que el código que usa las clases de <code>javax.net.ssl</code> lo obtiene sin cambios cuando el servidor lo admite.</p>
+<p>Eso protege una conexión mientras dura. No protege lo que escribes en una base de datos, una cola o un archivo: los datos guardados necesitan su propio cifrado, como en la sección anterior.</p>
+</section>
+
+<section id="pqc-vault">
+<h2>pqc-vault y Java</h2>
+<p>pqc-vault es esa construcción, ya hecha y probada, para Node.js y Rust. Los dos paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.</p>
+<p>Si el servicio que guarda o lee los registros sensibles corre en Node.js o en Rust, los tutoriales son <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js</a> y <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust</a>.</p>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Java admite criptografía postcuántica?</h3>
+<p>Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. No hace falta ninguna librería adicional.</p>
+<h3>¿Qué versión de Java necesito para ML-KEM y ML-DSA?</h3>
+<p>El JDK 24 o superior. El JDK 25 es la primera versión con soporte a largo plazo que los incluye. En versiones anteriores los proporciona una librería como Bouncy Castle.</p>
+<h3>¿ML-KEM en Java es híbrido?</h3>
+<p>No. El JDK te da ML-KEM solo. Para hacerlo híbrido lo combinas con un intercambio clásico como X25519 y derivas una sola clave de los dos secretos.</p>
+<h3>¿Java usa intercambio de claves postcuántico en TLS?</h3>
+<p>Desde el JDK 27, TLS 1.3 ofrece por defecto el grupo híbrido X25519MLKEM768. Las versiones anteriores no lo incluyen.</p>
+<h3>¿Existe un paquete de pqc-vault para Java?</h3>
+<p>No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/452">JEP 452: API de mecanismos de encapsulación de claves</a> (en inglés)</li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/496">JEP 496: mecanismo de encapsulación de claves basado en retículos modulares</a> (en inglés)</li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/497">JEP 497: algoritmo de firma digital basado en retículos modulares</a> (en inglés)</li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/510">JEP 510: API de funciones de derivación de claves</a> (en inglés)</li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/527">JEP 527: intercambio de claves híbrido postcuántico para TLS 1.3</a> (en inglés)</li>
+<li><a href="https://github.com/bcgit/bc-java">Bouncy Castle para Java</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares</a> (en inglés)</li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: estándar de firma digital basado en retículos modulares</a> (en inglés)</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

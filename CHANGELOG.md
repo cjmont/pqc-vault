@@ -30,6 +30,10 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
   against AES, and the estimates for Shor's algorithm. They are drawn from
   their numbers by `scripts/figures.mjs`, and every figure carries its
   description in words for readers and crawlers that do not see images.
+- A guide for Java programmers, in English and Spanish: what the JDK includes
+  for post-quantum cryptography and since which version, with ML-KEM and
+  ML-DSA examples that CI runs on JDK 25. It says plainly that pqc-vault has
+  no Java package.
 - A Python tutorial in English and Spanish. The site leaves it out until the
   package is on PyPI (`AVAILABLE` in `scripts/build-docs.mjs`); its examples
   already run in the tests of the Python package.
