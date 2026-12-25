@@ -1,0 +1,62 @@
+{
+  "source": "C2SP/wycheproof testvectors_v1",
+  "commit": "cb2308fa39a7451e03405ef4796d62dc9924d82d",
+  "license": "Apache-2.0 (see LICENSE in this directory)",
+  "note": "Reduced by scripts/vendor-wycheproof.mjs to the fields the tests read. AES-GCM is limited to 256-bit keys with a 96-bit nonce and a 128-bit tag; every other file keeps all of its test cases.",
+  "files": {
+    "x25519.json": {
+      "upstream": "x25519_test.json",
+      "upstreamSha256": "35c3f5231cf25cc640b524d403461deee9e49441d5d915a3a25b2c8ff5adbe7d",
+      "count": 518,
+      "sha256": "38402eac49d3b72729f89c15f4667ed368380b812cc663ca4b7d1ad9e1e61b31"
+    },
+    "ed25519.json": {
+      "upstream": "ed25519_test.json",
+      "upstreamSha256": "ea80ffebac085e21cb9d3e903e7fa2b448d96702da5b31f061d0b83b430b74b3",
+      "count": 210,
+      "sha256": "632259259dc8e76cf848b11044fc7ac316f8a1b2a064771f7a4bc964274060fc"
+    },
+    "aes-256-gcm.json": {
+      "upstream": "aes_gcm_test.json",
+      "upstreamSha256": "985e5ecc172e181eaf49e89508b9470dcf478002eb7e8559c707eb42dc97dfe7",
+      "count": 66,
+      "sha256": "1a7ca11284e05e6fb704ecb6ba88896100052ff56585903f70a1a7897eb64850"
+    },
+    "hkdf-sha256.json": {
+      "upstream": "hkdf_sha256_test.json",
+      "upstreamSha256": "bb2b462a38b251cb52a2aede706d6d4b62b26864f4e80c95497507ddb07c5f1e",
+      "count": 86,
+      "sha256": "a5e3504f692933bb4eac4ca84065bf7fc7bcf392df3c8452956e1abfb4d99572"
+    },
+    "ml-kem-768-decaps.json": {
+      "upstream": "mlkem_768_test.json",
+      "upstreamSha256": "c59c067ae794c343df575dd90f6f7458f51881b11a22d6e9d8677c8d9ee21e90",
+      "count": 201,
+      "sha256": "364a490207e2615f33b01ed12288c3de2a76fcb8bee882a2d86ca49f5cfd772b"
+    },
+    "ml-kem-768-encaps.json": {
+      "upstream": "mlkem_768_encaps_test.json",
+      "upstreamSha256": "9d4381f94c40853bba430245b94968b7390d9175aacd9f1ae4e250a71c78b713",
+      "count": 265,
+      "sha256": "a2807990b1bdb483226646db0fb1716483c66d126d36d498be533bdb71987336"
+    },
+    "ml-kem-768-decaps-validation.json": {
+      "upstream": "mlkem_768_semi_expanded_decaps_test.json",
+      "upstreamSha256": "e4438ab7d4dd7b6ace7165e45aeed4403082f981f86300c8369f69d3d071060a",
+      "count": 9,
+      "sha256": "1b64753a74cf615d5acbb18d85ada0ba942c0ba9fc9f4ab1e703d51fcf95ad5f"
+    },
+    "ml-dsa-65-verify.json": {
+      "upstream": "mldsa_65_verify_test.json",
+      "upstreamSha256": "1ca235f61928421a173a171780beb00264ae9155dc33c52a11e1766cc7979034",
+      "count": 210,
+      "sha256": "af6358863647dd86176b38a59d897d624cf6bde0c019f46db63838639da6df4b"
+    },
+    "ml-dsa-65-sign.json": {
+      "upstream": "mldsa_65_sign_seed_test.json",
+      "upstreamSha256": "e26b2bb9ab8d45ed570ba6828c7e40b6fa3e1545bb8bc2c449c77531760133e0",
+      "count": 105,
+      "sha256": "cf39aef76749ff8e095ca65d9ebfad0a6a21d00cb4a687b53661f97417677c88"
+    }
+  }
+}

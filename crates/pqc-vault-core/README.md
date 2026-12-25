@@ -354,14 +354,16 @@ aleatoriedad viene del CSPRNG del sistema (`getrandom`).
   (`aes-gcm`), **HKDF-SHA256** (`hkdf` + `sha2`).
 
 The pinned backend is checked byte-for-byte against the official NIST ACVP
-vectors for ML-KEM-768 and ML-DSA-65 (150 of 150), and the classical primitives
-against their published test vectors. How the hybrid schemes are built, the wire
+vectors for ML-KEM-768 and ML-DSA-65 (150 of 150), every primitive against the
+Project Wycheproof vectors (1653 of 1653), and the classical primitives against
+their published test vectors. How the hybrid schemes are built, the wire
 formats and everything that is tested are described in the
 [repository](https://github.com/cjmont/pqc-vault#readme); changes in the
 [changelog](https://github.com/cjmont/pqc-vault/blob/main/CHANGELOG.md).
 
 🇪🇸 El backend fijado se comprueba byte a byte contra los vectores ACVP oficiales
-del NIST para ML-KEM-768 y ML-DSA-65 (150 de 150), y las primitivas clásicas
+del NIST para ML-KEM-768 y ML-DSA-65 (150 de 150), todas las primitivas contra
+los vectores de Project Wycheproof (1653 de 1653), y las primitivas clásicas
 contra sus vectores publicados. La construcción híbrida, los formatos y todo lo
 que se prueba están en el
 [repositorio](https://github.com/cjmont/pqc-vault#readme).

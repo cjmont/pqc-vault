@@ -242,6 +242,15 @@ public key.
   and ML-DSA-65 (key generation, encapsulation, decapsulation, key checks,
   signing, verification): **150 of 150** pass, on every CI run. The vendored
   vectors are pinned by SHA-256.
+- **Project Wycheproof vectors.** The backend is also run against the
+  [Wycheproof](https://github.com/C2SP/wycheproof) vectors for X25519, Ed25519,
+  AES-256-GCM, HKDF-SHA256, ML-KEM-768 and ML-DSA-65, the inputs that have
+  broken real implementations (low-order and non-canonical points, malleable
+  signatures, unreduced keys, signatures at the edge of every bound):
+  **1653 of 1653** pass. Seventeen more ML-DSA vectors need an interface the
+  backend does not expose and are not run. The ML-KEM keys Wycheproof marks
+  invalid and the X25519 points it flags as low-order or non-canonical are
+  also given to the library itself, which must refuse them.
 - **Formally-verified primitives.** ML-KEM and ML-DSA come from libcrux, which
   is verified with hax/F\*.
 - **Published vectors for the classical half.** X25519 (RFC 7748), HKDF-SHA256
@@ -480,6 +489,16 @@ El esquema detallado, el formato de los mensajes y los tamaños están en la
 - **Vectores ACVP del NIST.** El backend libcrux fijado se ejecuta contra los
   [vectores oficiales](https://github.com/usnistgov/ACVP-Server) de ML-KEM-768
   y ML-DSA-65: pasan **150 de 150**, en cada ejecución de CI.
+- **Vectores de Project Wycheproof.** El backend se ejecuta también contra los
+  vectores de [Wycheproof](https://github.com/C2SP/wycheproof) para X25519,
+  Ed25519, AES-256-GCM, HKDF-SHA256, ML-KEM-768 y ML-DSA-65, las entradas que
+  han roto implementaciones reales (puntos de orden bajo y no canónicos,
+  firmas maleables, claves no reducidas, firmas en el límite de cada cota):
+  pasan **1653 de 1653**. Otros diecisiete vectores de ML-DSA necesitan una
+  interfaz que el backend no expone y no se ejecutan. Las claves ML-KEM que
+  Wycheproof marca como inválidas y los puntos X25519 que señala como de
+  orden bajo o no canónicos se entregan además a la propia librería, que
+  debe rechazarlos.
 - **Primitivas formalmente verificadas.** ML-KEM y ML-DSA vienen de libcrux,
   verificado con hax/F\*.
 - **Vectores publicados para la mitad clásica.** X25519 (RFC 7748), HKDF-SHA256

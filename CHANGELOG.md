@@ -111,6 +111,11 @@ both versions run.
 
 - NIST ACVP vectors: 150 of 150, now including the ML-KEM-768 key-check
   vectors (encapsulation and decapsulation keys).
+- Project Wycheproof vectors for X25519, Ed25519, AES-256-GCM, HKDF-SHA256,
+  ML-KEM-768 and ML-DSA-65: 1653 of 1653. Seventeen ML-DSA vectors that need
+  the external-mu interface are not run. The invalid ML-KEM keys and the
+  low-order and non-canonical X25519 points among them are also given to the
+  library, which must refuse them.
 - Published test vectors for the classical half: X25519 (RFC 7748),
   HKDF-SHA256 (RFC 5869), Ed25519 (RFC 8032), AES-256-GCM (the GCM
   specification).
