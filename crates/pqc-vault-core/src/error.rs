@@ -12,9 +12,15 @@ use core::fmt;
 pub type Result<T> = core::result::Result<T, Error>;
 
 /// The single error type exposed by this crate. `Display` output is generic.
+///
+/// The enum is `non_exhaustive`: match with a wildcard arm, new variants can be
+/// added in a minor release.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
-    /// A key blob was malformed (bad magic/version/type/length).
+    /// A key blob was rejected: bad magic, version, type or length, or key
+    /// material that fails validation (an ML-KEM key that fails the FIPS 203
+    /// input checks, or a low-order X25519 public key).
     InvalidKey,
     /// A sealed message was structurally malformed (bad magic/version/length).
     InvalidCiphertext,
@@ -25,6 +31,9 @@ pub enum Error {
     VerificationFailed,
     /// The system RNG could not be read.
     RandomnessUnavailable,
+    /// The message is larger than a single sealed message can carry (the
+    /// AES-GCM limit of 2^36 - 32 bytes).
+    MessageTooLarge,
     /// An unexpected internal failure (should not occur with valid inputs).
     Internal,
 }
@@ -37,6 +46,7 @@ impl fmt::Display for Error {
             Error::DecryptionFailed => "decryption failed",
             Error::VerificationFailed => "verification failed",
             Error::RandomnessUnavailable => "system randomness unavailable",
+            Error::MessageTooLarge => "message too large",
             Error::Internal => "internal error",
         };
         f.write_str(msg)

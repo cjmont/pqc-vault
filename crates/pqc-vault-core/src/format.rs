@@ -38,13 +38,14 @@ const OFF_NONCE: usize = OFF_EPH_PK + X25519_PK;
 /// Total length of the fixed header (everything used as AAD).
 pub const HEADER_LEN: usize = OFF_NONCE + NONCE_LEN;
 
-/// Borrowed view of a parsed sealed message.
+/// Borrowed view of a parsed sealed message. The fixed-size fields are typed
+/// by length, so no later step can be handed a slice of the wrong size.
 pub struct Parsed<'a> {
     /// The full header bytes (used as AEAD AAD).
     pub header: &'a [u8],
-    pub mlkem_ct: &'a [u8],
-    pub eph_pk: &'a [u8],
-    pub nonce: &'a [u8],
+    pub mlkem_ct: &'a [u8; MLKEM_CT],
+    pub eph_pk: &'a [u8; X25519_PK],
+    pub nonce: &'a [u8; NONCE_LEN],
     /// AEAD ciphertext including the trailing GCM tag.
     pub body_and_tag: &'a [u8],
 }
@@ -78,11 +79,15 @@ pub fn parse(buf: &[u8]) -> Result<Parsed<'_>> {
     {
         return Err(Error::InvalidCiphertext);
     }
+    let (header, body_and_tag) = buf.split_at(HEADER_LEN);
+    // The length check above makes these infallible; they stay fallible so a
+    // future layout change can never turn into an out-of-bounds panic.
+    let field = Error::InvalidCiphertext;
     Ok(Parsed {
-        header: &buf[..HEADER_LEN],
-        mlkem_ct: &buf[OFF_MLKEM_CT..OFF_MLKEM_CT + MLKEM_CT],
-        eph_pk: &buf[OFF_EPH_PK..OFF_EPH_PK + X25519_PK],
-        nonce: &buf[OFF_NONCE..OFF_NONCE + NONCE_LEN],
-        body_and_tag: &buf[HEADER_LEN..],
+        header,
+        mlkem_ct: header[OFF_MLKEM_CT..].first_chunk().ok_or(field)?,
+        eph_pk: header[OFF_EPH_PK..].first_chunk().ok_or(field)?,
+        nonce: header[OFF_NONCE..].first_chunk().ok_or(field)?,
+        body_and_tag,
     })
 }

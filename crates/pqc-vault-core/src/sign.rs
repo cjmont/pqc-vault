@@ -42,6 +42,28 @@ pub const SIGNATURE_BLOB: usize = SIG_HDR + SIGN_RAW;
 /// Domain-separation context string for signing.
 const SIGN_CONTEXT: &[u8] = b"pqc-vault/v1/sign";
 
+/// An ML-DSA signing key that wipes itself on drop (the libcrux type does not).
+struct SigningKey(MLDSA65SigningKey);
+
+impl SigningKey {
+    /// Copy key material straight into the guarded buffer, so no unguarded
+    /// copy of the key is left behind.
+    fn from_slice(material: &[u8]) -> Result<Self> {
+        let mut key = SigningKey(MLDSA65SigningKey::zero());
+        if material.len() != SIGN_SK {
+            return Err(Error::InvalidKey);
+        }
+        key.0.as_mut_slice().copy_from_slice(material);
+        Ok(key)
+    }
+}
+
+impl Drop for SigningKey {
+    fn drop(&mut self) {
+        self.0.as_mut_slice().zeroize();
+    }
+}
+
 /// Generate an ML-DSA-65 signing keypair. Returns `(public_blob, secret_blob)`.
 ///
 /// Use this for the wallet identity keypair that authorizes transfers and login
@@ -58,8 +80,10 @@ const SIGN_CONTEXT: &[u8] = b"pqc-vault/v1/sign";
 /// # Ok::<(), pqc_vault::Error>(())
 /// ```
 pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
-    let seed = rng::array::<{ libcrux_ml_dsa::KEY_GENERATION_RANDOMNESS_SIZE }>()?;
-    let kp = ml_dsa_65::generate_key_pair(seed);
+    // The seed is the whole signing key in compressed form: wipe it like one.
+    let seed = rng::secret_array::<{ libcrux_ml_dsa::KEY_GENERATION_RANDOMNESS_SIZE }>()?;
+    let kp = ml_dsa_65::generate_key_pair(*seed);
+    let signing_key = SigningKey(kp.signing_key);
 
     let mut public = Vec::with_capacity(SIGN_PUBLIC_BLOB);
     keys::write_header(&mut public, KT_SIGN_PUBLIC);
@@ -67,7 +91,7 @@ pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
 
     let mut secret = Vec::with_capacity(SIGN_SECRET_BLOB);
     keys::write_header(&mut secret, KT_SIGN_SECRET);
-    secret.extend_from_slice(kp.signing_key.as_ref());
+    secret.extend_from_slice(signing_key.0.as_ref());
 
     Ok((public, secret))
 }
@@ -87,15 +111,12 @@ pub fn generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)> {
 /// ```
 pub fn sign(message: &[u8], secret_blob: &[u8]) -> Result<Vec<u8>> {
     keys::check_header(secret_blob, KT_SIGN_SECRET, SIGN_SECRET_BLOB)?;
-    let mut sk_bytes = [0u8; SIGN_SK];
-    sk_bytes.copy_from_slice(&secret_blob[HDR..]);
-    let signing_key = MLDSA65SigningKey::new(sk_bytes);
+    let signing_key = SigningKey::from_slice(&secret_blob[HDR..])?;
 
-    let randomness = rng::array::<{ libcrux_ml_dsa::SIGNING_RANDOMNESS_SIZE }>()?;
-    let signature = ml_dsa_65::sign(&signing_key, message, SIGN_CONTEXT, randomness)
+    // Hedged signing: fresh randomness per signature, wiped afterwards.
+    let randomness = rng::secret_array::<{ libcrux_ml_dsa::SIGNING_RANDOMNESS_SIZE }>()?;
+    let signature = ml_dsa_65::sign(&signing_key.0, message, SIGN_CONTEXT, *randomness)
         .map_err(|_| Error::Internal)?;
-
-    sk_bytes.zeroize();
 
     let mut out = Vec::with_capacity(SIGNATURE_BLOB);
     out.extend_from_slice(&SIG_MAGIC);

@@ -53,3 +53,59 @@ fn hkdf_sha256_rfc5869_case_1() {
         .unwrap();
     assert_eq!(okm.as_slice(), want.as_slice());
 }
+
+/// AES-256-GCM, test cases 14 and 16 of the GCM specification (McGrew and Viega).
+#[test]
+fn aes_256_gcm_spec_test_cases() {
+    use aes_gcm::aead::{Aead, KeyInit, Payload};
+    use aes_gcm::{Aes256Gcm, Nonce};
+
+    // Test case 14: all-zero key and IV, one zero block.
+    let out = Aes256Gcm::new_from_slice(&[0u8; 32])
+        .unwrap()
+        .encrypt(&Nonce::from([0u8; 12]), &[0u8; 16][..])
+        .unwrap();
+    assert_eq!(
+        hex::encode(out),
+        "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"
+    );
+
+    // Test case 16: 60-byte plaintext with associated data.
+    let key =
+        hex::decode("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308").unwrap();
+    let iv: [u8; 12] = hex::decode("cafebabefacedbaddecaf888")
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let pt = hex::decode(
+        "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72\
+         1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+    )
+    .unwrap();
+    let aad = hex::decode("feedfacedeadbeeffeedfacedeadbeefabaddad2").unwrap();
+    let want = "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa\
+                8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662\
+                76fc6ece0f4e1768cddf8853bb2d551b";
+
+    let cipher = Aes256Gcm::new_from_slice(&key).unwrap();
+    let out = cipher
+        .encrypt(
+            &Nonce::from(iv),
+            Payload {
+                msg: &pt,
+                aad: &aad,
+            },
+        )
+        .unwrap();
+    assert_eq!(hex::encode(&out), want);
+    let back = cipher
+        .decrypt(
+            &Nonce::from(iv),
+            Payload {
+                msg: &out,
+                aad: &aad,
+            },
+        )
+        .unwrap();
+    assert_eq!(back, pt);
+}
