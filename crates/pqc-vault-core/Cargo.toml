@@ -9,12 +9,13 @@ description = "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatur
 readme = "README.md"
 keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "cryptography"]
 categories = ["cryptography"]
-exclude = ["tests/vectors/*"]
+exclude = ["tests/"]
 
 [dependencies]
 libcrux-ml-kem = "0.0.13"
 libcrux-ml-dsa = "0.0.13"
 x25519-dalek = { version = "3.0", features = ["static_secrets"] }
+ed25519-dalek = "3.0"
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc", "zeroize"] }
 hkdf = "0.13.0"
 sha2 = { version = "0.11.3", features = ["zeroize"] }

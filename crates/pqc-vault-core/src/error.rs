@@ -34,6 +34,11 @@ pub enum Error {
     /// The message is larger than a single sealed message can carry (the
     /// AES-GCM limit of 2^36 - 32 bytes).
     MessageTooLarge,
+    /// A signing context longer than 255 bytes.
+    ContextTooLong,
+    /// The operation is not available for this key type: a signing context
+    /// with an ML-DSA-only (0.1.x) key, or deriving the public key from one.
+    Unsupported,
     /// An unexpected internal failure (should not occur with valid inputs).
     Internal,
 }
@@ -47,6 +52,8 @@ impl fmt::Display for Error {
             Error::VerificationFailed => "verification failed",
             Error::RandomnessUnavailable => "system randomness unavailable",
             Error::MessageTooLarge => "message too large",
+            Error::ContextTooLong => "context too long",
+            Error::Unsupported => "operation not supported for this key type",
             Error::Internal => "internal error",
         };
         f.write_str(msg)

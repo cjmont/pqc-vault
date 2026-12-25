@@ -14,7 +14,8 @@
 //! * Encryption (`seal` and `open`) is hybrid X25519 plus ML-KEM-768, then
 //!   HKDF-SHA256, then AES-256-GCM. An attacker has to break both the classical
 //!   and the post-quantum part.
-//! * Signatures (`sign` and `verify`) use ML-DSA-65, a post-quantum scheme.
+//! * Signatures (`sign` and `verify`) are hybrid Ed25519 plus ML-DSA-65. A
+//!   signature is valid only if both halves are, so a forger has to break both.
 //!
 //! Encryption and signing use separate keypairs. Never reuse one for the other.
 //!
@@ -84,6 +85,42 @@
 //!
 //! let packet = seal(note, &peer_public)?; // only the peer can open this
 //! assert!(!packet.is_empty());
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## Bind a sealed record to where it belongs
+//!
+//! Associated data is authenticated with the message but not stored in it. Use
+//! it to tie a blob to its row, tenant or field. A blob copied into another
+//! record then fails to open instead of decrypting to someone else's data.
+//!
+//! ```
+//! use pqc_vault::{generate_keypair, seal_with_aad, open_with_aad};
+//!
+//! let (vault_public, vault_secret) = generate_keypair()?;
+//! let sealed = seal_with_aad(b"4111111111111111", &vault_public, b"customer:8472/pan")?;
+//!
+//! assert_eq!(
+//!     open_with_aad(&sealed, &vault_secret, b"customer:8472/pan")?,
+//!     b"4111111111111111"
+//! );
+//! assert!(open_with_aad(&sealed, &vault_secret, b"customer:9999/pan").is_err());
+//! # Ok::<(), pqc_vault::Error>(())
+//! ```
+//!
+//! ## One signature, one purpose
+//!
+//! A context names what a signature is for. A signature made to answer a login
+//! challenge does not verify as a transfer order, whatever the signed bytes.
+//!
+//! ```
+//! use pqc_vault::{generate_signing_keypair, sign_with_context, verify_with_context};
+//!
+//! let (id_public, id_secret) = generate_signing_keypair()?;
+//! let signature = sign_with_context(b"4f2a9c", &id_secret, b"login")?;
+//!
+//! assert!(verify_with_context(b"4f2a9c", &signature, &id_public, b"login")?);
+//! assert!(!verify_with_context(b"4f2a9c", &signature, &id_public, b"transfer")?);
 //! # Ok::<(), pqc_vault::Error>(())
 //! ```
 //!
@@ -208,6 +245,20 @@
 //! # Ok::<(), pqc_vault::Error>(())
 //! ```
 //!
+//! ## Upgrading from 0.1.x
+//!
+//! Everything 0.1.x produced keeps working: its key blobs, its sealed messages
+//! and its signatures are still opened and verified. What changes is what a
+//! 0.2 build *writes* by default, which a 0.1.x build cannot read:
+//!
+//! * [`seal`] writes suite 2. Until every reader runs 0.2 or newer, call
+//!   [`seal_v1`].
+//! * [`generate_signing_keypair`] makes hybrid keys. For verifiers still on
+//!   0.1.x, call [`generate_signing_keypair_ml_dsa`]. Existing ML-DSA-only
+//!   keys keep signing exactly as before.
+//!
+//! Upgrade the readers and verifiers first, then the writers and signers.
+//!
 //! ## Key custody
 //!
 //! This crate does not store keys. The secret keys are the sensitive material.
@@ -218,8 +269,8 @@
 //!
 //! * ML-KEM-768 (FIPS 203) via `libcrux-ml-kem`, formally verified (hax/F*).
 //! * ML-DSA-65 (FIPS 204) via `libcrux-ml-dsa`, formally verified.
-//! * X25519 via `x25519-dalek`, AES-256-GCM via `aes-gcm`, HKDF-SHA256 via
-//!   `hkdf` and `sha2`.
+//! * X25519 via `x25519-dalek`, Ed25519 via `ed25519-dalek`, AES-256-GCM via
+//!   `aes-gcm`, HKDF-SHA256 via `hkdf` and `sha2`.
 
 mod error;
 mod format;
@@ -229,9 +280,46 @@ mod rng;
 mod sign;
 
 pub use error::{Error, Result};
-pub use hybrid::{open, seal};
+pub use hybrid::{open, open_with_aad, seal, seal_v1, seal_with_aad};
 pub use keys::generate_keypair;
-pub use sign::{generate_signing_keypair, sign, verify};
+pub use sign::{
+    generate_signing_keypair, generate_signing_keypair_ml_dsa, sign, sign_with_context, verify,
+    verify_with_context,
+};
+
+/// Recompute the public-key blob that belongs to a secret-key blob.
+///
+/// Works for encryption secret keys and for hybrid signing secret keys. Use it
+/// to recover a lost public key, or to check that a public key you were handed
+/// really pairs with a secret key you hold.
+///
+/// Returns [`Error::Unsupported`] for an ML-DSA-only (0.1.x) signing key,
+/// whose public key cannot be recomputed from the stored secret, and
+/// [`Error::InvalidKey`] for anything that is not a secret-key blob.
+///
+/// # Example
+///
+/// ```
+/// use pqc_vault::{generate_keypair, generate_signing_keypair, public_key_from_secret};
+///
+/// let (vault_public, vault_secret) = generate_keypair()?;
+/// assert_eq!(public_key_from_secret(&vault_secret)?, vault_public);
+///
+/// let (id_public, id_secret) = generate_signing_keypair()?;
+/// assert_eq!(public_key_from_secret(&id_secret)?, id_public);
+/// # Ok::<(), pqc_vault::Error>(())
+/// ```
+pub fn public_key_from_secret(secret_blob: &[u8]) -> Result<Vec<u8>> {
+    match keys::key_type(secret_blob)? {
+        keys::KT_KEM_SECRET => hybrid::kem_public_from_secret(secret_blob),
+        keys::KT_HSIGN_SECRET => sign::hybrid_public_from_secret(secret_blob),
+        keys::KT_SIGN_SECRET => {
+            keys::check_header(secret_blob, keys::KT_SIGN_SECRET, sign::SIGN_SECRET_BLOB)?;
+            Err(Error::Unsupported)
+        }
+        _ => Err(Error::InvalidKey),
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -272,7 +360,7 @@ mod tests {
         let sealed = seal(b"x", &pk).unwrap();
         assert_eq!(&sealed[0..4], b"PQCV");
         assert_eq!(sealed[4], 1); // version
-        assert_eq!(sealed[5], 1); // suite
+        assert_eq!(sealed[5], 2); // suite
         assert_eq!(sealed[6], 0); // flags
                                   // header + tag + 1 byte payload
         assert_eq!(sealed.len(), format::HEADER_LEN + format::TAG_LEN + 1);
@@ -331,9 +419,15 @@ mod tests {
     #[test]
     fn signing_keypair_blob_sizes() {
         let (pk, sk) = generate_signing_keypair().unwrap();
+        assert_eq!(pk.len(), sign::HSIGN_PUBLIC_BLOB);
+        assert_eq!(sk.len(), sign::HSIGN_SECRET_BLOB);
+        assert_eq!(&pk[0..4], b"PQCK");
+        assert_eq!(pk[5], keys::KT_HSIGN_PUBLIC);
+        assert_eq!(sk[5], keys::KT_HSIGN_SECRET);
+
+        let (pk, sk) = generate_signing_keypair_ml_dsa().unwrap();
         assert_eq!(pk.len(), sign::SIGN_PUBLIC_BLOB);
         assert_eq!(sk.len(), sign::SIGN_SECRET_BLOB);
-        assert_eq!(&pk[0..4], b"PQCK");
         assert_eq!(pk[5], keys::KT_SIGN_PUBLIC);
         assert_eq!(sk[5], keys::KT_SIGN_SECRET);
     }

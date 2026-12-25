@@ -12,6 +12,11 @@ license = "Apache-2.0"
 authors = ["carlosmontanor"]
 repository = "https://github.com/cjmont/pqc-vault"
 
+# Dependencies are optimized in dev and test builds too: the unoptimized lattice
+# arithmetic makes the exhaustive tamper tests take minutes instead of seconds.
+[profile.dev.package."*"]
+opt-level = 3
+
 [profile.release]
 lto = true
 codegen-units = 1
