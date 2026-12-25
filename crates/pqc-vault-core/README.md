@@ -12,7 +12,12 @@
 
 - **Encryption** (`seal`/`open`): **hybrid** X25519 (classical) + ML-KEM-768
   (post-quantum) → HKDF-SHA256 → AES-256-GCM. An attacker must break **both**.
-- **Signatures** (`sign`/`verify`): ML-DSA-65 (post-quantum).
+- **Signatures** (`sign`/`verify`): **hybrid** Ed25519 (classical) + ML-DSA-65
+  (post-quantum). A signature is valid only if **both** halves verify.
+
+🇪🇸 **Cifrado** híbrido X25519 + ML-KEM-768 y **firmas** híbridas Ed25519 +
+ML-DSA-65: en los dos casos un atacante tiene que romper el algoritmo clásico
+**y** el post-cuántico.
 
 ## Install
 
@@ -20,21 +25,40 @@
 cargo add pqc-vault
 ```
 
+Rust 1.89 or newer · Rust 1.89 o superior.
+
 ## API
 
 | Function | Description |
 | --- | --- |
 | `generate_keypair() -> Result<(Vec<u8>, Vec<u8>)>` | Hybrid **encryption** keypair `(public, secret)`. |
-| `seal(data: &[u8], recipient_public: &[u8]) -> Result<Vec<u8>>` | Encrypt `data` to a recipient public key. |
-| `open(sealed: &[u8], recipient_secret: &[u8]) -> Result<Vec<u8>>` | Decrypt with the recipient secret key. |
-| `generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)>` | ML-DSA-65 **signing** keypair `(public, secret)`. |
-| `sign(message: &[u8], secret: &[u8]) -> Result<Vec<u8>>` | Sign a message. |
-| `verify(message: &[u8], signature: &[u8], public: &[u8]) -> Result<bool>` | Verify a signature (`Ok(false)` if invalid). |
+| `seal(data, recipient_public) -> Result<Vec<u8>>` | Encrypt `data` to a recipient public key. |
+| `open(sealed, recipient_secret) -> Result<Vec<u8>>` | Decrypt with the recipient secret key. |
+| `seal_with_aad(data, recipient_public, aad) -> Result<Vec<u8>>` | Encrypt and bind the message to associated data. |
+| `open_with_aad(sealed, recipient_secret, aad) -> Result<Vec<u8>>` | Decrypt; fails unless `aad` is the same. |
+| `generate_signing_keypair() -> Result<(Vec<u8>, Vec<u8>)>` | Hybrid **signing** keypair `(public, secret)`. |
+| `sign(message, secret) -> Result<Vec<u8>>` | Sign a message. |
+| `verify(message, signature, public) -> Result<bool>` | Verify a signature (`Ok(false)` if invalid). |
+| `sign_with_context(message, secret, context) -> Result<Vec<u8>>` | Sign for one purpose (`context`, up to 255 bytes). |
+| `verify_with_context(message, signature, public, context) -> Result<bool>` | Verify; `Ok(false)` under any other context. |
+| `public_key_from_secret(secret) -> Result<Vec<u8>>` | Recompute the public key of a secret key. |
+| `seal_v1`, `generate_signing_keypair_ml_dsa` | Write the 0.1.x formats, for peers not upgraded yet. |
 
-All inputs/outputs are bytes. Keys, ciphertexts and signatures are self-describing
-versioned blobs — the wrong key type or a tampered ciphertext fails cleanly with a
-single generic error (no padding/decryption oracle). Encryption and signature use
-**separate** keypairs.
+All inputs/outputs are bytes (`&[u8]` in, `Vec<u8>` out). Keys, ciphertexts and
+signatures are self-describing versioned blobs — the wrong key type or a tampered
+ciphertext fails cleanly with a single generic error (no padding/decryption
+oracle). Encryption and signature use **separate** keypairs.
+
+Errors are the `pqc_vault::Error` enum (`InvalidKey`, `InvalidCiphertext`,
+`DecryptionFailed`, `MessageTooLarge`, `ContextTooLong`, `Unsupported`,
+`RandomnessUnavailable`, `Internal`, ...). It is `#[non_exhaustive]`: keep a
+wildcard arm when matching.
+
+🇪🇸 Todo son bytes. Claves, cifrados y firmas son blobs versionados que se
+describen a sí mismos: una clave del tipo equivocado o un cifrado manipulado
+fallan con un único error genérico. Cifrado y firma usan pares de claves
+**distintos**. Los errores son el enum `pqc_vault::Error`, que es
+`#[non_exhaustive]`.
 
 ---
 
@@ -63,7 +87,8 @@ let ciphertext = seal(record, &vault_public)?;
 
 // Vault service (holds vault_secret): read it back when authorized.
 let plaintext = open(&ciphertext, &vault_secret)?;
-assert_eq!(plaintext, record);```
+assert_eq!(plaintext, record);
+```
 
 ### 2. Send data to a partner / another service · Enviar datos a un tercero
 
@@ -84,7 +109,8 @@ let (partner_public, _partner_secret) = generate_keypair()?;
 // You: seal the payload to the partner's public key and send the bytes.
 let payload = br#"{"kyc":"passport:123","score":740}"#;
 let package = seal(payload, &partner_public)?;
-// transmit `package`; only the partner can open() it with _partner_secret```
+// transmit `package`; only the partner can open() it with _partner_secret
+```
 
 ### 3. Sign a payment order (authenticity + non-repudiation) · Firmar una orden de pago
 
@@ -105,7 +131,8 @@ let signature = sign(order, &signer_secret)?;
 // Downstream: only execute if the signature is valid for this exact order.
 assert!(verify(order, &signature, &signer_public)?);
 let tampered = br#"{"from":"acct_1","to_iban":"DE89370400440532013000","eur":9999}"#;
-assert!(!verify(tampered, &signature, &signer_public)?); // false — rejected```
+assert!(!verify(tampered, &signature, &signer_public)?); // false — rejected
+```
 
 ### 4. Sign **and** encrypt (the combined fintech flow) · Firmar y cifrar a la vez
 
@@ -130,7 +157,8 @@ let ciphertext = seal(pii, &enc_pub)?;     // PII travels encrypted
 // Receiver: verify the order, then decrypt the PII.
 assert!(verify(order, &signature, &sig_pub)?);
 let pii_back = open(&ciphertext, &enc_sec)?;
-assert_eq!(pii_back, pii);```
+assert_eq!(pii_back, pii);
+```
 
 ### 5. Tamper detection · Detección de manipulación
 
@@ -145,7 +173,47 @@ let (pk, sk) = generate_keypair()?;
 let mut ct = seal(b"balance: 42000 EUR", &pk)?;
 let last = ct.len() - 1;
 ct[last] ^= 0x01;                      // flip one bit of the GCM tag
-assert!(open(&ct, &sk).is_err());     // rejected```
+assert!(open(&ct, &sk).is_err());     // rejected
+```
+
+### 6. Tie a ciphertext to its record · Atar un cifrado a su registro
+
+🇬🇧 Associated data is authenticated with the message but not stored in it. Seal
+each record with its own identifier: a blob copied to another row does not open
+there.
+
+🇪🇸 Los datos asociados se autentican con el mensaje pero no se guardan en él.
+Cifra cada registro con su identificador: un blob copiado a otra fila no se abre
+allí.
+
+```rust
+use pqc_vault::{generate_keypair, seal_with_aad, open_with_aad};
+
+let (pk, sk) = generate_keypair()?;
+let sealed = seal_with_aad(b"iban: ES91...", &pk, b"customer:c_842/iban")?;
+
+assert_eq!(open_with_aad(&sealed, &sk, b"customer:c_842/iban")?, b"iban: ES91...");
+assert!(open_with_aad(&sealed, &sk, b"customer:c_001/iban").is_err()); // moved: rejected
+```
+
+### 7. One signature, one purpose · Una firma, un solo propósito
+
+🇬🇧 The context says what a signature is for. A signed login challenge cannot be
+replayed as a payment order.
+
+🇪🇸 El contexto dice para qué es una firma. Un reto de login firmado no se puede
+reutilizar como orden de pago.
+
+```rust
+use pqc_vault::{generate_signing_keypair, sign_with_context, verify_with_context};
+
+let (public, secret) = generate_signing_keypair()?;
+let order = br#"{"to_iban":"DE89370400440532013000","eur":1000}"#;
+let signature = sign_with_context(order, &secret, b"payment-order")?;
+
+assert!(verify_with_context(order, &signature, &public, b"payment-order")?);
+assert!(!verify_with_context(order, &signature, &public, b"login")?); // other purpose
+```
 
 ---
 
@@ -232,6 +300,40 @@ let envelope = seal(message, &recipient_public)?;
 assert_eq!(open(&envelope, &recipient_secret)?, message);
 ```
 
+## Upgrading from 0.1.x · Actualizar desde 0.1.x
+
+🇬🇧 0.2.0 reads everything 0.1.x wrote: ciphertexts, keys and signatures keep
+working. What it **writes** by default is new, and 0.1.x cannot read it:
+
+- `seal` writes suite 2 (it binds the recipient public key and supports
+  associated data). While 0.1.x readers remain, write with `seal_v1`.
+- `generate_signing_keypair` returns a hybrid Ed25519 + ML-DSA-65 keypair
+  (public 1990 bytes, secret 70 bytes, signature 3379 bytes). `sign` and
+  `verify` follow the key they are given, so ML-DSA-65 keys from 0.1.x keep
+  signing and verifying. For 0.1.x verifiers, use
+  `generate_signing_keypair_ml_dsa`.
+- `Error` is `#[non_exhaustive]` and has new variants. `seal` now returns
+  `InvalidKey` for a public key that fails validation.
+- Encryption keys do not change. Rust 1.89 or newer.
+
+Upgrade readers and verifiers first, then writers.
+
+🇪🇸 0.2.0 lee todo lo que escribió 0.1.x: cifrados, claves y firmas siguen
+funcionando. Lo que **escribe** por defecto es nuevo y 0.1.x no lo puede leer:
+
+- `seal` escribe la suite 2 (liga la clave pública del destinatario y admite
+  datos asociados). Mientras queden lectores con 0.1.x, escribe con `seal_v1`.
+- `generate_signing_keypair` devuelve un par híbrido Ed25519 + ML-DSA-65
+  (pública 1990 bytes, secreta 70 bytes, firma 3379 bytes). `sign` y `verify`
+  siguen a la clave que reciben, así que las claves ML-DSA-65 de 0.1.x siguen
+  firmando y verificando. Para verificadores con 0.1.x, usa
+  `generate_signing_keypair_ml_dsa`.
+- `Error` es `#[non_exhaustive]` y tiene variantes nuevas. `seal` ahora
+  devuelve `InvalidKey` si la clave pública no supera la validación.
+- Las claves de cifrado no cambian. Rust 1.89 o superior.
+
+Actualiza primero quien lee y verifica, y después quien escribe.
+
 ## Key management (read this) · Gestión de claves (léelo)
 
 🇬🇧 pqc-vault does **not** store keys for you. The **secret key is the crown jewel**:
@@ -246,11 +348,21 @@ aleatoriedad viene del CSPRNG del sistema (`getrandom`).
 
 - **ML-KEM-768** (FIPS 203) via `libcrux-ml-kem` — formally verified (hax/F\*).
 - **ML-DSA-65** (FIPS 204) via `libcrux-ml-dsa` — formally verified.
-- **X25519** (`x25519-dalek`), **AES-256-GCM** (`aes-gcm`), **HKDF-SHA256**
-  (`hkdf` + `sha2`).
+- **X25519** (`x25519-dalek`), **Ed25519** (`ed25519-dalek`), **AES-256-GCM**
+  (`aes-gcm`), **HKDF-SHA256** (`hkdf` + `sha2`).
 
-The pinned backend is validated byte-for-byte against the official NIST ACVP
-vectors for ML-KEM-768 and ML-DSA-65.
+The pinned backend is checked byte-for-byte against the official NIST ACVP
+vectors for ML-KEM-768 and ML-DSA-65 (150 of 150), and the classical primitives
+against their published test vectors. How the hybrid schemes are built, the wire
+formats and everything that is tested are described in the
+[repository](https://github.com/cjmont/pqc-vault#readme); changes in the
+[changelog](https://github.com/cjmont/pqc-vault/blob/main/CHANGELOG.md).
+
+🇪🇸 El backend fijado se comprueba byte a byte contra los vectores ACVP oficiales
+del NIST para ML-KEM-768 y ML-DSA-65 (150 de 150), y las primitivas clásicas
+contra sus vectores publicados. La construcción híbrida, los formatos y todo lo
+que se prueba están en el
+[repositorio](https://github.com/cjmont/pqc-vault#readme).
 
 > This is the Rust core; a Node.js package with the same name is published on npm.
 > It implements standard algorithms via a verified backend but is **not** a FIPS

@@ -4,7 +4,124 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+The crate (crates.io) and the npm package share one version number from 0.1.5 on.
+
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-24
+
+0.2.0 reads everything 0.1.x wrote. What it writes by default is new, and 0.1.x
+cannot read it: see "Upgrading from 0.1.x" before deploying to a system where
+both versions run.
+
+### Upgrading from 0.1.x
+
+- **Sealed messages.** `seal` now writes suite 2. `open` reads suite 1 and
+  suite 2, so nothing stored has to be re-encrypted. A 0.1.x reader rejects
+  suite 2 cleanly (invalid ciphertext). Upgrade every reader first, or keep
+  writing the old format meanwhile with `seal(data, key, { suite: 1 })`
+  (Rust: `seal_v1`).
+- **Encryption keys** do not change. Existing key pairs keep working.
+- **Signing keys.** `generateSigningKeypair()` now returns a hybrid
+  Ed25519 + ML-DSA-65 key pair, and its signatures are hybrid. Existing
+  ML-DSA-65 keys and signatures keep working: `sign` and `verify` follow the
+  key they are given. A 0.1.x verifier cannot use hybrid keys; for those, keep
+  generating `generateSigningKeypair({ algorithm: "ml-dsa-65" })`
+  (Rust: `generate_signing_keypair_ml_dsa`).
+- **Sizes.** A hybrid signature is 3379 bytes (was 3315), a hybrid signing
+  public key 1990 bytes (was 1958) and its secret key 70 bytes (was 4038).
+  Encryption keys and the 1155 bytes a sealed message adds are unchanged.
+- **Node errors.** Every failure is now a `PqcVaultError` with a stable `code`
+  (`ERR_PQC_...`). Code that matched on `error.code === "GenericFailure"` or on
+  message text must switch to the new codes. A wrong argument type now rejects
+  the returned promise instead of throwing synchronously.
+- **Rust errors.** `Error` is `#[non_exhaustive]` and has three new variants
+  (`MessageTooLarge`, `ContextTooLong`, `Unsupported`): add a wildcard arm to
+  exhaustive matches.
+- **Requirements.** Node.js 20 or newer (was 18). Rust 1.89 or newer.
+
+### Security
+
+- **Public keys are validated before use.** `seal` now refuses an ML-KEM-768
+  encapsulation key that fails the input check of FIPS 203 (section 7.2), an
+  X25519 key that is not canonically encoded, and an X25519 key of low order.
+  Before, such keys were accepted; with a low-order X25519 key the classical
+  half of the hybrid contributed a value anyone can compute.
+- **Secret keys are validated before use.** Decoding a secret key runs the
+  decapsulation-key check of FIPS 203 (section 7.3), and `open` refuses a
+  message whose ephemeral X25519 key is of low order.
+- **A sealed message is tied to the key it was sealed to (suite 2).** The key
+  derivation now includes a hash of the recipient public key. In suite 1 two
+  different encodings of a public key led to the same message key.
+- **Signatures are hybrid.** A signature made with a 0.2.0 key is valid only if
+  its Ed25519 half and its ML-DSA-65 half both verify, so forging one takes
+  breaking both. 0.1.x signatures were ML-DSA-65 only.
+- **Secrets are wiped on every path.** Shared secrets, derived keys, seeds and
+  decoded secret keys are zeroized when they go out of scope, on error paths
+  too. This is best effort: it covers the copies this library holds, not the
+  ones your application keeps.
+- **A panic no longer takes the Node process down.** The addon was built with
+  `panic = "abort"`; a panic anywhere in native code ended the process. Panics
+  now unwind, are caught at the boundary, and reject the promise with
+  `ERR_PQC_INTERNAL`.
+- Messages above the AES-GCM limit (2^36 - 32 bytes) are refused with
+  `MessageTooLarge` instead of being encrypted.
+- Dependencies: `aes-gcm` 0.11, `ed25519-dalek` 3.0, `getrandom` 0.4, on top of
+  the updates in 0.1.5. `cargo audit` reports no vulnerabilities.
+
+### Added
+
+- **Associated data.** `seal(data, key, { aad })` and
+  `open(sealed, key, { aad })` (Rust: `seal_with_aad`, `open_with_aad`).
+  The bytes are authenticated with the message but not stored in it; a blob
+  moved to another record, tenant or field fails to open.
+- **Signature context.** `sign(message, key, { context })` and
+  `verify(message, signature, key, { context })` (Rust: `sign_with_context`,
+  `verify_with_context`), up to 255 bytes. A signature only verifies under the
+  context it was made with.
+- `publicKeyFromSecret(secretKey)` (Rust: `public_key_from_secret`) recomputes
+  the public key of an encryption or hybrid signing secret key.
+- Node: `PqcVaultError` and the `PqcVaultErrorCode` type, exported.
+- Prebuilt binaries for four more platforms: Linux musl (Alpine) on x64 and
+  arm64, macOS on Intel, Windows on arm64. Eight in total.
+
+### Changed
+
+- Node: the two glibc binaries are linked against an old glibc, so they load on
+  distributions older than the build machine.
+- Node: `exports` carries separate type declarations for `import` and
+  `require`.
+- Node: the supported range is tested on Node 20, 22, 24 and 26.
+- Rust: the crate declares `rust-version = "1.89"`.
+
+### Verification
+
+- NIST ACVP vectors: 150 of 150, now including the ML-KEM-768 key-check
+  vectors (encapsulation and decapsulation keys).
+- Published test vectors for the classical half: X25519 (RFC 7748),
+  HKDF-SHA256 (RFC 5869), Ed25519 (RFC 8032), AES-256-GCM (the GCM
+  specification).
+- An independent re-implementation of both suites and of the hybrid signature
+  inside the test suite: what the library produces is opened and verified by
+  it, and the reverse.
+- Every single-bit change of a sealed message and of a secret key is tried;
+  every low-order X25519 point is tried on both sides; truncated, extended and
+  randomly corrupted inputs never panic and never open.
+- Interoperability fixtures written by 0.1.4 and by 0.2.0 are read on every
+  run, and a published 0.1.x was exercised against 0.2.0 in both directions.
+
+### Build and release
+
+- CI runs the core tests on x86-64 and arm64 (Linux, macOS, Windows), checks
+  the minimum Rust version, runs `cargo audit`, and builds all eight binaries
+  and runs the Node tests against each one on its own platform. It also runs
+  weekly.
+- A release runs the tests and the advisory check first, refuses a tag that
+  does not match every version in the repository, publishes the crate and the
+  npm packages from the same tag, and then installs the published package on
+  four platforms and runs it.
+- Actions are pinned by commit. Dependabot watches Cargo, npm, the actions and
+  the build image.
 
 ## [0.1.5] - 2026-12-24
 
@@ -34,6 +151,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   so a dependency bump that changed the classical half would fail the build.
 - Rust 1.88 or newer is required to build the crate (from libcrux 0.0.13 and `sha2` 0.11.3).
 
+## [0.1.4] - 2026-07-06
+
+Crate only (crates.io); no code change.
+
+- Documentation: examples for healthcare, legal e-signature, government
+  credentials, firmware signing and messaging.
+
+## [0.1.3] - 2026-07-06
+
+Crate only (crates.io); no code change.
+
+- Documentation: a runnable rustdoc example on every public function.
+
+## [0.1.2] - 2026-07-06
+
+Crate only (crates.io); no code change.
+
+- Documentation: detailed usage examples in the crate README.
+
+## [0.1.1] - 2026-06-14
+
+- npm: re-release of 0.1.0 with valid build provenance. No code change.
+- The Rust core is published to crates.io as `pqc-vault` (2026-07-06).
+
 ## [0.1.0] - 2026-06-14
 
 ### Added
@@ -58,5 +199,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Release pipeline with multi-platform prebuilds, **npm provenance** (SLSA), and
   **cosign** keyless signing of prebuilt binaries.
 
-[Unreleased]: https://github.com/cjmont/pqc-vault/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cjmont/pqc-vault/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cjmont/pqc-vault/compare/v0.1.5...v0.2.0
+[0.1.5]: https://github.com/cjmont/pqc-vault/compare/v0.1.1...v0.1.5
+[0.1.4]: https://crates.io/crates/pqc-vault/0.1.4
+[0.1.3]: https://crates.io/crates/pqc-vault/0.1.3
+[0.1.2]: https://crates.io/crates/pqc-vault/0.1.2
+[0.1.1]: https://github.com/cjmont/pqc-vault/releases/tag/v0.1.1
 [0.1.0]: https://github.com/cjmont/pqc-vault/releases/tag/v0.1.0
