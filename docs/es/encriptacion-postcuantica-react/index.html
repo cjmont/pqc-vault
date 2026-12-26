@@ -65,6 +65,8 @@ thead th{background:var(--soft)}
 figure{margin:1.6rem 0}
 .figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .figure img{display:block;width:100%;min-width:34rem;height:auto}
+.shot{background:#f4f6f7}
+.shot img{min-width:0;max-width:650px;margin:0 auto}
 figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
@@ -166,6 +168,12 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
    "image": [
+    "https://cjmont.github.io/pqc-vault/figures/browser-flow-react.es.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-wire.es.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-load-react.es.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-timing.es.svg",
+    "https://cjmont.github.io/pqc-vault/shots/react-form.png",
+    "https://cjmont.github.io/pqc-vault/shots/react-delivered.png",
     "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
    ],
    "about": {
@@ -298,7 +306,15 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <section id="goal">
 <h2>Qué vas a construir</h2>
 <p>Un formulario de React que cifra dentro del navegador lo que escribe el usuario, de modo que solo tu servidor pueda leerlo. La página sella el texto con la clave pública del servidor, envía los bytes sellados y comprueba un recibo firmado. El servidor abre el mensaje con una clave secreta que nunca llega al navegador.</p>
+<figure>
+<div class="figure shot"><img src="../../shots/react-form.png" alt="Captura de la página del ejemplo, titulada pqc-vault in React. Bajo una frase que dice que lo que escribes se cifra en esta página con la clave pública del servidor, un cuadro llamado Message contiene el texto IBAN ES91 2100 0418 4502 0005 1332, y debajo hay un botón, Send encrypted." width="650" height="431" loading="lazy" decoding="async"></div>
+<figcaption>El formulario del ejemplo, con un mensaje escrito y todavía sin enviar.</figcaption>
+</figure>
 <p>El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el texto. En el navegador se ejecuta como WebAssembly, compilado a partir del mismo código Rust que el paquete de Node.js. Cada archivo de esta página forma parte de un <a href="https://github.com/cjmont/pqc-vault/tree/main/examples/react">proyecto de ejemplo del repositorio</a>, hecho con React 19.3 y Vite 8, con una prueba que lo maneja en un navegador real.</p>
+<figure>
+<div class="figure"><img src="../../figures/browser-flow-react.es.svg" alt="Diagrama de secuencia del ejemplo. La página, en el navegador, tiene pqc-vault/web y dos claves públicas; sus archivos son src/SecureForm.tsx y src/vault.ts. El servidor, server.mjs, tiene pqc-vault y las dos claves secretas. 1: la página sella el mensaje con seal(), y 34 bytes de texto pasan a 1189 bytes. 2: la página los envía con fetch como POST /api/messages, con el tipo application/octet-stream. 3: el servidor abre el mensaje con open() y obtiene los 34 bytes, o responde 400. 4: el servidor firma un recibo con sign(), una firma de 3379 bytes. 5: el servidor responde 200 con los 3379 bytes del recibo. 6: la página comprueba el recibo con verify(), que da true para estos mismos bytes. 7: el formulario avisa al usuario de que el mensaje se entregó." width="680" height="684" loading="lazy" decoding="async"></div>
+<figcaption>Lo que hacen la página y el servidor, en orden, cuando el usuario envía el formulario.</figcaption>
+</figure>
 </section>
 
 <section id="why">
@@ -520,6 +536,11 @@ for (const [name, secret, published] of [
     return response.writeHead(200, { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; }).end(receipt);
   }</code></pre>
 <p>El servidor no tiene que ser Node.js. Los bytes sellados tienen el mismo formato en todos los paquetes de pqc-vault, así que un servicio en Python, Java o Rust abre lo que selló la página.</p>
+<p>Para el mensaje de la primera imagen, 34 bytes de texto, la petición lleva 1189 bytes y la respuesta 3379. La prueba del ejemplo comprueba que el texto no está entre los bytes de la petición.</p>
+<figure>
+<div class="figure"><img src="../../figures/browser-wire.es.svg" alt="Gráfico de barras en bytes, a escala. El texto escrito en el formulario ocupa 34 bytes y nunca sale de la página como texto. La petición, que es el mensaje sellado, ocupa 1189 bytes: texto cifrado de ML-KEM-768 1088, clave X25519 32, y 69 de cabecera, nonce, etiqueta y el texto cifrado. La respuesta, que es el recibo, ocupa 3379 bytes: firma ML-DSA-65 3309, firma Ed25519 64, cabecera 6." width="680" height="348" loading="lazy" decoding="async"></div>
+<figcaption>Los bytes de la petición y de la respuesta del ejemplo, por tipo.</figcaption>
+</figure>
 </section>
 
 <section id="security">
@@ -541,6 +562,7 @@ for (const [name, secret, published] of [
   &quot;frame-ancestors 'none'&quot;,
 ].join(&quot;; &quot;);</code></pre>
 <p><code>'wasm-unsafe-eval'</code> permite que la página compile WebAssembly. A pesar de su nombre, no permite <code>eval()</code>. Sin ese valor, una página con una política <code>script-src</code> no puede arrancar la librería, y todas las llamadas fallan con el código <code>ERR_PQC_WASM_UNAVAILABLE</code>. No añadas <code>'unsafe-eval'</code> para arreglarlo.</p>
+<p>La hoja de estilos del ejemplo es un archivo del mismo origen, que <code>default-src 'self'</code> permite. Los estilos y los scripts en línea no están permitidos.</p>
 <h3>Sellar no dice quién envió el mensaje</h3>
 <p>La clave pública es pública, así que cualquiera puede enviar a tu servidor un mensaje sellado, con tu página o sin ella. Autentica al usuario como en cualquier otra petición, limita el tamaño del cuerpo y valida el contenido después de abrirlo. El ejemplo acepta 64 KiB como máximo y responde 400 a todo lo que no se abre, sin decir por qué.</p>
 <h3>Que el texto sin cifrar viva poco</h3>
@@ -556,6 +578,10 @@ npm run keys
 npm run build
 npm start</code></pre>
 <p>Abre la dirección que imprime <code>npm start</code>, escribe un mensaje y envíalo. La página responde con el número de bytes que viajaron, que es la longitud del texto más 1155, y dice que el recibo se verificó. La terminal del servidor dice que abrió un mensaje, y nunca lo que decía.</p>
+<figure>
+<div class="figure shot"><img src="../../shots/react-delivered.png" alt="Captura de la misma página después de pulsar Send encrypted. El cuadro llamado Message está vacío otra vez y, bajo el botón, una línea dice Delivered: 1189 encrypted bytes, receipt verified." width="650" height="491" loading="lazy" decoding="async"></div>
+<figcaption>Después de enviar: el formulario dice cuántos bytes viajaron y que el recibo se verificó. React vacía el cuadro cuando termina la acción.</figcaption>
+</figure>
 <p>Para desarrollar, deja <code>npm start</code> en marcha y ejecuta <code>npm run dev</code> en otra terminal. Vite sirve la página con recarga en caliente y reenvía <code>/api</code> al servidor. <code>npm test</code> maneja las dos configuraciones en Chromium con Playwright.</p>
 </section>
 
@@ -565,13 +591,22 @@ npm start</code></pre>
 <div class="table"><table>
 <thead><tr><td></td><th scope="col">Medido</th></tr></thead>
 <tbody>
-<tr><th scope="row">Chunk de la librería, cargado en el primer uso</th><td>291 KB, 214 KB con gzip</td></tr>
-<tr><th scope="row">Primera llamada en una página, que arranca el WebAssembly</th><td>de 11 a 49 ms entre Chromium 161, Firefox 162 y WebKit 27.2</td></tr>
-<tr><th scope="row"><code>seal</code> u <code>open</code> de 1 KiB después de la primera llamada</th><td>menos de 1 ms</td></tr>
+<tr><th scope="row">La página al abrirse: React, la aplicación y las dos claves públicas</th><td>227 kB, 73 kB con gzip</td></tr>
+<tr><th scope="row">Chunk de la librería, cargado en el primer uso</th><td>292 kB, 215 kB con gzip</td></tr>
+<tr><th scope="row">Primera llamada en una página nueva, que arranca el WebAssembly</th><td>15 ms en Chromium 161, 16 ms en Firefox 162, 59 ms en WebKit 27.2</td></tr>
+<tr><th scope="row"><code>seal</code> u <code>open</code> de 1 KiB después de la primera llamada</th><td>menos de medio milisegundo</td></tr>
 <tr><th scope="row">Lo que <code>seal</code> añade a un mensaje</th><td>1155 bytes</td></tr>
 <tr><th scope="row">Un recibo, que es una firma híbrida</th><td>3379 bytes</td></tr>
 </tbody>
 </table></div>
+<figure>
+<div class="figure"><img src="../../figures/browser-load-react.es.svg" alt="Gráfico de barras de lo que descarga la página compilada del ejemplo, en kilobytes. Al abrir la página: React 19.3, la aplicación y las dos claves públicas, 73 kB con gzip, 227 kB sin comprimir. Al enviar el formulario por primera vez: pqc-vault/web con su WebAssembly dentro, 215 kB con gzip, 292 kB sin comprimir." width="680" height="264" loading="lazy" decoding="async"></div>
+<figcaption>Lo que descarga la página del ejemplo al abrirse, y al enviar el formulario por primera vez.</figcaption>
+</figure>
+<figure>
+<div class="figure"><img src="../../figures/browser-timing.es.svg" alt="Gráfico del tiempo del primer seal en una página nueva, en milisegundos, como la mediana y el rango de nueve páginas nuevas por navegador, y la mediana de cada llamada posterior con 1 KiB. Chromium 161: primera llamada 15 ms, de 14 a 21, después seal 0,31 ms y open 0,31 ms; Firefox 162: primera llamada 16 ms, de 14 a 23, después seal 0,44 ms y open 0,38 ms; WebKit 27.2: primera llamada 59 ms, de 52 a 72, después seal 0,43 ms y open 0,37 ms." width="680" height="342" loading="lazy" decoding="async"></div>
+<figcaption>La primera llamada en una página nueva y las posteriores, en tres navegadores.</figcaption>
+</figure>
 </section>
 
 <section id="production">

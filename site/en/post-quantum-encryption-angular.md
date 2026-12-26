@@ -13,7 +13,11 @@ about: Angular (web framework) | https://en.wikipedia.org/wiki/Angular_(web_fram
 
 An Angular application in which a form is encrypted inside the browser, so that only your server can read it. A service seals the text with the server's public key, sends the sealed bytes with `HttpClient` and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
 
+![The form of the sample, with a message typed and not sent yet.](shot:angular-form "Screenshot of the sample page, titled pqc-vault in Angular. Under a sentence that says that what you type is encrypted in this page with the server's public key, a box named Message holds the text IBAN ES91 2100 0418 4502 0005 1332, and under it there is a button, Send encrypted.")
+
 The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/angular), built with Angular 22.3, with a test that drives it in a real browser.
+
+![What the page and the server do, in order, when the user sends the form.](figure:browser-flow-angular)
 
 ## Step 1: install {#install}
 
@@ -144,7 +148,7 @@ export class Vault {
 What to notice in the service:
 
 - **`@Service()`** registers the class for the whole application, and `inject()` gives it `HttpClient`. On an Angular version without that decorator, `@Injectable({ providedIn: "root" })` does the same.
-- **The import is inside a function.** The Angular build puts the library in a lazy chunk of its own, 292 KB. The initial bundle of the sample stays at 136 KB, well inside its budget, and the browser downloads the library when the user first sends the form.
+- **The import is inside a function.** The Angular build puts the library in a lazy chunk of its own, 292 kB. The initial bundle of the sample stays at 137 kB, well inside its budget, and the browser downloads the library when the user first sends the form.
 - **`HttpClient` sends and receives bytes.** The body is the `ArrayBuffer` of the sealed message and `responseType: "arraybuffer"` returns the receipt as bytes.
 - **`aad` and `context` say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint.
 - **`verify` resolves to `false`** for a signature that is not valid. It does not throw, so the service turns that into an error.
@@ -244,6 +248,10 @@ The server uses the other entry, `pqc-vault`, with the secret keys from its envi
 
 When it starts, the server also checks that each secret key is the pair of the public key in `src/app/keys.ts`, so a wrong key stops the deployment and not the first user.
 
+For the message of the first picture, 34 bytes of text, the request carries 1189 bytes and the answer 3379. The test of the sample checks that the text is not among the bytes of the request.
+
+![The bytes of the request and of the answer of the sample, by kind.](figure:browser-wire)
+
 ## Content-Security-Policy {#csp}
 
 The server of the sample sends this policy with the page. It allows scripts of its own origin and WebAssembly, and nothing else:
@@ -263,6 +271,12 @@ const POLICY = [
 
 The component of the sample has no styles of its own. Angular adds the styles of a component to the page as inline style elements, which a policy like this one blocks unless they carry a nonce. The security guide of Angular explains how to give it one.
 
+The look of the sample is one global style sheet, `src/styles.css`, which is a file of the same origin. By default, a production build of Angular copies the critical part of that file into the page as an inline style and adds an inline script that loads the rest, and this policy blocks both. The `angular.json` of the sample turns that off:
+
+```json
+"optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": true },
+```
+
 ## Running it {#run}
 
 ```bash
@@ -276,7 +290,26 @@ npm start
 
 Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified.
 
+![After sending: the form says how many bytes travelled and that the receipt was verified.](shot:angular-delivered "Screenshot of the sample page, titled pqc-vault in Angular, after pressing Send encrypted. The box named Message still holds the text and, under the button, a line says Delivered: 1189 encrypted bytes, receipt verified.")
+
 For development, leave `npm start` running and run `npm run dev` in another terminal. `ng serve` serves the page and forwards `/api` to the server, as `proxy.conf.json` says. `npm test` drives both setups in Chromium with Playwright. The Angular CLI 22 asks for Node.js 22.22.3 or newer.
+
+## Size and speed {#performance}
+
+Measured with pqc-vault {{version}} on one desktop computer. The times change with the machine.
+
+| | Measured |
+| --- | --- |
+| The page as it opens: Angular, the application and the two public keys | 137 kB, 48 kB gzipped |
+| Library chunk, loaded on first use | 292 kB, 215 kB gzipped |
+| First call in a new page, which starts the WebAssembly | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB after the first call | under half a millisecond |
+| What `seal` adds to a message | 1155 bytes |
+| A receipt, which is a hybrid signature | 3379 bytes |
+
+![What the page of the sample downloads when it opens, and when the form is first sent.](figure:browser-load-angular)
+
+![The first call in a new page and the calls after it, in three browsers.](figure:browser-timing)
 
 ## Using it securely {#security}
 
@@ -300,7 +333,7 @@ No. The WebAssembly is inside the JavaScript module, so there is no asset to dec
 
 ### Does it count against the bundle budget?
 
-Not against the initial budget when it is imported with `import("pqc-vault/web")` inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle.
+Not against the initial budget when it is imported with `import("pqc-vault/web")` inside a method. It becomes a lazy chunk of 292 kB. A static import at the top of a file would put it in the initial bundle.
 
 ### Does it work without zone.js?
 

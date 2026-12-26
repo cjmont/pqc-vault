@@ -13,7 +13,11 @@ about: React | https://en.wikipedia.org/wiki/React_(software)
 
 A React form that encrypts what the user types inside the browser, so that only your server can read it. The page seals the text with the server's public key, sends the sealed bytes and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
 
+![The form of the sample, with a message typed and not sent yet.](shot:react-form "Screenshot of the sample page, titled pqc-vault in React. Under a sentence that says that what you type is encrypted in this page with the server's public key, a box named Message holds the text IBAN ES91 2100 0418 4502 0005 1332, and under it there is a button, Send encrypted.")
+
 The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/react), built with React 19.3 and Vite 8, with a test that drives it in a real browser.
+
+![What the page and the server do, in order, when the user sends the form.](figure:browser-flow-react)
 
 ## Why encrypt in the browser {#why}
 
@@ -257,6 +261,10 @@ This is the handler that receives the form. It opens the message, and answers wi
 
 The server does not have to be Node.js. The sealed bytes are the same format in every pqc-vault package, so a service in Python, Java or Rust opens what the page sealed.
 
+For the message of the first picture, 34 bytes of text, the request carries 1189 bytes and the answer 3379. The test of the sample checks that the text is not among the bytes of the request.
+
+![The bytes of the request and of the answer of the sample, by kind.](figure:browser-wire)
+
 ## Using it securely {#security}
 
 Encrypting in the page protects the message after it leaves the browser. It does not make the page itself trustworthy. These are the rules the sample follows.
@@ -289,6 +297,8 @@ const POLICY = [
 
 `'wasm-unsafe-eval'` lets the page compile WebAssembly. Despite its name it does not allow `eval()`. Without it, a page that has a `script-src` policy cannot start the library, and every call rejects with the code `ERR_PQC_WASM_UNAVAILABLE`. Do not add `'unsafe-eval'` to fix that.
 
+The style sheet of the sample is a file of the same origin, which `default-src 'self'` allows. Inline styles and inline scripts are not allowed.
+
 ### Sealing does not say who sent the message
 
 The public key is public, so anyone can send your server a sealed message, with or without your page. Authenticate the user as you do for any other request, limit the size of the body, and validate the content after opening it. The sample accepts at most 64 KiB and answers 400 to anything that does not open, without saying why.
@@ -310,6 +320,8 @@ npm start
 
 Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified. The terminal of the server says that it opened a message, and never what it said.
 
+![After sending: the form says how many bytes travelled and that the receipt was verified. React empties the box when the action ends.](shot:react-delivered "Screenshot of the same page after pressing Send encrypted. The box named Message is empty again and, under the button, a line says Delivered: 1189 encrypted bytes, receipt verified.")
+
 For development, leave `npm start` running and run `npm run dev` in another terminal. Vite serves the page with hot reload and forwards `/api` to the server. `npm test` drives both setups in Chromium with Playwright.
 
 ## Size and speed {#performance}
@@ -318,11 +330,16 @@ Measured with pqc-vault {{version}} on one desktop computer. The times change wi
 
 | | Measured |
 | --- | --- |
-| Library chunk, loaded on first use | 291 KB, 214 KB gzipped |
-| First call in a page, which starts the WebAssembly | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
-| `seal` or `open` of 1 KiB after the first call | under 1 ms |
+| The page as it opens: React, the application and the two public keys | 227 kB, 73 kB gzipped |
+| Library chunk, loaded on first use | 292 kB, 215 kB gzipped |
+| First call in a new page, which starts the WebAssembly | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB after the first call | under half a millisecond |
 | What `seal` adds to a message | 1155 bytes |
 | A receipt, which is a hybrid signature | 3379 bytes |
+
+![What the page of the sample downloads when it opens, and when the form is first sent.](figure:browser-load-react)
+
+![The first call in a new page and the calls after it, in three browsers.](figure:browser-timing)
 
 ## Before production {#production}
 

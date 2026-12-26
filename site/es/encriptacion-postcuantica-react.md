@@ -13,7 +13,11 @@ about: React | https://en.wikipedia.org/wiki/React_(software)
 
 Un formulario de React que cifra dentro del navegador lo que escribe el usuario, de modo que solo tu servidor pueda leerlo. La página sella el texto con la clave pública del servidor, envía los bytes sellados y comprueba un recibo firmado. El servidor abre el mensaje con una clave secreta que nunca llega al navegador.
 
+![El formulario del ejemplo, con un mensaje escrito y todavía sin enviar.](shot:react-form "Captura de la página del ejemplo, titulada pqc-vault in React. Bajo una frase que dice que lo que escribes se cifra en esta página con la clave pública del servidor, un cuadro llamado Message contiene el texto IBAN ES91 2100 0418 4502 0005 1332, y debajo hay un botón, Send encrypted.")
+
 El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el texto. En el navegador se ejecuta como WebAssembly, compilado a partir del mismo código Rust que el paquete de Node.js. Cada archivo de esta página forma parte de un [proyecto de ejemplo del repositorio](https://github.com/cjmont/pqc-vault/tree/main/examples/react), hecho con React 19.3 y Vite 8, con una prueba que lo maneja en un navegador real.
+
+![Lo que hacen la página y el servidor, en orden, cuando el usuario envía el formulario.](figure:browser-flow-react)
 
 ## Por qué cifrar en el navegador {#why}
 
@@ -257,6 +261,10 @@ Este es el manejador que recibe el formulario. Abre el mensaje y responde con un
 
 El servidor no tiene que ser Node.js. Los bytes sellados tienen el mismo formato en todos los paquetes de pqc-vault, así que un servicio en Python, Java o Rust abre lo que selló la página.
 
+Para el mensaje de la primera imagen, 34 bytes de texto, la petición lleva 1189 bytes y la respuesta 3379. La prueba del ejemplo comprueba que el texto no está entre los bytes de la petición.
+
+![Los bytes de la petición y de la respuesta del ejemplo, por tipo.](figure:browser-wire)
+
 ## Usarlo de forma segura {#security}
 
 Cifrar en la página protege el mensaje después de que sale del navegador. No hace que la página en sí sea de fiar. Estas son las reglas que sigue el ejemplo.
@@ -289,6 +297,8 @@ const POLICY = [
 
 `'wasm-unsafe-eval'` permite que la página compile WebAssembly. A pesar de su nombre, no permite `eval()`. Sin ese valor, una página con una política `script-src` no puede arrancar la librería, y todas las llamadas fallan con el código `ERR_PQC_WASM_UNAVAILABLE`. No añadas `'unsafe-eval'` para arreglarlo.
 
+La hoja de estilos del ejemplo es un archivo del mismo origen, que `default-src 'self'` permite. Los estilos y los scripts en línea no están permitidos.
+
 ### Sellar no dice quién envió el mensaje
 
 La clave pública es pública, así que cualquiera puede enviar a tu servidor un mensaje sellado, con tu página o sin ella. Autentica al usuario como en cualquier otra petición, limita el tamaño del cuerpo y valida el contenido después de abrirlo. El ejemplo acepta 64 KiB como máximo y responde 400 a todo lo que no se abre, sin decir por qué.
@@ -310,6 +320,8 @@ npm start
 
 Abre la dirección que imprime `npm start`, escribe un mensaje y envíalo. La página responde con el número de bytes que viajaron, que es la longitud del texto más 1155, y dice que el recibo se verificó. La terminal del servidor dice que abrió un mensaje, y nunca lo que decía.
 
+![Después de enviar: el formulario dice cuántos bytes viajaron y que el recibo se verificó. React vacía el cuadro cuando termina la acción.](shot:react-delivered "Captura de la misma página después de pulsar Send encrypted. El cuadro llamado Message está vacío otra vez y, bajo el botón, una línea dice Delivered: 1189 encrypted bytes, receipt verified.")
+
 Para desarrollar, deja `npm start` en marcha y ejecuta `npm run dev` en otra terminal. Vite sirve la página con recarga en caliente y reenvía `/api` al servidor. `npm test` maneja las dos configuraciones en Chromium con Playwright.
 
 ## Tamaño y velocidad {#performance}
@@ -318,11 +330,16 @@ Medido con pqc-vault {{version}} en un ordenador de sobremesa. Los tiempos cambi
 
 | | Medido |
 | --- | --- |
-| Chunk de la librería, cargado en el primer uso | 291 KB, 214 KB con gzip |
-| Primera llamada en una página, que arranca el WebAssembly | de 11 a 49 ms entre Chromium 161, Firefox 162 y WebKit 27.2 |
-| `seal` u `open` de 1 KiB después de la primera llamada | menos de 1 ms |
+| La página al abrirse: React, la aplicación y las dos claves públicas | 227 kB, 73 kB con gzip |
+| Chunk de la librería, cargado en el primer uso | 292 kB, 215 kB con gzip |
+| Primera llamada en una página nueva, que arranca el WebAssembly | 15 ms en Chromium 161, 16 ms en Firefox 162, 59 ms en WebKit 27.2 |
+| `seal` u `open` de 1 KiB después de la primera llamada | menos de medio milisegundo |
 | Lo que `seal` añade a un mensaje | 1155 bytes |
 | Un recibo, que es una firma híbrida | 3379 bytes |
+
+![Lo que descarga la página del ejemplo al abrirse, y al enviar el formulario por primera vez.](figure:browser-load-react)
+
+![La primera llamada en una página nueva y las posteriores, en tres navegadores.](figure:browser-timing)
 
 ## Antes de producción {#production}
 

@@ -21,6 +21,8 @@
 // in every language, with the same sections. The version and the date come
 // from package.json and CHANGELOG.md. Files in site/static/ are copied as they are.
 // The figures are drawn from their data by scripts/figures.mjs, once per language.
+// The screenshots in site/shots/ are pictures of the sample projects as they
+// run, taken by scripts/tutorial-media.mjs.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -132,6 +134,27 @@ const SOFTWARE_KEYWORDS = [
 
 const read = (path) => readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
 
+// The screenshots of site/shots/: the file, and the size a page shows it at.
+// They are taken at two device pixels per CSS pixel.
+const SHOTS = new Map(
+  (() => {
+    try {
+      return readdirSync(join(ROOT, "site", "shots")).sort();
+    } catch {
+      return [];
+    }
+  })().map((file) => {
+    const bytes = readFileSync(join(ROOT, "site", "shots", file));
+    if (!/^[a-z0-9-]+\.png$/.test(file) || bytes.toString("latin1", 1, 4) !== "PNG") {
+      throw new Error(`site/shots/${file}: a screenshot is a PNG with a name in lower case`);
+    }
+    return [
+      file.slice(0, -4),
+      { path: `shots/${file}`, bytes, width: Math.round(bytes.readUInt32BE(16) / 2), height: Math.round(bytes.readUInt32BE(20) / 2) },
+    ];
+  }),
+);
+
 const version = JSON.parse(read("packages/pqc-vault/package.json")).version;
 const released = new RegExp(`^## \\[${version.replace(/\./g, "\\.")}\\] - (\\d{4}-\\d{2}-\\d{2})$`, "m").exec(
   read("CHANGELOG.md"),
@@ -197,6 +220,10 @@ function parse(markdown, where) {
     } else if ((match = /^!\[([^\]]+)\]\(figure:([a-z0-9-]+)\)$/.exec(line))) {
       // A figure of scripts/figures.mjs, with the caption shown under it.
       blocks.push({ type: "figure", name: match[2], caption: match[1] });
+      i++;
+    } else if ((match = /^!\[([^\]]+)\]\(shot:([a-z0-9-]+) "([^"]+)"\)$/.exec(line))) {
+      // A screenshot of site/shots/, with what it shows in words and the caption under it.
+      blocks.push({ type: "shot", name: match[2], caption: match[1], description: match[3] });
       i++;
     } else if ((match = /^(#{2,3}) (.+?)(?: \{#([a-z0-9-]+)\})?$/.exec(line))) {
       blocks.push({ type: match[1] === "##" ? "h2" : "h3", text: match[2], id: match[3] });
@@ -308,6 +335,7 @@ function load(page, pagesOfLang) {
   const blocks = parse(body, where);
   for (const block of blocks) {
     if (block.type === "figure" && !FIGURES[block.name]) throw new Error(`${where}: no figure "${block.name}"`);
+    if (block.type === "shot" && !SHOTS.has(block.name)) throw new Error(`${where}: no screenshot "${block.name}" in site/shots`);
   }
   if (page.meta.sample) checkSample(page, blocks);
 
@@ -359,7 +387,7 @@ const shape = (page) =>
   JSON.stringify([
     page.sections.map((section) => section.id),
     page.faq.length,
-    page.blocks.map((block) => (block.type === "figure" ? `figure:${block.name}` : block.type)),
+    page.blocks.map((block) => (block.type === "figure" || block.type === "shot" ? `${block.type}:${block.name}` : block.type)),
   ]);
 const [firstLang, ...otherLangs] = Object.keys(LANGS);
 for (const lang of otherLangs) {
@@ -379,6 +407,18 @@ const usedFigures = [...new Set(pages.flatMap(figuresOf))].sort();
 for (const name of Object.keys(FIGURES)) {
   if (!usedFigures.includes(name)) throw new Error(`scripts/figures.mjs: no page uses the figure "${name}"`);
 }
+
+// Screenshots are the same picture in every language; the words about them are the page's.
+const shotsOf = (page) => page.blocks.filter((block) => block.type === "shot");
+const usedShots = [...new Set(pages.flatMap((page) => shotsOf(page).map((block) => block.name)))].sort();
+for (const name of SHOTS.keys()) {
+  if (!usedShots.includes(name)) throw new Error(`site/shots: no page uses the screenshot "${name}"`);
+}
+// The address of every image of a page: its figures, then its screenshots.
+const imagesOf = (page) => [
+  ...figuresOf(page).map((name) => SITE + figure(name, page.lang).path),
+  ...[...new Set(shotsOf(page).map((block) => block.name))].map((name) => SITE + SHOTS.get(name).path),
+];
 
 // One drawing per figure and language: the file, its size, and its description
 // in words, which is what a reader who cannot see the image gets.
@@ -411,6 +451,11 @@ function blockHtml(block, page) {
       // A relative address, so that a preview on disk shows the image too.
       const up = "../".repeat(page.url.slice(SITE.length).split("/").filter(Boolean).length);
       return `<figure>\n<div class="figure"><img src="${up}${path}" alt="${esc(description)}" width="${width}" height="${height}" loading="lazy" decoding="async"></div>\n<figcaption>${inlineHtml(block.caption)}</figcaption>\n</figure>`;
+    }
+    case "shot": {
+      const { path, width, height } = SHOTS.get(block.name);
+      const up = "../".repeat(page.url.slice(SITE.length).split("/").filter(Boolean).length);
+      return `<figure>\n<div class="figure shot"><img src="${up}${path}" alt="${esc(block.description)}" width="${width}" height="${height}" loading="lazy" decoding="async"></div>\n<figcaption>${inlineHtml(block.caption)}</figcaption>\n</figure>`;
     }
     case "h3":
       return `<h3${block.id ? ` id="${block.id}"` : ""}>${inlineHtml(block.text)}</h3>`;
@@ -478,6 +523,8 @@ thead th{background:var(--soft)}
 figure{margin:1.6rem 0}
 .figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .figure img{display:block;width:100%;min-width:34rem;height:auto}
+.shot{background:#f4f6f7}
+.shot img{min-width:0;max-width:650px;margin:0 auto}
 figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
@@ -524,7 +571,7 @@ function structuredData(page) {
     author: AUTHOR,
     isPartOf: { "@id": `${SITE}#website` },
   };
-  const images = figuresOf(page).map((name) => SITE + figure(name, lang).path);
+  const images = imagesOf(page);
   // The figures of the page, then the banner that every page shares.
   article.image = [...images, BANNER.url];
   if (isHome) {
@@ -675,6 +722,9 @@ const plainMarkdown = (page) =>
       const { path, description } = figure(name, page.lang);
       return `![${caption}](${SITE}${path})\n\n${LANGS[page.lang].figure}: ${description}`;
     })
+    .replace(/^!\[([^\]]+)\]\(shot:([a-z0-9-]+) "([^"]+)"\)$/gm, (_, caption, name, description) => {
+      return `![${caption}](${SITE}${SHOTS.get(name).path})\n\n${LANGS[page.lang].figure}: ${description}`;
+    })
     .trim();
 
 // Everything on the site in one Markdown file, per language.
@@ -738,8 +788,8 @@ function sitemap() {
       const alternates = Object.keys(LANGS)
         .map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${pageOf(code, page.key).url}"/>`)
         .join("\n");
-      const images = figuresOf(page)
-        .map((name) => `\n    <image:image>\n      <image:loc>${SITE}${figure(name, page.lang).path}</image:loc>\n    </image:image>`)
+      const images = imagesOf(page)
+        .map((address) => `\n    <image:image>\n      <image:loc>${address}</image:loc>\n    </image:image>`)
         .join("");
       return `  <url>\n    <loc>${page.url}</loc>\n    <lastmod>${date}</lastmod>\n${alternates}${images}\n  </url>`;
     })
@@ -878,6 +928,7 @@ const outputs = new Map([
   [`docs/${INDEXNOW_KEY}.txt`, INDEXNOW_KEY],
   ...pages.map((page) => [`docs/${page.url.slice(SITE.length)}index.html`, pageHtml(page)]),
   ...usedFigures.flatMap((name) => Object.keys(LANGS).map((lang) => [`docs/${figure(name, lang).path}`, figure(name, lang).svg])),
+  ...usedShots.map((name) => [`docs/${SHOTS.get(name).path}`, SHOTS.get(name).bytes]),
   ["README.md", readme()],
 ]);
 

@@ -754,6 +754,301 @@ function shorEstimates(lang) {
   });
 }
 
+// ---- The browser: the samples of the React and Angular tutorials ----
+//
+// Measured by scripts/tutorial-media.mjs on the built samples, with the
+// pqc-vault 0.3.0 that npm serves, on one desktop computer.
+
+const SAMPLE = {
+  message: "IBAN ES91 2100 0418 4502 0005 1332",
+  typed: 34, // bytes of the message as UTF-8
+  sealed: 1189, // the body of the request: 34 + 1155
+  receipt: 3379, // the body of the answer: a hybrid signature
+  react: {
+    files: "src/SecureForm.tsx · src/vault.ts",
+    stack: "React 19.3",
+    sends: "fetch",
+    opens: { built: 227, gzip: 73 }, // kB of 1000 bytes: the script and the style sheet index.html names
+    lazy: { built: 292, gzip: 215 }, // the chunk of pqc-vault/web
+  },
+  angular: {
+    files: "src/app/app.ts · src/app/vault.ts",
+    stack: "Angular 22",
+    sends: "HttpClient",
+    opens: { built: 137, gzip: 48 },
+    lazy: { built: 292, gzip: 215 },
+  },
+  // The first seal in a new page, in milliseconds, over nine new pages; then
+  // the median time of one of 200 later calls with 1 KiB.
+  timing: [
+    { browser: "Chromium 161", min: 13.84, median: 15.19, max: 20.94, seal: 0.31, open: 0.31 },
+    { browser: "Firefox 162", min: 14.36, median: 16.24, max: 23.2, seal: 0.44, open: 0.38 },
+    { browser: "WebKit 27.2", min: 52.08, median: 58.68, max: 72.04, seal: 0.43, open: 0.37 },
+  ],
+};
+if (SAMPLE.sealed !== SAMPLE.typed + 1155) throw new Error("figures: the sealed message of the sample is its text plus 1155 bytes");
+
+// What the page and the server of a sample do when the form is sent, in order.
+function browserFlow(lang, framework) {
+  const name = `browser-flow-${framework}`;
+  const t = (en, es) => pick(lang, en, es);
+  const { files, sends } = SAMPLE[framework];
+  const width = 300;
+  const page = PAD;
+  const server = W - PAD - width;
+  const pageLine = page + width / 2;
+  const serverLine = server + width / 2;
+  const out = [];
+  const end = 548;
+  out.push(line(pageLine, 78, pageLine, end, "lead"), line(serverLine, 78, serverLine, end, "lead"));
+
+  // Who takes part: a name, its files, and the library and keys it holds.
+  const party = (x, heading, second, third) => {
+    for (const [text, size, bold] of [[heading, 13, true], [second, 12, false], [third, 12, false]]) fits(name, text, width - 36, size, bold);
+    out.push(
+      rect(x, 0, width, 78, "card", 6),
+      label(x + 18, 25, heading, { cls: "bold" }),
+      label(x + 18, 45, second, { cls: "small dim" }),
+      label(x + 18, 63, third, { cls: "small dim" }),
+    );
+  };
+  party(page, t("The page, in the browser", "La página, en el navegador"), files, t("pqc-vault/web and two public keys", "pqc-vault/web y dos claves públicas"));
+  party(server, t("The server", "El servidor"), "server.mjs", t("pqc-vault and the two secret keys", "pqc-vault y las dos claves secretas"));
+
+  // Something one side does on its own.
+  const step = (x, y, heading, detail) => {
+    fits(name, heading, width - 36, 13, true);
+    fits(name, detail, width - 36, 12);
+    out.push(rect(x, y, width, 54, "card", 6), label(x + 18, y + 23, heading, { cls: "bold" }), label(x + 18, y + 42, detail, { cls: "small dim" }));
+  };
+  // Something that crosses the network, from one line to the other.
+  const message = (y, from, to, heading, detail) => {
+    const middle = (pageLine + serverLine) / 2;
+    const room = serverLine - pageLine - 24;
+    fits(name, heading, room, 13, true);
+    fits(name, detail, room, 12);
+    out.push(
+      label(middle, y - 10, heading, { cls: "bold", anchor: "middle" }),
+      arrow(from, y, to, y),
+      label(middle, y + 18, detail, { cls: "small dim", anchor: "middle" }),
+    );
+  };
+
+  step(page, 96, t("1 · Seals the message", "1 · Sella el mensaje"), t(`seal() · ${SAMPLE.typed} bytes of text become ${SAMPLE.sealed}`, `seal() · ${SAMPLE.typed} bytes de texto pasan a ${SAMPLE.sealed}`));
+  message(186, pageLine, serverLine, "2 · POST /api/messages", `${SAMPLE.sealed} bytes · application/octet-stream · ${sends}`);
+  step(server, 222, t("3 · Opens the message", "3 · Abre el mensaje"), t(`open() · the ${SAMPLE.typed} bytes, or it answers 400`, `open() · los ${SAMPLE.typed} bytes, o responde 400`));
+  step(server, 288, t("4 · Signs a receipt", "4 · Firma un recibo"), t(`sign() · a signature of ${SAMPLE.receipt} bytes`, `sign() · una firma de ${SAMPLE.receipt} bytes`));
+  message(378, serverLine, pageLine, "5 · 200 OK", t(`${SAMPLE.receipt} bytes · the receipt`, `${SAMPLE.receipt} bytes · el recibo`));
+  step(page, 414, t("6 · Checks the receipt", "6 · Comprueba el recibo"), t("verify() · true for these exact bytes", "verify() · true para estos mismos bytes"));
+  step(page, 480, t("7 · Tells the user", "7 · Avisa al usuario"), t("the form says that it was delivered", "el formulario dice que se entregó"));
+
+  return frame(name, {
+    title: t("What happens when the form is sent", "Qué ocurre al enviar el formulario"),
+    subtitle: [
+      t("The sample of this tutorial, from the click to the answer on the screen.", "El ejemplo de este tutorial, desde el clic hasta la respuesta en pantalla."),
+      t(`The message is “${SAMPLE.message}”, ${SAMPLE.typed} bytes.`, `El mensaje es «${SAMPLE.message}», ${SAMPLE.typed} bytes.`),
+    ],
+    description: t(
+      `Sequence diagram of the sample. The page, in the browser, holds pqc-vault/web and two public keys; its files are ${files.replace(" · ", " and ")}. The server, server.mjs, holds pqc-vault and the two secret keys. 1: the page seals the message with seal(), and ${SAMPLE.typed} bytes of text become ${SAMPLE.sealed} bytes. 2: the page sends them with ${sends} as POST /api/messages, with the type application/octet-stream. 3: the server opens the message with open() and gets the ${SAMPLE.typed} bytes, or it answers 400. 4: the server signs a receipt with sign(), a signature of ${SAMPLE.receipt} bytes. 5: the server answers 200 with the ${SAMPLE.receipt} bytes of the receipt. 6: the page checks the receipt with verify(), which is true for these exact bytes. 7: the form tells the user that the message was delivered.`,
+      `Diagrama de secuencia del ejemplo. La página, en el navegador, tiene pqc-vault/web y dos claves públicas; sus archivos son ${files.replace(" · ", " y ")}. El servidor, server.mjs, tiene pqc-vault y las dos claves secretas. 1: la página sella el mensaje con seal(), y ${SAMPLE.typed} bytes de texto pasan a ${SAMPLE.sealed} bytes. 2: la página los envía con ${sends} como POST /api/messages, con el tipo application/octet-stream. 3: el servidor abre el mensaje con open() y obtiene los ${SAMPLE.typed} bytes, o responde 400. 4: el servidor firma un recibo con sign(), una firma de ${SAMPLE.receipt} bytes. 5: el servidor responde 200 con los ${SAMPLE.receipt} bytes del recibo. 6: la página comprueba el recibo con verify(), que da true para estos mismos bytes. 7: el formulario avisa al usuario de que el mensaje se entregó.`,
+    ),
+    source: t(
+      `Source: examples/${framework}, run with pqc-vault 0.3.0 · cjmont.github.io/pqc-vault`,
+      `Fuente: examples/${framework}, ejecutado con pqc-vault 0.3.0 · cjmont.github.io/pqc-vault`,
+    ),
+    height: end + 6,
+    body: out.join("\n"),
+  });
+}
+
+// The bytes of the request and of the answer, by kind, to scale.
+function browserWire(lang) {
+  const name = "browser-wire";
+  const t = (en, es) => pick(lang, en, es);
+  const rest = SAMPLE.sealed - 1088 - 32; // header, nonce, tag and the encrypted text
+  const rows = [
+    {
+      title: t("Typed in the form", "Escrito en el formulario"),
+      parts: [[SAMPLE.typed, "ctx"]],
+      note: t("The text. It never leaves the page as text.", "El texto. Nunca sale de la página como texto."),
+    },
+    {
+      title: t("Request: the sealed message", "Petición: el mensaje sellado"),
+      parts: [[1088, "pq"], [32, "cl"], [rest, "ctx"]],
+      note: t(
+        `ML-KEM-768 ciphertext 1088 · X25519 key 32 · header, nonce, tag and the encrypted text ${rest}`,
+        `Texto cifrado de ML-KEM-768 1088 · clave X25519 32 · cabecera, nonce, etiqueta y el texto cifrado ${rest}`,
+      ),
+    },
+    {
+      title: t("Answer: the receipt", "Respuesta: el recibo"),
+      parts: [[3309, "pq"], [64, "cl"], [6, "ctx"]],
+      note: t("ML-DSA-65 signature 3309 · Ed25519 signature 64 · header 6", "Firma ML-DSA-65 3309 · firma Ed25519 64 · cabecera 6"),
+    },
+  ];
+  const totals = rows.map((row) => row.parts.reduce((sum, part) => sum + part[0], 0));
+  if (totals.join() !== [SAMPLE.typed, SAMPLE.sealed, SAMPLE.receipt].join()) throw new Error(`figure ${name}: the parts add up to ${totals}`);
+  const gap = 2;
+  const reach = W - 2 * PAD - 96; // room for the total after the longest bar
+  const scale = reach / Math.max(...totals);
+  const rowHeight = 70;
+  const first = 34;
+  const out = [legend(name, [["pq", t("Post-quantum", "Postcuántico")], ["cl", t("Classical", "Clásico")], ["ctx", t("The rest", "El resto")]], 8)];
+  rows.forEach((row, index) => {
+    const y = first + index * rowHeight;
+    fits(name, row.title, W - 2 * PAD, 13, true);
+    fits(name, row.note, W - 2 * PAD, 12);
+    out.push(label(PAD, y + 4, row.title, { cls: "bold" }));
+    let x = PAD;
+    row.parts.forEach(([bytes, cls], part) => {
+      const width = Math.max(bytes * scale, 2);
+      // Square where it meets its neighbour, rounded at the end of the bar.
+      out.push(part === row.parts.length - 1 ? bar(x, y + 13, width, 18, cls) : rect(x, y + 13, width, 18, cls));
+      x += width + gap;
+    });
+    out.push(label(x + 6, y + 26.5, t(`${totals[index]} bytes`, `${totals[index]} bytes`), { cls: "num bold" }));
+    out.push(label(PAD, y + 48, row.note, { cls: "small dim" }));
+  });
+  const bottom = first + rows.length * rowHeight;
+  return frame(name, {
+    title: t("What crosses the network", "Lo que cruza la red"),
+    subtitle: t(
+      `The request and the answer of the sample for a message of ${SAMPLE.typed} bytes. Widths are to scale.`,
+      `La petición y la respuesta del ejemplo para un mensaje de ${SAMPLE.typed} bytes. Los anchos están a escala.`,
+    ),
+    description: t(
+      `Bar chart in bytes, to scale. The text typed in the form is ${SAMPLE.typed} bytes and never leaves the page as text. The request, which is the sealed message, is ${SAMPLE.sealed} bytes: ML-KEM-768 ciphertext 1088, X25519 key 32, and ${rest} of header, nonce, tag and the encrypted text. The answer, which is the receipt, is ${SAMPLE.receipt} bytes: ML-DSA-65 signature 3309, Ed25519 signature 64, header 6.`,
+      `Gráfico de barras en bytes, a escala. El texto escrito en el formulario ocupa ${SAMPLE.typed} bytes y nunca sale de la página como texto. La petición, que es el mensaje sellado, ocupa ${SAMPLE.sealed} bytes: texto cifrado de ML-KEM-768 1088, clave X25519 32, y ${rest} de cabecera, nonce, etiqueta y el texto cifrado. La respuesta, que es el recibo, ocupa ${SAMPLE.receipt} bytes: firma ML-DSA-65 3309, firma Ed25519 64, cabecera 6.`,
+    ),
+    source: t(
+      "Source: the React and Angular samples, run with pqc-vault 0.3.0 · cjmont.github.io/pqc-vault",
+      "Fuente: los ejemplos de React y Angular, ejecutados con pqc-vault 0.3.0 · cjmont.github.io/pqc-vault",
+    ),
+    height: bottom - 8,
+    body: out.join("\n"),
+  });
+}
+
+// What the built page of a sample loads when it opens, and when the form is first sent.
+function browserLoad(lang, framework) {
+  const name = `browser-load-${framework}`;
+  const t = (en, es) => pick(lang, en, es);
+  const { stack, opens, lazy } = SAMPLE[framework];
+  const rows = [
+    {
+      title: t("When the page opens", "Al abrir la página"),
+      detail: t(`${stack}, the application and the two public keys`, `${stack}, la aplicación y las dos claves públicas`),
+      size: opens,
+      cls: "ctx",
+    },
+    {
+      title: t("When the form is first sent", "Al enviar el formulario por primera vez"),
+      detail: t("pqc-vault/web, with its WebAssembly inside", "pqc-vault/web, con su WebAssembly dentro"),
+      size: lazy,
+      cls: "pq",
+    },
+  ];
+  const value = (size) => t(`${size.gzip} kB gzipped · ${size.built} kB as built`, `${size.gzip} kB con gzip · ${size.built} kB sin comprimir`);
+  const widest = Math.max(...rows.map((row) => textWidth(value(row.size), 13, true)));
+  const reach = W - 2 * PAD - widest - 10;
+  const scale = reach / Math.max(...rows.map((row) => row.size.gzip));
+  const rowHeight = 78;
+  const out = [];
+  rows.forEach((row, index) => {
+    const y = 6 + index * rowHeight;
+    fits(name, row.title, W - 2 * PAD, 13, true);
+    fits(name, row.detail, W - 2 * PAD, 12);
+    const width = row.size.gzip * scale;
+    out.push(
+      label(PAD, y + 12, row.title, { cls: "bold" }),
+      label(PAD, y + 30, row.detail, { cls: "small dim" }),
+      bar(PAD, y + 40, width, 18, row.cls),
+      label(PAD + width + 8, y + 53.5, value(row.size), { cls: "num bold" }),
+    );
+  });
+  const bottom = 6 + rows.length * rowHeight;
+  return frame(name, {
+    title: t("What the browser downloads, and when", "Qué descarga el navegador, y cuándo"),
+    subtitle: t(
+      "The built page of the sample. The library arrives with the first submit, not with the page.",
+      "La página compilada del ejemplo. La librería llega con el primer envío, no con la página.",
+    ),
+    description: t(
+      `Bar chart of what the built page of the sample downloads, in kilobytes. When the page opens: ${stack}, the application and the two public keys, ${opens.gzip} kB gzipped, ${opens.built} kB as built. When the form is first sent: pqc-vault/web with its WebAssembly inside, ${lazy.gzip} kB gzipped, ${lazy.built} kB as built.`,
+      `Gráfico de barras de lo que descarga la página compilada del ejemplo, en kilobytes. Al abrir la página: ${stack}, la aplicación y las dos claves públicas, ${opens.gzip} kB con gzip, ${opens.built} kB sin comprimir. Al enviar el formulario por primera vez: pqc-vault/web con su WebAssembly dentro, ${lazy.gzip} kB con gzip, ${lazy.built} kB sin comprimir.`,
+    ),
+    source: t(
+      `Source: the build of examples/${framework} with pqc-vault 0.3.0 · cjmont.github.io/pqc-vault`,
+      `Fuente: la compilación de examples/${framework} con pqc-vault 0.3.0 · cjmont.github.io/pqc-vault`,
+    ),
+    height: bottom - 10,
+    body: out.join("\n"),
+  });
+}
+
+// How long the first call takes in a new page, per browser, and the calls after it.
+function browserTiming(lang) {
+  const name = "browser-timing";
+  const t = (en, es) => pick(lang, en, es);
+  const number = (value, digits) => value.toFixed(digits).replace(".", t(".", ","));
+  const x0 = 132;
+  const x1 = 440;
+  const top = 80; // milliseconds at the right end of the axis
+  const scale = (x1 - x0) / top;
+  const column = x1 + 28;
+  const rowHeight = 46;
+  const first = 34;
+  const bottom = first + SAMPLE.timing.length * rowHeight;
+  const out = [];
+  const heads = [t("First call in a new page", "Primera llamada en una página nueva"), t("Each call after it, 1 KiB", "Cada llamada posterior, 1 KiB")];
+  fits(name, heads[0], x1 - x0, 12);
+  fits(name, heads[1], W - PAD - column, 12);
+  out.push(label(x0, 12, heads[0], { cls: "small dim" }), label(column, 12, heads[1], { cls: "small dim" }));
+  for (let tick = 0; tick <= top; tick += 20) {
+    const x = x0 + tick * scale;
+    out.push(line(x, first - 10, x, bottom - 6, tick === 0 ? "axis" : "hair"));
+    out.push(label(x, bottom + 10, tick === top ? `${tick} ms` : String(tick), { cls: "tiny num", anchor: "middle" }));
+  }
+  SAMPLE.timing.forEach((row, index) => {
+    const y = first + index * rowHeight + 16;
+    const after = t(`seal ${number(row.seal, 2)} ms · open ${number(row.open, 2)} ms`, `seal ${number(row.seal, 2)} ms · open ${number(row.open, 2)} ms`);
+    fits(name, row.browser, x0 - PAD - 10, 13);
+    fits(name, after, W - PAD - column, 13);
+    const median = x0 + row.median * scale;
+    out.push(
+      label(x0 - 10, y + 4.5, row.browser, { anchor: "end" }),
+      line(x0 + row.min * scale, y, x0 + row.max * scale, y, "link"),
+      dot(median, y, "pq"),
+      label(median, y - 11, `${number(row.median, 0)} ms`, { cls: "num bold halo", anchor: "middle" }),
+      label(column, y + 4.5, after, { cls: "num" }),
+    );
+  });
+  const note = t(
+    "The dot is the median of nine new pages. The line runs from the fastest to the slowest.",
+    "El punto es la mediana de nueve páginas nuevas. La línea va de la más rápida a la más lenta.",
+  );
+  fits(name, note, W - 2 * PAD, 12);
+  out.push(label(PAD, bottom + 34, note, { cls: "small dim" }));
+  const list = (text) => SAMPLE.timing.map(text).join("; ");
+  return frame(name, {
+    title: t("The first call starts the WebAssembly", "La primera llamada arranca el WebAssembly"),
+    subtitle: [
+      t("Milliseconds of the first seal in a new page, which unpacks and compiles the library.", "Milisegundos del primer seal en una página nueva, que descomprime y compila la librería."),
+      t("Each call after it takes under half a millisecond.", "Cada llamada posterior tarda menos de medio milisegundo."),
+    ],
+    description: t(
+      `Chart of the time of the first seal in a new page, in milliseconds, as the median and the range of nine new pages per browser, and the median time of each later call with 1 KiB. ${list((row) => `${row.browser}: first call ${number(row.median, 0)} ms, from ${number(row.min, 0)} to ${number(row.max, 0)}, then seal ${number(row.seal, 2)} ms and open ${number(row.open, 2)} ms`)}.`,
+      `Gráfico del tiempo del primer seal en una página nueva, en milisegundos, como la mediana y el rango de nueve páginas nuevas por navegador, y la mediana de cada llamada posterior con 1 KiB. ${list((row) => `${row.browser}: primera llamada ${number(row.median, 0)} ms, de ${number(row.min, 0)} a ${number(row.max, 0)}, después seal ${number(row.seal, 2)} ms y open ${number(row.open, 2)} ms`)}.`,
+    ),
+    source: t(
+      "Source: scripts/tutorial-media.mjs, pqc-vault 0.3.0 on one desktop computer · cjmont.github.io/pqc-vault",
+      "Fuente: scripts/tutorial-media.mjs, pqc-vault 0.3.0 en un ordenador de sobremesa · cjmont.github.io/pqc-vault",
+    ),
+    height: bottom + 40,
+    body: out.join("\n"),
+  });
+}
+
 export const FIGURES = {
   "signature-sizes": signatureSizes,
   "key-agreement-bytes": keyAgreementBytes,
@@ -764,4 +1059,10 @@ export const FIGURES = {
   "migration-deadlines": migrationDeadlines,
   "grover-security": groverSecurity,
   "shor-estimates": shorEstimates,
+  "browser-flow-react": (lang) => browserFlow(lang, "react"),
+  "browser-flow-angular": (lang) => browserFlow(lang, "angular"),
+  "browser-wire": browserWire,
+  "browser-load-react": (lang) => browserLoad(lang, "react"),
+  "browser-load-angular": (lang) => browserLoad(lang, "angular"),
+  "browser-timing": browserTiming,
 };

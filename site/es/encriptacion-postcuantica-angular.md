@@ -13,7 +13,11 @@ about: Angular (web framework) | https://en.wikipedia.org/wiki/Angular_(web_fram
 
 Una aplicación Angular en la que un formulario se cifra dentro del navegador, de modo que solo tu servidor pueda leerlo. Un servicio sella el texto con la clave pública del servidor, envía los bytes sellados con `HttpClient` y comprueba un recibo firmado. El servidor abre el mensaje con una clave secreta que nunca llega al navegador.
 
+![El formulario del ejemplo, con un mensaje escrito y todavía sin enviar.](shot:angular-form "Captura de la página del ejemplo, titulada pqc-vault in Angular. Bajo una frase que dice que lo que escribes se cifra en esta página con la clave pública del servidor, un cuadro llamado Message contiene el texto IBAN ES91 2100 0418 4502 0005 1332, y debajo hay un botón, Send encrypted.")
+
 El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el texto. En el navegador se ejecuta como WebAssembly, compilado a partir del mismo código Rust que el paquete de Node.js. Cada archivo de esta página forma parte de un [proyecto de ejemplo del repositorio](https://github.com/cjmont/pqc-vault/tree/main/examples/angular), hecho con Angular 22.3, con una prueba que lo maneja en un navegador real.
+
+![Lo que hacen la página y el servidor, en orden, cuando el usuario envía el formulario.](figure:browser-flow-angular)
 
 ## Paso 1: instalar {#install}
 
@@ -144,7 +148,7 @@ export class Vault {
 En qué fijarse en el servicio:
 
 - **`@Service()`** registra la clase para toda la aplicación, e `inject()` le da `HttpClient`. En una versión de Angular sin ese decorador, `@Injectable({ providedIn: "root" })` hace lo mismo.
-- **El import está dentro de una función.** La compilación de Angular pone la librería en un chunk diferido propio, de 292 KB. El bundle inicial del ejemplo se queda en 136 KB, muy por debajo de su presupuesto, y el navegador descarga la librería cuando el usuario envía el formulario por primera vez.
+- **El import está dentro de una función.** La compilación de Angular pone la librería en un chunk diferido propio, de 292 kB. El bundle inicial del ejemplo se queda en 137 kB, muy por debajo de su presupuesto, y el navegador descarga la librería cuando el usuario envía el formulario por primera vez.
 - **`HttpClient` envía y recibe bytes.** El cuerpo es el `ArrayBuffer` del mensaje sellado y `responseType: "arraybuffer"` devuelve el recibo como bytes.
 - **`aad` y `context` dicen para qué son los bytes.** El servidor usa los mismos valores, así que un mensaje sellado para este formulario no se abre en otro endpoint.
 - **`verify` se resuelve con `false`** si la firma no es válida. No lanza una excepción, así que el servicio lo convierte en un error.
@@ -244,6 +248,10 @@ El servidor usa la otra entrada, `pqc-vault`, con las claves secretas de su ento
 
 Al arrancar, el servidor también comprueba que cada clave secreta es la pareja de la clave pública de `src/app/keys.ts`, para que una clave equivocada detenga el despliegue y no al primer usuario.
 
+Para el mensaje de la primera imagen, 34 bytes de texto, la petición lleva 1189 bytes y la respuesta 3379. La prueba del ejemplo comprueba que el texto no está entre los bytes de la petición.
+
+![Los bytes de la petición y de la respuesta del ejemplo, por tipo.](figure:browser-wire)
+
 ## Content-Security-Policy {#csp}
 
 El servidor del ejemplo envía esta política con la página. Permite scripts de su propio origen y WebAssembly, y nada más:
@@ -263,6 +271,12 @@ const POLICY = [
 
 El componente del ejemplo no tiene estilos propios. Angular añade los estilos de un componente a la página como elementos de estilo en línea, que una política como esta bloquea salvo que lleven un nonce. La guía de seguridad de Angular explica cómo dárselo.
 
+El aspecto del ejemplo es una sola hoja de estilos global, `src/styles.css`, que es un archivo del mismo origen. Por defecto, una compilación de producción de Angular copia la parte crítica de ese archivo en la página como un estilo en línea y añade un script en línea que carga el resto, y esta política bloquea las dos cosas. El `angular.json` del ejemplo lo desactiva:
+
+```json
+"optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": true },
+```
+
 ## Ejecutarlo {#run}
 
 ```bash
@@ -276,7 +290,26 @@ npm start
 
 Abre la dirección que imprime `npm start`, escribe un mensaje y envíalo. La página responde con el número de bytes que viajaron, que es la longitud del texto más 1155, y dice que el recibo se verificó.
 
+![Después de enviar: el formulario dice cuántos bytes viajaron y que el recibo se verificó.](shot:angular-delivered "Captura de la página del ejemplo, titulada pqc-vault in Angular, después de pulsar Send encrypted. El cuadro llamado Message conserva el texto y, bajo el botón, una línea dice Delivered: 1189 encrypted bytes, receipt verified.")
+
 Para desarrollar, deja `npm start` en marcha y ejecuta `npm run dev` en otra terminal. `ng serve` sirve la página y reenvía `/api` al servidor, como indica `proxy.conf.json`. `npm test` maneja las dos configuraciones en Chromium con Playwright. La CLI de Angular 22 pide Node.js 22.22.3 o posterior.
+
+## Tamaño y velocidad {#performance}
+
+Medido con pqc-vault {{version}} en un ordenador de sobremesa. Los tiempos cambian con la máquina.
+
+| | Medido |
+| --- | --- |
+| La página al abrirse: Angular, la aplicación y las dos claves públicas | 137 kB, 48 kB con gzip |
+| Chunk de la librería, cargado en el primer uso | 292 kB, 215 kB con gzip |
+| Primera llamada en una página nueva, que arranca el WebAssembly | 15 ms en Chromium 161, 16 ms en Firefox 162, 59 ms en WebKit 27.2 |
+| `seal` u `open` de 1 KiB después de la primera llamada | menos de medio milisegundo |
+| Lo que `seal` añade a un mensaje | 1155 bytes |
+| Un recibo, que es una firma híbrida | 3379 bytes |
+
+![Lo que descarga la página del ejemplo al abrirse, y al enviar el formulario por primera vez.](figure:browser-load-angular)
+
+![La primera llamada en una página nueva y las posteriores, en tres navegadores.](figure:browser-timing)
 
 ## Usarlo de forma segura {#security}
 
@@ -300,7 +333,7 @@ No. El WebAssembly está dentro del módulo de JavaScript, así que no hay ning�
 
 ### ¿Cuenta para el presupuesto del bundle?
 
-No cuenta para el presupuesto inicial cuando se importa con `import("pqc-vault/web")` dentro de un método. Pasa a ser un chunk diferido de 292 KB. Un import estático al principio de un archivo lo pondría en el bundle inicial.
+No cuenta para el presupuesto inicial cuando se importa con `import("pqc-vault/web")` dentro de un método. Pasa a ser un chunk diferido de 292 kB. Un import estático al principio de un archivo lo pondría en el bundle inicial.
 
 ### ¿Funciona sin zone.js?
 

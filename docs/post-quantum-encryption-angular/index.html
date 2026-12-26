@@ -65,6 +65,8 @@ thead th{background:var(--soft)}
 figure{margin:1.6rem 0}
 .figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .figure img{display:block;width:100%;min-width:34rem;height:auto}
+.shot{background:#f4f6f7}
+.shot img{min-width:0;max-width:650px;margin:0 auto}
 figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
@@ -166,6 +168,12 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
    "image": [
+    "https://cjmont.github.io/pqc-vault/figures/browser-flow-angular.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-wire.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-load-angular.en.svg",
+    "https://cjmont.github.io/pqc-vault/figures/browser-timing.en.svg",
+    "https://cjmont.github.io/pqc-vault/shots/angular-form.png",
+    "https://cjmont.github.io/pqc-vault/shots/angular-delivered.png",
     "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
    ],
    "about": {
@@ -206,7 +214,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
      "name": "Does it count against the bundle budget?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Not against the initial budget when it is imported with import(\"pqc-vault/web\") inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle."
+      "text": "Not against the initial budget when it is imported with import(\"pqc-vault/web\") inside a method. It becomes a lazy chunk of 292 kB. A static import at the top of a file would put it in the initial bundle."
      }
     },
     {
@@ -277,6 +285,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><a href="#server">Step 5: open the message on the server</a></li>
 <li><a href="#csp">Content-Security-Policy</a></li>
 <li><a href="#run">Running it</a></li>
+<li><a href="#performance">Size and speed</a></li>
 <li><a href="#security">Using it securely</a></li>
 <li><a href="#faq">Frequently asked questions</a></li>
 <li><a href="#sources">Sources</a></li>
@@ -288,7 +297,15 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <section id="goal">
 <h2>What you will build</h2>
 <p>An Angular application in which a form is encrypted inside the browser, so that only your server can read it. A service seals the text with the server's public key, sends the sealed bytes with <code>HttpClient</code> and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.</p>
+<figure>
+<div class="figure shot"><img src="../shots/angular-form.png" alt="Screenshot of the sample page, titled pqc-vault in Angular. Under a sentence that says that what you type is encrypted in this page with the server's public key, a box named Message holds the text IBAN ES91 2100 0418 4502 0005 1332, and under it there is a button, Send encrypted." width="650" height="431" loading="lazy" decoding="async"></div>
+<figcaption>The form of the sample, with a message typed and not sent yet.</figcaption>
+</figure>
 <p>The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a <a href="https://github.com/cjmont/pqc-vault/tree/main/examples/angular">sample project in the repository</a>, built with Angular 22.3, with a test that drives it in a real browser.</p>
+<figure>
+<div class="figure"><img src="../figures/browser-flow-angular.en.svg" alt="Sequence diagram of the sample. The page, in the browser, holds pqc-vault/web and two public keys; its files are src/app/app.ts and src/app/vault.ts. The server, server.mjs, holds pqc-vault and the two secret keys. 1: the page seals the message with seal(), and 34 bytes of text become 1189 bytes. 2: the page sends them with HttpClient as POST /api/messages, with the type application/octet-stream. 3: the server opens the message with open() and gets the 34 bytes, or it answers 400. 4: the server signs a receipt with sign(), a signature of 3379 bytes. 5: the server answers 200 with the 3379 bytes of the receipt. 6: the page checks the receipt with verify(), which is true for these exact bytes. 7: the form tells the user that the message was delivered." width="680" height="684" loading="lazy" decoding="async"></div>
+<figcaption>What the page and the server do, in order, when the user sends the form.</figcaption>
+</figure>
 </section>
 
 <section id="install">
@@ -412,7 +429,7 @@ export class Vault {
 <p>What to notice in the service:</p>
 <ul>
 <li>**<code>@Service()</code>** registers the class for the whole application, and <code>inject()</code> gives it <code>HttpClient</code>. On an Angular version without that decorator, <code>@Injectable({ providedIn: &quot;root&quot; })</code> does the same.</li>
-<li><strong>The import is inside a function.</strong> The Angular build puts the library in a lazy chunk of its own, 292 KB. The initial bundle of the sample stays at 136 KB, well inside its budget, and the browser downloads the library when the user first sends the form.</li>
+<li><strong>The import is inside a function.</strong> The Angular build puts the library in a lazy chunk of its own, 292 kB. The initial bundle of the sample stays at 137 kB, well inside its budget, and the browser downloads the library when the user first sends the form.</li>
 <li>**<code>HttpClient</code> sends and receives bytes.** The body is the <code>ArrayBuffer</code> of the sealed message and <code>responseType: &quot;arraybuffer&quot;</code> returns the receipt as bytes.</li>
 <li>**<code>aad</code> and <code>context</code> say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint.</li>
 <li>**<code>verify</code> resolves to <code>false</code>** for a signature that is not valid. It does not throw, so the service turns that into an error.</li>
@@ -506,6 +523,11 @@ function reasonOf(error: unknown): string {
     return response.writeHead(200, { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; }).end(receipt);
   }</code></pre>
 <p>When it starts, the server also checks that each secret key is the pair of the public key in <code>src/app/keys.ts</code>, so a wrong key stops the deployment and not the first user.</p>
+<p>For the message of the first picture, 34 bytes of text, the request carries 1189 bytes and the answer 3379. The test of the sample checks that the text is not among the bytes of the request.</p>
+<figure>
+<div class="figure"><img src="../figures/browser-wire.en.svg" alt="Bar chart in bytes, to scale. The text typed in the form is 34 bytes and never leaves the page as text. The request, which is the sealed message, is 1189 bytes: ML-KEM-768 ciphertext 1088, X25519 key 32, and 69 of header, nonce, tag and the encrypted text. The answer, which is the receipt, is 3379 bytes: ML-DSA-65 signature 3309, Ed25519 signature 64, header 6." width="680" height="348" loading="lazy" decoding="async"></div>
+<figcaption>The bytes of the request and of the answer of the sample, by kind.</figcaption>
+</figure>
 </section>
 
 <section id="csp">
@@ -521,6 +543,8 @@ function reasonOf(error: unknown): string {
 ].join(&quot;; &quot;);</code></pre>
 <p><code>'wasm-unsafe-eval'</code> lets the page compile WebAssembly. Despite its name it does not allow <code>eval()</code>. Without it, a page that has a <code>script-src</code> policy cannot start the library, and every call rejects with the code <code>ERR_PQC_WASM_UNAVAILABLE</code>.</p>
 <p>The component of the sample has no styles of its own. Angular adds the styles of a component to the page as inline style elements, which a policy like this one blocks unless they carry a nonce. The security guide of Angular explains how to give it one.</p>
+<p>The look of the sample is one global style sheet, <code>src/styles.css</code>, which is a file of the same origin. By default, a production build of Angular copies the critical part of that file into the page as an inline style and adds an inline script that loads the rest, and this policy blocks both. The <code>angular.json</code> of the sample turns that off:</p>
+<pre><code class="language-json">&quot;optimization&quot;: { &quot;scripts&quot;: true, &quot;styles&quot;: { &quot;minify&quot;: true, &quot;inlineCritical&quot;: false }, &quot;fonts&quot;: true },</code></pre>
 </section>
 
 <section id="run">
@@ -532,7 +556,35 @@ npm run keys
 npm run build
 npm start</code></pre>
 <p>Open the address that <code>npm start</code> prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified.</p>
+<figure>
+<div class="figure shot"><img src="../shots/angular-delivered.png" alt="Screenshot of the sample page, titled pqc-vault in Angular, after pressing Send encrypted. The box named Message still holds the text and, under the button, a line says Delivered: 1189 encrypted bytes, receipt verified." width="650" height="491" loading="lazy" decoding="async"></div>
+<figcaption>After sending: the form says how many bytes travelled and that the receipt was verified.</figcaption>
+</figure>
 <p>For development, leave <code>npm start</code> running and run <code>npm run dev</code> in another terminal. <code>ng serve</code> serves the page and forwards <code>/api</code> to the server, as <code>proxy.conf.json</code> says. <code>npm test</code> drives both setups in Chromium with Playwright. The Angular CLI 22 asks for Node.js 22.22.3 or newer.</p>
+</section>
+
+<section id="performance">
+<h2>Size and speed</h2>
+<p>Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the machine.</p>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Measured</th></tr></thead>
+<tbody>
+<tr><th scope="row">The page as it opens: Angular, the application and the two public keys</th><td>137 kB, 48 kB gzipped</td></tr>
+<tr><th scope="row">Library chunk, loaded on first use</th><td>292 kB, 215 kB gzipped</td></tr>
+<tr><th scope="row">First call in a new page, which starts the WebAssembly</th><td>15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2</td></tr>
+<tr><th scope="row"><code>seal</code> or <code>open</code> of 1 KiB after the first call</th><td>under half a millisecond</td></tr>
+<tr><th scope="row">What <code>seal</code> adds to a message</th><td>1155 bytes</td></tr>
+<tr><th scope="row">A receipt, which is a hybrid signature</th><td>3379 bytes</td></tr>
+</tbody>
+</table></div>
+<figure>
+<div class="figure"><img src="../figures/browser-load-angular.en.svg" alt="Bar chart of what the built page of the sample downloads, in kilobytes. When the page opens: Angular 22, the application and the two public keys, 48 kB gzipped, 137 kB as built. When the form is first sent: pqc-vault/web with its WebAssembly inside, 215 kB gzipped, 292 kB as built." width="680" height="264" loading="lazy" decoding="async"></div>
+<figcaption>What the page of the sample downloads when it opens, and when the form is first sent.</figcaption>
+</figure>
+<figure>
+<div class="figure"><img src="../figures/browser-timing.en.svg" alt="Chart of the time of the first seal in a new page, in milliseconds, as the median and the range of nine new pages per browser, and the median time of each later call with 1 KiB. Chromium 161: first call 15 ms, from 14 to 21, then seal 0.31 ms and open 0.31 ms; Firefox 162: first call 16 ms, from 14 to 23, then seal 0.44 ms and open 0.38 ms; WebKit 27.2: first call 59 ms, from 52 to 72, then seal 0.43 ms and open 0.37 ms." width="680" height="342" loading="lazy" decoding="async"></div>
+<figcaption>The first call in a new page and the calls after it, in three browsers.</figcaption>
+</figure>
 </section>
 
 <section id="security">
@@ -554,7 +606,7 @@ npm start</code></pre>
 <h3>Do I have to change angular.json to load the WebAssembly?</h3>
 <p>No. The WebAssembly is inside the JavaScript module, so there is no asset to declare and no custom builder. The sample uses the default application builder of Angular 22.</p>
 <h3>Does it count against the bundle budget?</h3>
-<p>Not against the initial budget when it is imported with <code>import(&quot;pqc-vault/web&quot;)</code> inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle.</p>
+<p>Not against the initial budget when it is imported with <code>import(&quot;pqc-vault/web&quot;)</code> inside a method. It becomes a lazy chunk of 292 kB. A static import at the top of a file would put it in the initial bundle.</p>
 <h3>Does it work without zone.js?</h3>
 <p>Yes. The sample is zoneless. The functions return promises, and the component writes the result to a signal, which is what makes Angular render.</p>
 <h3>How do I send the encrypted bytes with HttpClient?</h3>

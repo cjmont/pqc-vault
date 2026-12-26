@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 348" width="680" height="348" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">Lo que cruza la red</title>
+<desc id="figure-desc">Gráfico de barras en bytes, a escala. El texto escrito en el formulario ocupa 34 bytes y nunca sale de la página como texto. La petición, que es el mensaje sellado, ocupa 1189 bytes: texto cifrado de ML-KEM-768 1088, clave X25519 32, y 69 de cabecera, nonce, etiqueta y el texto cifrado. La respuesta, que es el recibo, ocupa 3379 bytes: firma ML-DSA-65 3309, firma Ed25519 64, cabecera 6.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="348" rx="10"/>
+<text x="24" y="36" class="title">Lo que cruza la red</text>
+<text x="24" y="58" class="sub">La petición y la respuesta del ejemplo para un mensaje de 34 bytes. Los anchos están a escala.</text>
+<g transform="translate(0 78)">
+<rect class="pq" x="24" y="-1" width="10" height="10" rx="2"/><text x="40" y="8" class="small">Postcuántico</text><rect class="cl" x="136.88" y="-1" width="10" height="10" rx="2"/><text x="152.88" y="8" class="small">Clásico</text><rect class="ctx" x="216.88" y="-1" width="10" height="10" rx="2"/><text x="232.88" y="8" class="small">El resto</text>
+<text x="24" y="38" class="bold">Escrito en el formulario</text>
+<path class="ctx" d="M24 47h2.7a2.696655815329979 2.696655815329979 0 0 1 2.696655815329979 2.696655815329979v12.61a2.696655815329979 2.696655815329979 0 0 1 -2.696655815329979 2.696655815329979h-2.7z"/>
+<text x="37.39" y="60.5" class="num bold">34 bytes</text>
+<text x="24" y="82" class="small dim">El texto. Nunca sale de la página como texto.</text>
+<text x="24" y="108" class="bold">Petición: el mensaje sellado</text>
+<rect class="pq" x="24" y="117" width="172.59" height="18"/>
+<rect class="cl" x="198.59" y="117" width="5.08" height="18"/>
+<path class="ctx" d="M205.66 117h6.95a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-6.95z"/>
+<text x="224.61" y="130.5" class="num bold">1189 bytes</text>
+<text x="24" y="152" class="small dim">Texto cifrado de ML-KEM-768 1088 · clave X25519 32 · cabecera, nonce, etiqueta y el texto cifrado 69</text>
+<text x="24" y="178" class="bold">Respuesta: el recibo</text>
+<rect class="pq" x="24" y="187" width="524.9" height="18"/>
+<rect class="cl" x="550.9" y="187" width="10.15" height="18"/>
+<path class="ctx" d="M563.05 187h1a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-1z"/>
+<text x="573.05" y="200.5" class="num bold">3379 bytes</text>
+<text x="24" y="222" class="small dim">Firma ML-DSA-65 3309 · firma Ed25519 64 · cabecera 6</text>
+</g>
+<text x="24" y="334" class="tiny">Fuente: los ejemplos de React y Angular, ejecutados con pqc-vault 0.3.0 · cjmont.github.io/pqc-vault</text>
+</svg>

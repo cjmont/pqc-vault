@@ -26,6 +26,7 @@ Open the address it prints, type a message and send it. For development, leave `
 | `scripts/generate-keys.mjs` | Writes `.env` with the four keys. |
 | `src/vault.ts` | Everything the page does with `pqc-vault/web`: seal for the server, check a receipt. |
 | `src/SecureForm.tsx` | The component: a form action with `useActionState`. |
+| `src/index.css` | The look of the page: a file of its own origin, which the policy allows. |
 | `server.mjs` | Serves the built page with a Content-Security-Policy, opens what arrives and signs the receipt with `pqc-vault`. |
 | `test/e2e.test.mjs` | Drives the built page and the Vite development server in a browser. |
 
@@ -60,6 +61,7 @@ Abre la dirección que imprime, escribe un mensaje y envíalo. Para desarrollar,
 | `scripts/generate-keys.mjs` | Escribe `.env` con las cuatro claves. |
 | `src/vault.ts` | Todo lo que la página hace con `pqc-vault/web`: sellar para el servidor y comprobar un recibo. |
 | `src/SecureForm.tsx` | El componente: una acción de formulario con `useActionState`. |
+| `src/index.css` | El aspecto de la página: un archivo de su propio origen, que la política permite. |
 | `server.mjs` | Sirve la página compilada con una Content-Security-Policy, abre lo que llega y firma el recibo con `pqc-vault`. |
 | `test/e2e.test.mjs` | Maneja en un navegador la página compilada y el servidor de desarrollo de Vite. |
 

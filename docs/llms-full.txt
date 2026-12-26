@@ -490,7 +490,15 @@ Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/. pqc-v
 
 An Angular application in which a form is encrypted inside the browser, so that only your server can read it. A service seals the text with the server's public key, sends the sealed bytes with `HttpClient` and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
 
+![The form of the sample, with a message typed and not sent yet.](https://cjmont.github.io/pqc-vault/shots/angular-form.png)
+
+Figure: Screenshot of the sample page, titled pqc-vault in Angular. Under a sentence that says that what you type is encrypted in this page with the server's public key, a box named Message holds the text IBAN ES91 2100 0418 4502 0005 1332, and under it there is a button, Send encrypted.
+
 The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/angular), built with Angular 22.3, with a test that drives it in a real browser.
+
+![What the page and the server do, in order, when the user sends the form.](https://cjmont.github.io/pqc-vault/figures/browser-flow-angular.en.svg)
+
+Figure: Sequence diagram of the sample. The page, in the browser, holds pqc-vault/web and two public keys; its files are src/app/app.ts and src/app/vault.ts. The server, server.mjs, holds pqc-vault and the two secret keys. 1: the page seals the message with seal(), and 34 bytes of text become 1189 bytes. 2: the page sends them with HttpClient as POST /api/messages, with the type application/octet-stream. 3: the server opens the message with open() and gets the 34 bytes, or it answers 400. 4: the server signs a receipt with sign(), a signature of 3379 bytes. 5: the server answers 200 with the 3379 bytes of the receipt. 6: the page checks the receipt with verify(), which is true for these exact bytes. 7: the form tells the user that the message was delivered.
 
 ## Step 1: install
 
@@ -621,7 +629,7 @@ export class Vault {
 What to notice in the service:
 
 - **`@Service()`** registers the class for the whole application, and `inject()` gives it `HttpClient`. On an Angular version without that decorator, `@Injectable({ providedIn: "root" })` does the same.
-- **The import is inside a function.** The Angular build puts the library in a lazy chunk of its own, 292 KB. The initial bundle of the sample stays at 136 KB, well inside its budget, and the browser downloads the library when the user first sends the form.
+- **The import is inside a function.** The Angular build puts the library in a lazy chunk of its own, 292 kB. The initial bundle of the sample stays at 137 kB, well inside its budget, and the browser downloads the library when the user first sends the form.
 - **`HttpClient` sends and receives bytes.** The body is the `ArrayBuffer` of the sealed message and `responseType: "arraybuffer"` returns the receipt as bytes.
 - **`aad` and `context` say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint.
 - **`verify` resolves to `false`** for a signature that is not valid. It does not throw, so the service turns that into an error.
@@ -721,6 +729,12 @@ The server uses the other entry, `pqc-vault`, with the secret keys from its envi
 
 When it starts, the server also checks that each secret key is the pair of the public key in `src/app/keys.ts`, so a wrong key stops the deployment and not the first user.
 
+For the message of the first picture, 34 bytes of text, the request carries 1189 bytes and the answer 3379. The test of the sample checks that the text is not among the bytes of the request.
+
+![The bytes of the request and of the answer of the sample, by kind.](https://cjmont.github.io/pqc-vault/figures/browser-wire.en.svg)
+
+Figure: Bar chart in bytes, to scale. The text typed in the form is 34 bytes and never leaves the page as text. The request, which is the sealed message, is 1189 bytes: ML-KEM-768 ciphertext 1088, X25519 key 32, and 69 of header, nonce, tag and the encrypted text. The answer, which is the receipt, is 3379 bytes: ML-DSA-65 signature 3309, Ed25519 signature 64, header 6.
+
 ## Content-Security-Policy
 
 The server of the sample sends this policy with the page. It allows scripts of its own origin and WebAssembly, and nothing else:
@@ -740,6 +754,12 @@ const POLICY = [
 
 The component of the sample has no styles of its own. Angular adds the styles of a component to the page as inline style elements, which a policy like this one blocks unless they carry a nonce. The security guide of Angular explains how to give it one.
 
+The look of the sample is one global style sheet, `src/styles.css`, which is a file of the same origin. By default, a production build of Angular copies the critical part of that file into the page as an inline style and adds an inline script that loads the rest, and this policy blocks both. The `angular.json` of the sample turns that off:
+
+```json
+"optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": true },
+```
+
 ## Running it
 
 ```bash
@@ -753,7 +773,32 @@ npm start
 
 Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified.
 
+![After sending: the form says how many bytes travelled and that the receipt was verified.](https://cjmont.github.io/pqc-vault/shots/angular-delivered.png)
+
+Figure: Screenshot of the sample page, titled pqc-vault in Angular, after pressing Send encrypted. The box named Message still holds the text and, under the button, a line says Delivered: 1189 encrypted bytes, receipt verified.
+
 For development, leave `npm start` running and run `npm run dev` in another terminal. `ng serve` serves the page and forwards `/api` to the server, as `proxy.conf.json` says. `npm test` drives both setups in Chromium with Playwright. The Angular CLI 22 asks for Node.js 22.22.3 or newer.
+
+## Size and speed
+
+Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the machine.
+
+| | Measured |
+| --- | --- |
+| The page as it opens: Angular, the application and the two public keys | 137 kB, 48 kB gzipped |
+| Library chunk, loaded on first use | 292 kB, 215 kB gzipped |
+| First call in a new page, which starts the WebAssembly | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB after the first call | under half a millisecond |
+| What `seal` adds to a message | 1155 bytes |
+| A receipt, which is a hybrid signature | 3379 bytes |
+
+![What the page of the sample downloads when it opens, and when the form is first sent.](https://cjmont.github.io/pqc-vault/figures/browser-load-angular.en.svg)
+
+Figure: Bar chart of what the built page of the sample downloads, in kilobytes. When the page opens: Angular 22, the application and the two public keys, 48 kB gzipped, 137 kB as built. When the form is first sent: pqc-vault/web with its WebAssembly inside, 215 kB gzipped, 292 kB as built.
+
+![The first call in a new page and the calls after it, in three browsers.](https://cjmont.github.io/pqc-vault/figures/browser-timing.en.svg)
+
+Figure: Chart of the time of the first seal in a new page, in milliseconds, as the median and the range of nine new pages per browser, and the median time of each later call with 1 KiB. Chromium 161: first call 15 ms, from 14 to 21, then seal 0.31 ms and open 0.31 ms; Firefox 162: first call 16 ms, from 14 to 23, then seal 0.44 ms and open 0.38 ms; WebKit 27.2: first call 59 ms, from 52 to 72, then seal 0.43 ms and open 0.37 ms.
 
 ## Using it securely
 
@@ -777,7 +822,7 @@ No. The WebAssembly is inside the JavaScript module, so there is no asset to dec
 
 ### Does it count against the bundle budget?
 
-Not against the initial budget when it is imported with `import("pqc-vault/web")` inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle.
+Not against the initial budget when it is imported with `import("pqc-vault/web")` inside a method. It becomes a lazy chunk of 292 kB. A static import at the top of a file would put it in the initial bundle.
 
 ### Does it work without zone.js?
 
@@ -981,8 +1026,8 @@ Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the
 | --- | --- |
 | WebAssembly module | 660 KB, 206 KB gzipped |
 | Library chunk in a bundle | 291 KB, 214 KB gzipped |
-| First call in a page | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
-| `seal` or `open` of 1 KiB | under 1 ms |
+| First call in a new page | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB | under half a millisecond |
 | `sign` of 1 KiB, as WebAssembly under Node.js | 1.3 ms |
 | `verify` of 1 KiB, as WebAssembly under Node.js | 0.4 ms |
 
@@ -4645,7 +4690,15 @@ Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/. pqc-vau
 
 A React form that encrypts what the user types inside the browser, so that only your server can read it. The page seals the text with the server's public key, sends the sealed bytes and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
 
+![The form of the sample, with a message typed and not sent yet.](https://cjmont.github.io/pqc-vault/shots/react-form.png)
+
+Figure: Screenshot of the sample page, titled pqc-vault in React. Under a sentence that says that what you type is encrypted in this page with the server's public key, a box named Message holds the text IBAN ES91 2100 0418 4502 0005 1332, and under it there is a button, Send encrypted.
+
 The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/react), built with React 19.3 and Vite 8, with a test that drives it in a real browser.
+
+![What the page and the server do, in order, when the user sends the form.](https://cjmont.github.io/pqc-vault/figures/browser-flow-react.en.svg)
+
+Figure: Sequence diagram of the sample. The page, in the browser, holds pqc-vault/web and two public keys; its files are src/SecureForm.tsx and src/vault.ts. The server, server.mjs, holds pqc-vault and the two secret keys. 1: the page seals the message with seal(), and 34 bytes of text become 1189 bytes. 2: the page sends them with fetch as POST /api/messages, with the type application/octet-stream. 3: the server opens the message with open() and gets the 34 bytes, or it answers 400. 4: the server signs a receipt with sign(), a signature of 3379 bytes. 5: the server answers 200 with the 3379 bytes of the receipt. 6: the page checks the receipt with verify(), which is true for these exact bytes. 7: the form tells the user that the message was delivered.
 
 ## Why encrypt in the browser
 
@@ -4889,6 +4942,12 @@ This is the handler that receives the form. It opens the message, and answers wi
 
 The server does not have to be Node.js. The sealed bytes are the same format in every pqc-vault package, so a service in Python, Java or Rust opens what the page sealed.
 
+For the message of the first picture, 34 bytes of text, the request carries 1189 bytes and the answer 3379. The test of the sample checks that the text is not among the bytes of the request.
+
+![The bytes of the request and of the answer of the sample, by kind.](https://cjmont.github.io/pqc-vault/figures/browser-wire.en.svg)
+
+Figure: Bar chart in bytes, to scale. The text typed in the form is 34 bytes and never leaves the page as text. The request, which is the sealed message, is 1189 bytes: ML-KEM-768 ciphertext 1088, X25519 key 32, and 69 of header, nonce, tag and the encrypted text. The answer, which is the receipt, is 3379 bytes: ML-DSA-65 signature 3309, Ed25519 signature 64, header 6.
+
 ## Using it securely
 
 Encrypting in the page protects the message after it leaves the browser. It does not make the page itself trustworthy. These are the rules the sample follows.
@@ -4921,6 +4980,8 @@ const POLICY = [
 
 `'wasm-unsafe-eval'` lets the page compile WebAssembly. Despite its name it does not allow `eval()`. Without it, a page that has a `script-src` policy cannot start the library, and every call rejects with the code `ERR_PQC_WASM_UNAVAILABLE`. Do not add `'unsafe-eval'` to fix that.
 
+The style sheet of the sample is a file of the same origin, which `default-src 'self'` allows. Inline styles and inline scripts are not allowed.
+
 ### Sealing does not say who sent the message
 
 The public key is public, so anyone can send your server a sealed message, with or without your page. Authenticate the user as you do for any other request, limit the size of the body, and validate the content after opening it. The sample accepts at most 64 KiB and answers 400 to anything that does not open, without saying why.
@@ -4942,6 +5003,10 @@ npm start
 
 Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified. The terminal of the server says that it opened a message, and never what it said.
 
+![After sending: the form says how many bytes travelled and that the receipt was verified. React empties the box when the action ends.](https://cjmont.github.io/pqc-vault/shots/react-delivered.png)
+
+Figure: Screenshot of the same page after pressing Send encrypted. The box named Message is empty again and, under the button, a line says Delivered: 1189 encrypted bytes, receipt verified.
+
 For development, leave `npm start` running and run `npm run dev` in another terminal. Vite serves the page with hot reload and forwards `/api` to the server. `npm test` drives both setups in Chromium with Playwright.
 
 ## Size and speed
@@ -4950,11 +5015,20 @@ Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the
 
 | | Measured |
 | --- | --- |
-| Library chunk, loaded on first use | 291 KB, 214 KB gzipped |
-| First call in a page, which starts the WebAssembly | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
-| `seal` or `open` of 1 KiB after the first call | under 1 ms |
+| The page as it opens: React, the application and the two public keys | 227 kB, 73 kB gzipped |
+| Library chunk, loaded on first use | 292 kB, 215 kB gzipped |
+| First call in a new page, which starts the WebAssembly | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB after the first call | under half a millisecond |
 | What `seal` adds to a message | 1155 bytes |
 | A receipt, which is a hybrid signature | 3379 bytes |
+
+![What the page of the sample downloads when it opens, and when the form is first sent.](https://cjmont.github.io/pqc-vault/figures/browser-load-react.en.svg)
+
+Figure: Bar chart of what the built page of the sample downloads, in kilobytes. When the page opens: React 19.3, the application and the two public keys, 73 kB gzipped, 227 kB as built. When the form is first sent: pqc-vault/web with its WebAssembly inside, 215 kB gzipped, 292 kB as built.
+
+![The first call in a new page and the calls after it, in three browsers.](https://cjmont.github.io/pqc-vault/figures/browser-timing.en.svg)
+
+Figure: Chart of the time of the first seal in a new page, in milliseconds, as the median and the range of nine new pages per browser, and the median time of each later call with 1 KiB. Chromium 161: first call 15 ms, from 14 to 21, then seal 0.31 ms and open 0.31 ms; Firefox 162: first call 16 ms, from 14 to 23, then seal 0.44 ms and open 0.38 ms; WebKit 27.2: first call 59 ms, from 52 to 72, then seal 0.43 ms and open 0.37 ms.
 
 ## Before production
 

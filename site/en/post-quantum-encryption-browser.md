@@ -178,8 +178,8 @@ Measured with pqc-vault {{version}} on one desktop computer. The times change wi
 | --- | --- |
 | WebAssembly module | 660 KB, 206 KB gzipped |
 | Library chunk in a bundle | 291 KB, 214 KB gzipped |
-| First call in a page | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
-| `seal` or `open` of 1 KiB | under 1 ms |
+| First call in a new page | 15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2 |
+| `seal` or `open` of 1 KiB | under half a millisecond |
 | `sign` of 1 KiB, as WebAssembly under Node.js | 1.3 ms |
 | `verify` of 1 KiB, as WebAssembly under Node.js | 0.4 ms |
 

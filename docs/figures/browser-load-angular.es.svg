@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 264" width="680" height="264" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">Qué descarga el navegador, y cuándo</title>
+<desc id="figure-desc">Gráfico de barras de lo que descarga la página compilada del ejemplo, en kilobytes. Al abrir la página: Angular 22, la aplicación y las dos claves públicas, 48 kB con gzip, 137 kB sin comprimir. Al enviar el formulario por primera vez: pqc-vault/web con su WebAssembly dentro, 215 kB con gzip, 292 kB sin comprimir.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="264" rx="10"/>
+<text x="24" y="36" class="title">Qué descarga el navegador, y cuándo</text>
+<text x="24" y="58" class="sub">La página compilada del ejemplo. La librería llega con el primer envío, no con la página.</text>
+<g transform="translate(0 78)">
+<text x="24" y="18" class="bold">Al abrir la página</text>
+<text x="24" y="36" class="small dim">Angular 22, la aplicación y las dos claves públicas</text>
+<path class="ctx" d="M24 46h75.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-75.8z"/>
+<text x="111.8" y="59.5" class="num bold">48 kB con gzip · 137 kB sin comprimir</text>
+<text x="24" y="96" class="bold">Al enviar el formulario por primera vez</text>
+<text x="24" y="114" class="small dim">pqc-vault/web, con su WebAssembly dentro</text>
+<path class="pq" d="M24 124h353.43a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-353.43z"/>
+<text x="389.43" y="137.5" class="num bold">215 kB con gzip · 292 kB sin comprimir</text>
+</g>
+<text x="24" y="250" class="tiny">Fuente: la compilación de examples/angular con pqc-vault 0.3.0 · cjmont.github.io/pqc-vault</text>
+</svg>
