@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 342" width="680" height="342" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">The first call starts the WebAssembly</title>
+<desc id="figure-desc">Chart of the time of the first seal in a new page, in milliseconds, as the median and the range of nine new pages per browser, and the median time of each later call with 1 KiB. Chromium 161: first call 15 ms, from 14 to 21, then seal 0.31 ms and open 0.31 ms; Firefox 162: first call 16 ms, from 14 to 23, then seal 0.44 ms and open 0.38 ms; WebKit 27.2: first call 59 ms, from 52 to 72, then seal 0.43 ms and open 0.37 ms.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="342" rx="10"/>
+<text x="24" y="36" class="title">The first call starts the WebAssembly</text>
+<text x="24" y="58" class="sub">Milliseconds of the first seal in a new page, which unpacks and compiles the library.</text>
+<text x="24" y="76" class="sub">Each call after it takes under half a millisecond.</text>
+<g transform="translate(0 96)">
+<text x="132" y="12" class="small dim">First call in a new page</text>
+<text x="468" y="12" class="small dim">Each call after it, 1 KiB</text>
+<line class="axis" x1="132" y1="24" x2="132" y2="166"/>
+<text x="132" y="182" class="tiny num" text-anchor="middle">0</text>
+<line class="hair" x1="209" y1="24" x2="209" y2="166"/>
+<text x="209" y="182" class="tiny num" text-anchor="middle">20</text>
+<line class="hair" x1="286" y1="24" x2="286" y2="166"/>
+<text x="286" y="182" class="tiny num" text-anchor="middle">40</text>
+<line class="hair" x1="363" y1="24" x2="363" y2="166"/>
+<text x="363" y="182" class="tiny num" text-anchor="middle">60</text>
+<line class="hair" x1="440" y1="24" x2="440" y2="166"/>
+<text x="440" y="182" class="tiny num" text-anchor="middle">80 ms</text>
+<text x="122" y="54.5" text-anchor="end">Chromium 161</text>
+<line class="link" x1="185.28" y1="50" x2="212.62" y2="50"/>
+<circle class="pq ring" cx="190.48" cy="50" r="5"/>
+<text x="190.48" y="39" class="num bold halo" text-anchor="middle">15 ms</text>
+<text x="468" y="54.5" class="num">seal 0.31 ms · open 0.31 ms</text>
+<text x="122" y="100.5" text-anchor="end">Firefox 162</text>
+<line class="link" x1="187.29" y1="96" x2="221.32" y2="96"/>
+<circle class="pq ring" cx="194.52" cy="96" r="5"/>
+<text x="194.52" y="85" class="num bold halo" text-anchor="middle">16 ms</text>
+<text x="468" y="100.5" class="num">seal 0.44 ms · open 0.38 ms</text>
+<text x="122" y="146.5" text-anchor="end">WebKit 27.2</text>
+<line class="link" x1="332.51" y1="142" x2="409.35" y2="142"/>
+<circle class="pq ring" cx="357.92" cy="142" r="5"/>
+<text x="357.92" y="131" class="num bold halo" text-anchor="middle">59 ms</text>
+<text x="468" y="146.5" class="num">seal 0.43 ms · open 0.37 ms</text>
+<text x="24" y="206" class="small dim">The dot is the median of nine new pages. The line runs from the fastest to the slowest.</text>
+</g>
+<text x="24" y="328" class="tiny">Source: scripts/tutorial-media.mjs, pqc-vault 0.3.0 on one desktop computer · cjmont.github.io/pqc-vault</text>
+</svg>

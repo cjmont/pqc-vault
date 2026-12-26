@@ -8,6 +8,23 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ## [Unreleased]
 
+### Documentation
+
+- The React and Angular tutorials show the sample as it runs: screenshots of
+  the form before and after sending, a diagram of what the page and the server
+  do, the bytes of the request and of the answer, what the page downloads and
+  when, and the time of the first call in Chromium, Firefox and WebKit. The
+  screenshots and the numbers are taken from the samples by
+  `scripts/tutorial-media.mjs`.
+
+### Changed
+
+- The React and Angular samples have a small style sheet. The Angular sample
+  turns off the inlining of critical CSS, which its Content-Security-Policy
+  would block.
+- `scripts/verify-published.mjs` installs again when npm skipped the platform
+  package, which can happen seconds after a release.
+
 ## [0.3.0] - 2026-12-26
 
 0.3.0 adds the browser. Nothing changes in what is written or read: sealed

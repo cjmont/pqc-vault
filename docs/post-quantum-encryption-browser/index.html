@@ -65,6 +65,8 @@ thead th{background:var(--soft)}
 figure{margin:1.6rem 0}
 .figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .figure img{display:block;width:100%;min-width:34rem;height:auto}
+.shot{background:#f4f6f7}
+.shot img{min-width:0;max-width:650px;margin:0 auto}
 figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
 .guides{list-style:none;padding:0}
 .guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
@@ -449,8 +451,8 @@ try {
 <tbody>
 <tr><th scope="row">WebAssembly module</th><td>660 KB, 206 KB gzipped</td></tr>
 <tr><th scope="row">Library chunk in a bundle</th><td>291 KB, 214 KB gzipped</td></tr>
-<tr><th scope="row">First call in a page</th><td>11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2</td></tr>
-<tr><th scope="row"><code>seal</code> or <code>open</code> of 1 KiB</th><td>under 1 ms</td></tr>
+<tr><th scope="row">First call in a new page</th><td>15 ms in Chromium 161, 16 ms in Firefox 162, 59 ms in WebKit 27.2</td></tr>
+<tr><th scope="row"><code>seal</code> or <code>open</code> of 1 KiB</th><td>under half a millisecond</td></tr>
 <tr><th scope="row"><code>sign</code> of 1 KiB, as WebAssembly under Node.js</th><td>1.3 ms</td></tr>
 <tr><th scope="row"><code>verify</code> of 1 KiB, as WebAssembly under Node.js</th><td>0.4 ms</td></tr>
 </tbody>

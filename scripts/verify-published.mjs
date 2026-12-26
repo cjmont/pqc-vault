@@ -9,7 +9,10 @@
 //   node scripts/verify-published.mjs 0.2.0
 //
 // A version that was published seconds ago may not be visible everywhere yet,
-// so the install is retried for a few minutes.
+// so the install is retried for a few minutes. The platform packages are
+// optional dependencies, and npm skips an optional dependency it cannot find
+// without failing: an install that brought no platform package counts as one
+// that failed, and is retried from an empty directory.
 //
 // Before a release, from packed tarballs (the main package and the platform
 // package of this machine, as `npm pack` wrote them into one directory):
@@ -17,7 +20,7 @@
 //   node scripts/verify-published.mjs 0.2.0 --tarballs <directory>
 
 import { execFileSync, execSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -119,10 +122,17 @@ try {
         cwd: dir,
         stdio: "inherit",
       });
+      const scope = join(dir, "node_modules", "@post-quantum-cryptography");
+      if (!existsSync(scope) || readdirSync(scope).length === 0) {
+        throw new Error("npm installed pqc-vault without a platform package");
+      }
       break;
     } catch (error) {
       if (attempt === attempts) throw error;
       console.error(`install failed (attempt ${attempt} of ${attempts}), retrying in 30 s`);
+      if (error.status === undefined) console.error(error.message);
+      rmSync(join(dir, "node_modules"), { recursive: true, force: true });
+      rmSync(join(dir, "package-lock.json"), { force: true });
       await sleep(30_000);
     }
   }

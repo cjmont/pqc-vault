@@ -26,6 +26,24 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-flow-angular.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-wire.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-load-angular.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-timing.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/angular-form.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/angular-delivered.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/</loc>
@@ -212,6 +230,24 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-flow-react.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-wire.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-load-react.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-timing.en.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/react-form.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/react-delivered.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/</loc>
@@ -254,6 +290,24 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-flow-angular.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-wire.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-load-angular.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-timing.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/angular-form.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/angular-delivered.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/</loc>
@@ -440,6 +494,24 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-flow-react.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-wire.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-load-react.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/browser-timing.es.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/react-form.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/shots/react-delivered.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/</loc>

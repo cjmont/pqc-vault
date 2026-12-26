@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 684" width="680" height="684" role="img" aria-labelledby="figure-title figure-desc">
+<title id="figure-title">What happens when the form is sent</title>
+<desc id="figure-desc">Sequence diagram of the sample. The page, in the browser, holds pqc-vault/web and two public keys; its files are src/SecureForm.tsx and src/vault.ts. The server, server.mjs, holds pqc-vault and the two secret keys. 1: the page seals the message with seal(), and 34 bytes of text become 1189 bytes. 2: the page sends them with fetch as POST /api/messages, with the type application/octet-stream. 3: the server opens the message with open() and gets the 34 bytes, or it answers 400. 4: the server signs a receipt with sign(), a signature of 3379 bytes. 5: the server answers 200 with the 3379 bytes of the receipt. 6: the page checks the receipt with verify(), which is true for these exact bytes. 7: the form tells the user that the message was delivered.</desc>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:13px;fill:#16202a}
+.title{font-size:17px;font-weight:650}
+.sub{font-size:13.5px;fill:#55636f}
+.dim{fill:#55636f}
+.small{font-size:12px}
+.tiny{font-size:11.5px;fill:#55636f}
+.bold{font-weight:650}
+.hero{font-size:27px;font-weight:650}
+.num{font-variant-numeric:tabular-nums}
+.on{fill:#fff}
+.halo{paint-order:stroke;stroke:#fbfcfc;stroke-width:5px;stroke-linejoin:round}
+.bg{fill:#fbfcfc}
+.pq{fill:#00897b}
+.cl{fill:#d2691e}
+.ctx{fill:#7f8d96}
+.hair{stroke:#d9e0e4;stroke-width:1;fill:none}
+.axis{stroke:#aab5bc;stroke-width:1;fill:none}
+.lead{stroke:#7f8d96;stroke-width:1;fill:none}
+.flow{stroke:#55636f;stroke-width:1.5;fill:none}
+.flowhead{fill:#55636f}
+.ref{stroke:#55636f;stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.link{stroke:#7f8d96;stroke-width:2;stroke-linecap:round;fill:none}
+.card{fill:#fbfcfc;stroke:#c3ced4;stroke-width:1.25}
+.open{fill:#fbfcfc;stroke:#7f8d96;stroke-width:1.25;stroke-dasharray:4 3}
+.ring{stroke:#fbfcfc;stroke-width:2}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf0}
+.sub,.dim,.tiny{fill:#9aa9b3}
+.on{fill:#0b0b0b}
+.halo{stroke:#0f1519}
+.bg{fill:#0f1519}
+.pq{fill:#2fa596}
+.cl{fill:#e0823c}
+.ctx{fill:#6b7b86}
+.hair{stroke:#27333b}
+.axis{stroke:#3d4b55}
+.lead{stroke:#6b7b86}
+.flow{stroke:#9aa9b3}
+.flowhead{fill:#9aa9b3}
+.ref{stroke:#9aa9b3}
+.link{stroke:#6b7b86}
+.card{fill:#0f1519;stroke:#34424c}
+.open{fill:#0f1519;stroke:#6b7b86}
+.ring{stroke:#0f1519}
+}</style>
+<rect class="bg" width="680" height="684" rx="10"/>
+<text x="24" y="36" class="title">What happens when the form is sent</text>
+<text x="24" y="58" class="sub">The sample of this tutorial, from the click to the answer on the screen.</text>
+<text x="24" y="76" class="sub">The message is “IBAN ES91 2100 0418 4502 0005 1332”, 34 bytes.</text>
+<g transform="translate(0 96)">
+<line class="lead" x1="174" y1="78" x2="174" y2="548"/>
+<line class="lead" x1="506" y1="78" x2="506" y2="548"/>
+<rect class="card" x="24" y="0" width="300" height="78" rx="6"/>
+<text x="42" y="25" class="bold">The page, in the browser</text>
+<text x="42" y="45" class="small dim">src/SecureForm.tsx · src/vault.ts</text>
+<text x="42" y="63" class="small dim">pqc-vault/web and two public keys</text>
+<rect class="card" x="356" y="0" width="300" height="78" rx="6"/>
+<text x="374" y="25" class="bold">The server</text>
+<text x="374" y="45" class="small dim">server.mjs</text>
+<text x="374" y="63" class="small dim">pqc-vault and the two secret keys</text>
+<rect class="card" x="24" y="96" width="300" height="54" rx="6"/>
+<text x="42" y="119" class="bold">1 · Seals the message</text>
+<text x="42" y="138" class="small dim">seal() · 34 bytes of text become 1189</text>
+<text x="340" y="176" class="bold" text-anchor="middle">2 · POST /api/messages</text>
+<line class="flow" x1="174" y1="186" x2="499" y2="186"/><polygon class="flowhead" points="506,186 499,182.4 499,189.6"/>
+<text x="340" y="204" class="small dim" text-anchor="middle">1189 bytes · application/octet-stream · fetch</text>
+<rect class="card" x="356" y="222" width="300" height="54" rx="6"/>
+<text x="374" y="245" class="bold">3 · Opens the message</text>
+<text x="374" y="264" class="small dim">open() · the 34 bytes, or it answers 400</text>
+<rect class="card" x="356" y="288" width="300" height="54" rx="6"/>
+<text x="374" y="311" class="bold">4 · Signs a receipt</text>
+<text x="374" y="330" class="small dim">sign() · a signature of 3379 bytes</text>
+<text x="340" y="368" class="bold" text-anchor="middle">5 · 200 OK</text>
+<line class="flow" x1="506" y1="378" x2="181" y2="378"/><polygon class="flowhead" points="174,378 181,381.6 181,374.4"/>
+<text x="340" y="396" class="small dim" text-anchor="middle">3379 bytes · the receipt</text>
+<rect class="card" x="24" y="414" width="300" height="54" rx="6"/>
+<text x="42" y="437" class="bold">6 · Checks the receipt</text>
+<text x="42" y="456" class="small dim">verify() · true for these exact bytes</text>
+<rect class="card" x="24" y="480" width="300" height="54" rx="6"/>
+<text x="42" y="503" class="bold">7 · Tells the user</text>
+<text x="42" y="522" class="small dim">the form says that it was delivered</text>
+</g>
+<text x="24" y="670" class="tiny">Source: examples/react, run with pqc-vault 0.3.0 · cjmont.github.io/pqc-vault</text>
+</svg>
