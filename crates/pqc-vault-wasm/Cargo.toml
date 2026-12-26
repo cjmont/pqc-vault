@@ -1,0 +1,32 @@
+[package]
+name = "pqc-vault-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "WebAssembly (wasm-bindgen) binding for pqc-vault."
+# Shipped inside the npm package (the "pqc-vault/web" entry); never published
+# to crates.io.
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned: the wasm-bindgen CLI that writes the JavaScript glue has to be this
+# exact version (packages/pqc-vault/scripts/build-wasm.mjs checks it).
+wasm-bindgen = "=0.2.131"
+js-sys = "0.3"
+pqc-vault = { path = "../pqc-vault-core" }
+zeroize = "1"
+
+# In a browser the random bytes come from crypto.getRandomValues().
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[features]
+# Exports a function that panics. Used by the tests to prove that a panic
+# rejects the promise and that the next call runs on a fresh instance; never
+# enabled in a published build.
+test-hooks = []
