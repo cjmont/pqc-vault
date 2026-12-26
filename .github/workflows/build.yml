@@ -120,7 +120,7 @@ jobs:
         run: git diff --exit-code -- "$PACKAGE_DIR/binding.js" "$PACKAGE_DIR/binding.d.ts"
         shell: bash
       - name: The WebAssembly module of "pqc-vault/web"
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-module
           path: ${{ env.PACKAGE_DIR }}/src/wasm
@@ -156,7 +156,7 @@ jobs:
         with:
           persist-credentials: false
       - name: The WebAssembly module of "pqc-vault/web"
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-module
           path: ${{ env.PACKAGE_DIR }}/src/wasm
@@ -199,12 +199,12 @@ jobs:
           cache: ${{ inputs.use-cache && 'npm' || '' }}
           cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
       - name: The WebAssembly module of "pqc-vault/web"
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-module
           path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: The native addon of this platform
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: bindings-x86_64-unknown-linux-gnu
           path: ${{ env.PACKAGE_DIR }}
@@ -242,12 +242,12 @@ jobs:
         with:
           node-version: 24
       - name: The WebAssembly module of "pqc-vault/web"
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-module
           path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: The native addon of this platform
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: bindings-x86_64-unknown-linux-gnu
           path: ${{ env.PACKAGE_DIR }}
