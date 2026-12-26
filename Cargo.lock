@@ -975,7 +975,7 @@ checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
 
 [[package]]
 name = "pqc-vault"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "ed25519-dalek",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-jni"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jni",
  "pqc-vault",
@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-napi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "napi",
  "napi-build",
@@ -1012,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "pqc-vault",
  "pyo3",
@@ -1021,7 +1021,7 @@ dependencies = [
 
 [[package]]
 name = "pqc-vault-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "getrandom",
  "js-sys",

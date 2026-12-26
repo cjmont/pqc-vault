@@ -54,6 +54,16 @@ export class PqcVaultError extends Error {
 /** Accepts any `Uint8Array`; a Node `Buffer` is one. */
 export type BytesInput = Uint8Array;
 
+/**
+ * What `pqc-vault/web` resolves to: a `Uint8Array` over an `ArrayBuffer` of
+ * its own, never over shared memory. TypeScript 5.7 and later tell the two
+ * apart and take only this kind as the body of a `fetch` or the content of a
+ * `Blob`. Written as the result of `slice` so that it is
+ * `Uint8Array<ArrayBuffer>` there and plain `Uint8Array` for earlier
+ * versions, where the type takes no parameter.
+ */
+export type Bytes = ReturnType<Uint8Array["slice"]>;
+
 /** Options for `seal`. */
 export interface SealOptions {
   /**

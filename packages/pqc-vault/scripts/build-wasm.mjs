@@ -157,15 +157,19 @@ writeFileSync(
 export declare const WASM_GZIP_BASE64: string;
 export declare const WASM_SIZE: number;
 
+// What the glue makes with \`new Uint8Array(...)\`: bytes over an ArrayBuffer of
+// their own (see Bytes in src/shared.ts).
+type Bytes = ReturnType<Uint8Array["slice"]>;
+
 export interface Instance {
   init(input: { module_or_path: WebAssembly.Module }): Promise<unknown>;
-  generateKeypair(): [Uint8Array, Uint8Array];
-  generateSigningKeypair(mlDsaOnly: boolean): [Uint8Array, Uint8Array];
-  seal(data: Uint8Array, recipientPublicKey: Uint8Array, aad: Uint8Array, legacyV1: boolean): Uint8Array;
-  open(ciphertext: Uint8Array, recipientSecretKey: Uint8Array, aad: Uint8Array): Uint8Array;
-  sign(message: Uint8Array, secretKey: Uint8Array, context: Uint8Array): Uint8Array;
+  generateKeypair(): [Bytes, Bytes];
+  generateSigningKeypair(mlDsaOnly: boolean): [Bytes, Bytes];
+  seal(data: Uint8Array, recipientPublicKey: Uint8Array, aad: Uint8Array, legacyV1: boolean): Bytes;
+  open(ciphertext: Uint8Array, recipientSecretKey: Uint8Array, aad: Uint8Array): Bytes;
+  sign(message: Uint8Array, secretKey: Uint8Array, context: Uint8Array): Bytes;
   verify(message: Uint8Array, signature: Uint8Array, publicKey: Uint8Array, context: Uint8Array): boolean;
-  publicKeyFromSecret(secretKey: Uint8Array): Uint8Array;
+  publicKeyFromSecret(secretKey: Uint8Array): Bytes;
   /** Only in a build with the test hooks. */
   __testPanic?(): void;
 }

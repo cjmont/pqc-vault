@@ -1,0 +1,26 @@
+{
+  "name": "pqc-vault-nextjs-example",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "keys": "node scripts/generate-keys.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/e2e.test.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "pqc-vault": "0.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# The keys of this copy: scripts/generate-keys.mjs writes them.
+.env

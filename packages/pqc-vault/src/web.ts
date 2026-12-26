@@ -23,6 +23,7 @@
  */
 
 import {
+  type Bytes,
   type BytesInput,
   type OpenOptions,
   type SealOptions,
@@ -34,6 +35,7 @@ import { call } from "./wasm-runtime.js";
 
 export { PqcVaultError } from "./shared.js";
 export type {
+  Bytes,
   BytesInput,
   OpenOptions,
   PqcVaultErrorCode,
@@ -45,9 +47,9 @@ export type {
 /** A keypair. Both fields are self-describing binary blobs. */
 export interface KeyPair {
   /** Public key, safe to share. */
-  publicKey: Uint8Array;
+  publicKey: Bytes;
   /** Secret key. Keep secret. */
-  secretKey: Uint8Array;
+  secretKey: Bytes;
 }
 
 // `instanceof` fails for bytes that come from another realm (an iframe, a
@@ -90,7 +92,7 @@ export async function seal(
   data: BytesInput,
   recipientPublicKey: BytesInput,
   sealOptions?: SealOptions,
-): Promise<Uint8Array> {
+): Promise<Bytes> {
   const { message, publicKey, associated, legacyV1 } = sealArguments(data, recipientPublicKey, sealOptions);
   return call((wasm) => wasm.seal(message, publicKey, associated ?? NONE, legacyV1));
 }
@@ -111,7 +113,7 @@ export async function open(
   ciphertext: BytesInput,
   recipientSecretKey: BytesInput,
   openOptions?: OpenOptions,
-): Promise<Uint8Array> {
+): Promise<Bytes> {
   const { sealed, secretKey, associated } = openArguments(ciphertext, recipientSecretKey, openOptions);
   return call((wasm) => wasm.open(sealed, secretKey, associated ?? NONE));
 }
@@ -138,7 +140,7 @@ export async function sign(
   message: BytesInput,
   secretKey: BytesInput,
   signatureOptions?: SignatureOptions,
-): Promise<Uint8Array> {
+): Promise<Bytes> {
   const { signed, key, purpose } = signArguments(message, secretKey, signatureOptions);
   return call((wasm) => wasm.sign(signed, key, purpose ?? NONE));
 }
@@ -169,7 +171,7 @@ export async function verify(
  * with `ERR_PQC_UNSUPPORTED` for an ML-DSA-65-only signing key, whose public
  * key cannot be recomputed from the secret.
  */
-export async function publicKeyFromSecret(secretKey: BytesInput): Promise<Uint8Array> {
+export async function publicKeyFromSecret(secretKey: BytesInput): Promise<Bytes> {
   const key = bytes("secretKey", secretKey);
   return call((wasm) => wasm.publicKeyFromSecret(key));
 }

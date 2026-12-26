@@ -25,7 +25,7 @@ const workspace = cargo.split(/^\[workspace\.package\]\s*$/m)[1] ?? "";
 add("Cargo.toml [workspace.package]", /^version\s*=\s*"([^"]+)"/m.exec(workspace)?.[1]);
 
 const lock = readFileSync(join(root, "Cargo.lock"), "utf8");
-for (const name of ["pqc-vault", "pqc-vault-napi", "pqc-vault-py", "pqc-vault-jni"]) {
+for (const name of ["pqc-vault", "pqc-vault-napi", "pqc-vault-py", "pqc-vault-jni", "pqc-vault-wasm"]) {
   const entry = new RegExp(`name = "${name}"\\r?\\nversion = "([^"]+)"`).exec(lock);
   add(`Cargo.lock ${name}`, entry?.[1]);
 }
@@ -44,6 +44,11 @@ const rootReadme = readFileSync(join(root, "README.md"), "utf8");
 // The sample project of the Spring Boot tutorial depends on this version.
 const samplePom = readFileSync(join(root, "examples", "spring-boot", "pom.xml"), "utf8");
 add("examples/spring-boot/pom.xml", /<pqc-vault\.version>([^<]+)<\/pqc-vault\.version>/.exec(samplePom)?.[1]);
+
+// So do the sample projects of the React, Next.js and Angular tutorials.
+for (const sample of ["react", "nextjs", "angular"]) {
+  add(`examples/${sample}/package.json`, readJson(join(root, "examples", sample, "package.json")).dependencies?.["pqc-vault"]);
+}
 
 const rootMaven = [...rootReadme.matchAll(/<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/g)];
 const rootGradle = [...rootReadme.matchAll(/io\.github\.cjmont:pqc-vault:([^"]+)"/g)];

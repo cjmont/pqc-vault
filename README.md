@@ -66,13 +66,13 @@ cargo add pqc-vault        # Rust 1.89 or newer
 ```
 
 For Java 8 or newer, add the dependency from Maven Central (with Gradle:
-`implementation("io.github.cjmont:pqc-vault:0.2.0")`):
+`implementation("io.github.cjmont:pqc-vault:0.3.0")`):
 
 ```xml
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
@@ -529,13 +529,13 @@ cargo add pqc-vault        # Rust 1.89 o superior
 ```
 
 Para Java 8 o superior, añade la dependencia desde Maven Central (con Gradle:
-`implementation("io.github.cjmont:pqc-vault:0.2.0")`):
+`implementation("io.github.cjmont:pqc-vault:0.3.0")`):
 
 ```xml
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 

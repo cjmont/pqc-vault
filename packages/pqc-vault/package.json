@@ -1,6 +1,6 @@
 {
   "name": "pqc-vault",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Hybrid post-quantum encryption (X25519 + ML-KEM-768) and signatures (Ed25519 + ML-DSA-65) for Node.js and the browser: libsodium-style API over the formally-verified libcrux backend.",
   "author": "carlosmontanor",
   "license": "Apache-2.0",

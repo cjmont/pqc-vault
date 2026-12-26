@@ -1,0 +1,6 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# The keys of this copy: scripts/generate-keys.mjs writes them.
+.env.local
