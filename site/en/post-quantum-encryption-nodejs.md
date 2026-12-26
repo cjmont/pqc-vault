@@ -18,7 +18,7 @@ A small Node.js program that encrypts a record so that only the holder of a secr
 npm install pqc-vault
 ```
 
-The package ships prebuilt binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled during the install. It works with `import` and with `require`, and it includes TypeScript types.
+The package ships prebuilt binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled during the install. It works with `import` and with `require`, and it includes TypeScript types. The same package also runs in a web page, as WebAssembly: see [pqc-vault in the browser]({{page:browser-guide}}).
 
 ## Step 2: create a key pair {#keys}
 

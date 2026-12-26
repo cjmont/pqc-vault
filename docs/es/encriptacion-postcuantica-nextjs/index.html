@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación postcuántica en Next.js: tutorial App Router</title>
+<meta name="description" content="Encriptación postcuántica en Next.js con App Router. Un componente de cliente sella un formulario con ML-KEM-768 y un Route Handler lo abre, en un proyecto que funciona.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación postcuántica en Next.js: tutorial App Router">
+<meta property="og:description" content="Encriptación postcuántica en Next.js con App Router. Un componente de cliente sella un formulario con ML-KEM-768 y un Route Handler lo abre, en un proyecto que funciona.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, el navegador, Python, Java y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Web browsers (WebAssembly)",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.3.0",
+   "dateModified": "2026-12-26",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "WebAssembly",
+    "browser",
+    "React",
+    "Angular",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/#article",
+   "headline": "Encriptación postcuántica en Next.js: sellar en el navegador, abrir en un Route Handler",
+   "description": "Encriptación postcuántica en Next.js con App Router. Un componente de cliente sella un formulario con ML-KEM-768 y un Route Handler lo abre, en un proyecto que funciona.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/",
+   "datePublished": "2026-12-26",
+   "dateModified": "2026-12-26",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Next.js",
+    "sameAs": "https://en.wikipedia.org/wiki/Next.js"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Cómo uso encriptación postcuántica en Next.js?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Instala pqc-vault, añádelo a serverExternalPackages, sella en un componente de cliente con pqc-vault/web y abre en un Route Handler con pqc-vault. La clave pública va en una variable NEXT_PUBLIC_ y la clave secreta en una variable sin ese prefijo."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué falla la compilación cuando una ruta importa pqc-vault?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La entrada de servidor carga un módulo nativo, que un empaquetador no puede copiar al bundle del servidor. Añade serverExternalPackages: [\"pqc-vault\"] a next.config.ts y Next.js carga el paquete desde node_modules al ejecutarse."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puedo cifrar en una Server Action?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Puedes, y protege los datos a partir de ese punto, por ejemplo antes de guardarlos. No protege el texto en su camino al servidor, porque los argumentos de una función de servidor se envían al servidor antes de que tu código se ejecute. Para sellar antes de que el texto salga del navegador, el código tiene que ejecutarse en el navegador."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué entrada importo en un componente de cliente?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "pqc-vault/web. Si un componente de cliente importa pqc-vault por error, la aplicación se compila igual, y en el navegador las funciones fallan con ERR_PQC_UNSUPPORTED y un mensaje que nombra pqc-vault/web."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Funciona con Turbopack y con webpack?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. El ejemplo se compiló y se ejecutó con los dos. La entrada de navegador no necesita ningún loader ni plugin en ninguno."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué todas las llamadas fallan con ERR_PQC_WASM_UNAVAILABLE?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La Content-Security-Policy de la página no permite WebAssembly. Añade 'wasm-unsafe-eval' a script-src, como hace el proxy.ts de esta página."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación postcuántica en Next.js: sellar en el navegador, abrir en un Route Handler",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación postcuántica en Next.js: sellar en el navegador, abrir en un Route Handler</h1>
+<p class="tagline">Qué parte de una aplicación Next.js cifra, qué parte descifra y los tres ajustes que hacen que compile.</p>
+<p class="meta">Actualizado <time datetime="2026-12-26">2026-12-26</time> · pqc-vault 0.3.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#goal">Qué vas a construir</a></li>
+<li><a href="#where">Dónde se ejecuta cada parte</a></li>
+<li><a href="#install">Paso 1: instalar y configurar</a></li>
+<li><a href="#keys">Paso 2: crear las claves</a></li>
+<li><a href="#client">Paso 3: sellar en un componente de cliente</a></li>
+<li><a href="#server">Paso 4: abrir en un Route Handler</a></li>
+<li><a href="#csp">Paso 5: una Content-Security-Policy que permite WebAssembly</a></li>
+<li><a href="#run">Ejecutarlo</a></li>
+<li><a href="#production">Antes de producción</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>Qué vas a construir</h2>
+<p>Una aplicación Next.js con App Router en la que un formulario se cifra dentro del navegador y lo abre un Route Handler. El componente de cliente sella el texto con la clave pública del servidor antes de hacer ninguna petición. El Route Handler lo abre con una clave secreta que solo existe en el proceso del servidor, y responde con un recibo firmado que la página verifica.</p>
+<p>El cifrado es postcuántico híbrido: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el texto. Cada archivo de esta página forma parte de un <a href="https://github.com/cjmont/pqc-vault/tree/main/examples/nextjs">proyecto de ejemplo del repositorio</a>, hecho con Next.js 16.5 y React 19.3, con una prueba que maneja la compilación de producción y el servidor de desarrollo en un navegador real.</p>
+</section>
+
+<section id="where">
+<h2>Dónde se ejecuta cada parte</h2>
+<p>pqc-vault tiene dos entradas, y una aplicación Next.js usa las dos. Escriben los mismos bytes.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Código</th><th scope="col">Dónde se ejecuta</th><th scope="col">Qué importa</th><th scope="col">Qué guarda</th></tr></thead>
+<tbody>
+<tr><td>Componente de cliente y su acción de formulario</td><td>El navegador</td><td><code>pqc-vault/web</code> (WebAssembly)</td><td>Claves públicas</td></tr>
+<tr><td>Route Handler, componente de servidor, función de servidor</td><td>Node.js</td><td><code>pqc-vault</code> (módulo nativo)</td><td>Claves secretas</td></tr>
+</tbody>
+</table></div>
+<p>La regla que sale de la tabla: sellar en el navegador, abrir en el servidor. Sellar dentro de una función de servidor llegaría tarde para este propósito, porque los argumentos de una función de servidor viajan primero al servidor, así que el texto saldría del navegador sin cifrar dentro del TLS.</p>
+</section>
+
+<section id="install">
+<h2>Paso 1: instalar y configurar</h2>
+<pre><code class="language-bash">npm install pqc-vault server-only</code></pre>
+<p>La entrada de servidor carga un módulo nativo, y hay que decirle a Next.js que no lo empaquete. Sin este ajuste, la compilación de una ruta que importa <code>pqc-vault</code> falla, con Turbopack y con webpack.</p>
+<pre><code class="language-ts">import type { NextConfig } from &quot;next&quot;;
+
+const config: NextConfig = {
+  // &quot;pqc-vault&quot; carga un módulo nativo. Se carga desde node_modules al
+  // ejecutarse, en lugar de copiarse al bundle del servidor.
+  serverExternalPackages: [&quot;pqc-vault&quot;],
+};
+
+export default config;</code></pre>
+<p>La entrada de navegador, <code>pqc-vault/web</code>, no necesita ningún ajuste. El WebAssembly viaja dentro del módulo de JavaScript y arranca en la primera llamada.</p>
+</section>
+
+<section id="keys">
+<h2>Paso 2: crear las claves</h2>
+<p>Dos pares de claves, creados una sola vez por un script. Un par cifra y el otro firma recibos. El script escribe <code>.env.local</code>:</p>
+<pre><code class="language-js">import { existsSync, writeFileSync } from &quot;node:fs&quot;;
+
+import { generateKeypair, generateSigningKeypair } from &quot;pqc-vault&quot;;
+
+if (existsSync(&quot;.env.local&quot;)) {
+  console.error(&quot;.env.local already exists: delete it to make new keys (what was sealed to the old ones stays sealed)&quot;);
+  process.exit(1);
+}
+
+const vault = await generateKeypair();
+const receipt = await generateSigningKeypair();
+
+writeFileSync(
+  &quot;.env.local&quot;,
+  [
+    `NEXT_PUBLIC_VAULT_PUBLIC_KEY=${vault.publicKey.toString(&quot;base64&quot;)}`,
+    `NEXT_PUBLIC_RECEIPT_PUBLIC_KEY=${receipt.publicKey.toString(&quot;base64&quot;)}`,
+    `VAULT_SECRET_KEY=${vault.secretKey.toString(&quot;base64&quot;)}`,
+    `RECEIPT_SECRET_KEY=${receipt.secretKey.toString(&quot;base64&quot;)}`,
+    &quot;&quot;,
+  ].join(&quot;\n&quot;),
+  { mode: 0o600 },
+);
+console.log(&quot;wrote .env.local: two public keys for the browser, two secret keys for the server&quot;);</code></pre>
+<p>El prefijo es la frontera. Next.js escribe el valor de una variable <code>NEXT_PUBLIC_</code> en el bundle del navegador al compilar. Una variable sin el prefijo solo existe en el proceso del servidor. Las dos claves públicas llevan el prefijo y las dos claves secretas no. En producción las claves secretas salen del gestor de secretos de tu plataforma, y <code>.env.local</code> se queda fuera del repositorio.</p>
+<p>Los dos lados tienen que coincidir en para qué son un mensaje y un recibo. Un módulo sin claves guarda esos dos valores, y los dos lados lo importan:</p>
+<pre><code class="language-ts">// Para qué son un mensaje sellado y un recibo. El navegador y el servidor usan
+// los mismos bytes: un mensaje sellado para este formulario no se abre en
+// ningún otro sitio, y una firma hecha como recibo no se verifica como otra cosa.
+const encoder = new TextEncoder();
+
+export const PURPOSE = encoder.encode(&quot;example/contact-form/v1&quot;);
+export const RECEIPT = encoder.encode(&quot;example/receipt/v1&quot;);</code></pre>
+</section>
+
+<section id="client">
+<h2>Paso 3: sellar en un componente de cliente</h2>
+<p>Un módulo guarda lo que el navegador hace con pqc-vault. Importa <code>pqc-vault/web</code> y lee las dos claves públicas.</p>
+<pre><code class="language-ts">// Todo lo que el navegador hace con pqc-vault. Los componentes de cliente
+// llaman a estas dos funciones y nunca tocan una clave.
+//
+// El import es &quot;pqc-vault/web&quot;: WebAssembly, igual en el navegador y en el
+// renderizado en servidor de un componente de cliente. &quot;pqc-vault&quot; es la
+// versión nativa y va en lib/vault-server.ts.
+import type { Bytes } from &quot;pqc-vault/web&quot;;
+
+import { PURPOSE, RECEIPT } from &quot;./purposes&quot;;
+
+// Claves públicas. Next.js escribe los valores NEXT_PUBLIC_ en el bundle al
+// compilar, así que la página confía en ellas tanto como en su propio código.
+const VAULT_PUBLIC_KEY = fromBase64(process.env.NEXT_PUBLIC_VAULT_PUBLIC_KEY ?? &quot;&quot;);
+const RECEIPT_PUBLIC_KEY = fromBase64(process.env.NEXT_PUBLIC_RECEIPT_PUBLIC_KEY ?? &quot;&quot;);
+
+// Se carga en el primer uso: el WebAssembly queda fuera de la primera carga.
+const vault = () =&gt; import(&quot;pqc-vault/web&quot;);
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (char) =&gt; char.charCodeAt(0));
+}
+
+/** Cifra `message` para que solo el servidor pueda leerlo. */
+export async function sealForServer(message: string): Promise&lt;Bytes&gt; {
+  const { seal } = await vault();
+  return seal(new TextEncoder().encode(message), VAULT_PUBLIC_KEY, { aad: PURPOSE });
+}
+
+/** Si `receipt` es la firma del servidor sobre exactamente estos bytes sellados. */
+export async function isReceiptFor(sealed: Uint8Array, receipt: Uint8Array): Promise&lt;boolean&gt; {
+  const { verify } = await vault();
+  return verify(sealed, receipt, RECEIPT_PUBLIC_KEY, { context: RECEIPT });
+}</code></pre>
+<p>El componente es un componente de cliente. La <code>action</code> de su formulario es una función del navegador, sin <code>&quot;use server&quot;</code>, así que React la ejecuta en la página con los campos del formulario:</p>
+<pre><code class="language-tsx">&quot;use client&quot;;
+
+import { useActionState } from &quot;react&quot;;
+
+import { isReceiptFor, sealForServer } from &quot;@/lib/vault-client&quot;;
+
+type State =
+  | { status: &quot;idle&quot; }
+  | { status: &quot;delivered&quot;; bytes: number }
+  | { status: &quot;failed&quot;; reason: string };
+
+// Una acción de formulario: React la llama al enviar, con los campos del
+// formulario. El cifrado lo causa el usuario al pulsar el botón, así que va
+// aquí y no en un Efecto. Se ejecuta en el navegador: el texto se sella antes
+// de salir de la página.
+async function send(_previous: State, form: FormData): Promise&lt;State&gt; {
+  const message = String(form.get(&quot;message&quot;) ?? &quot;&quot;);
+  try {
+    const sealed = await sealForServer(message);
+    const response = await fetch(&quot;/api/messages&quot;, {
+      method: &quot;POST&quot;,
+      headers: { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; },
+      body: sealed,
+    });
+    if (!response.ok) return { status: &quot;failed&quot;, reason: `the server answered ${response.status}` };
+
+    // La respuesta es una firma sobre lo enviado. Comprobarla con la clave del
+    // bundle le dice a la página que quien tiene la clave de firma recibió
+    // exactamente estos bytes, pasaran por donde pasaran.
+    const receipt = new Uint8Array(await response.arrayBuffer());
+    if (!(await isReceiptFor(sealed, receipt))) {
+      return { status: &quot;failed&quot;, reason: &quot;the receipt is not valid&quot; };
+    }
+    return { status: &quot;delivered&quot;, bytes: sealed.length };
+  } catch (error) {
+    // El mensaje de un PqcVaultError es genérico y se puede mostrar.
+    return { status: &quot;failed&quot;, reason: error instanceof Error ? error.message : &quot;unexpected error&quot; };
+  }
+}
+
+export function SecureForm() {
+  const [state, action, pending] = useActionState(send, { status: &quot;idle&quot; });
+
+  return (
+    &lt;form action={action}&gt;
+      &lt;label htmlFor=&quot;message&quot;&gt;Message&lt;/label&gt;
+      &lt;textarea id=&quot;message&quot; name=&quot;message&quot; required rows={4} /&gt;
+      &lt;button type=&quot;submit&quot; disabled={pending}&gt;
+        {pending ? &quot;Encrypting and sending&quot; : &quot;Send encrypted&quot;}
+      &lt;/button&gt;
+      {state.status === &quot;delivered&quot; &amp;&amp; (
+        &lt;p role=&quot;status&quot;&gt;Delivered: {state.bytes} encrypted bytes, receipt verified.&lt;/p&gt;
+      )}
+      {state.status === &quot;failed&quot; &amp;&amp; &lt;p role=&quot;alert&quot;&gt;Not delivered: {state.reason}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>La página es un componente de servidor que renderiza <code>&lt;SecureForm /&gt;</code>. Next.js también renderiza un componente de cliente en el servidor para el primer HTML. Aquí no hay problema: el módulo solo decodifica dos claves públicas al cargarse, y la acción se ejecuta cuando un usuario envía el formulario, cosa que ocurre en un navegador.</p>
+</section>
+
+<section id="server">
+<h2>Paso 4: abrir en un Route Handler</h2>
+<p>El módulo del servidor lee las claves secretas. <code>server-only</code> hace que la compilación falle si un componente de cliente llega a importarlo.</p>
+<pre><code class="language-ts">// Todo lo que el servidor hace con pqc-vault. Este módulo lee las claves
+// secretas, así que nunca debe llegar al navegador: importarlo desde un
+// componente de cliente hace fallar la compilación.
+import &quot;server-only&quot;;
+
+import { open, publicKeyFromSecret, sign } from &quot;pqc-vault&quot;;
+
+import { PURPOSE, RECEIPT } from &quot;./purposes&quot;;
+
+// Sin prefijo NEXT_PUBLIC_: solo existen en el proceso del servidor.
+const VAULT_SECRET_KEY = Buffer.from(process.env.VAULT_SECRET_KEY ?? &quot;&quot;, &quot;base64&quot;);
+const RECEIPT_SECRET_KEY = Buffer.from(process.env.RECEIPT_SECRET_KEY ?? &quot;&quot;, &quot;base64&quot;);
+
+// Se comprueba una vez, en el primer uso: cada clave secreta debe ser la
+// pareja de la clave pública con la que se compiló el bundle del navegador.
+const paired = Promise.all(
+  [
+    [VAULT_SECRET_KEY, process.env.NEXT_PUBLIC_VAULT_PUBLIC_KEY],
+    [RECEIPT_SECRET_KEY, process.env.NEXT_PUBLIC_RECEIPT_PUBLIC_KEY],
+  ].map(async ([secret, published]) =&gt; {
+    const expected = (await publicKeyFromSecret(secret as Buffer)).toString(&quot;base64&quot;);
+    if (expected !== published) throw new Error(&quot;a secret key does not pair with its public key&quot;);
+  }),
+);
+
+/** Abre lo que selló el formulario. Falla si no se selló para este servidor y este formulario. */
+export async function openMessage(sealed: Uint8Array): Promise&lt;string&gt; {
+  await paired;
+  return (await open(sealed, VAULT_SECRET_KEY, { aad: PURPOSE })).toString(&quot;utf8&quot;);
+}
+
+/** Una firma que dice: este servidor recibió exactamente estos bytes sellados. */
+export async function receiptFor(sealed: Uint8Array): Promise&lt;Buffer&gt; {
+  await paired;
+  return sign(sealed, RECEIPT_SECRET_KEY, { context: RECEIPT });
+}</code></pre>
+<p>El Route Handler recibe los bytes sellados, los abre y responde con el recibo:</p>
+<pre><code class="language-ts">import { PqcVaultError } from &quot;pqc-vault&quot;;
+
+import { openMessage, receiptFor } from &quot;@/lib/vault-server&quot;;
+
+const MAX_BODY = 64 * 1024;
+
+export async function POST(request: Request) {
+  const sealed = new Uint8Array(await request.arrayBuffer());
+  if (sealed.length &gt; MAX_BODY) return new Response(null, { status: 413 });
+
+  let message: string;
+  try {
+    message = await openMessage(sealed);
+  } catch (error) {
+    // No se selló para este servidor, cambió por el camino o se selló para
+    // otra cosa. No se distingue el motivo ni se devuelve.
+    if (error instanceof PqcVaultError) return new Response(null, { status: 400 });
+    throw error;
+  }
+
+  // Una aplicación real guarda o reenvía el mensaje aquí. El ejemplo solo dice
+  // que pudo leerlo, y nunca registra lo que dice.
+  console.log(`opened a message of ${Buffer.byteLength(message)} bytes`);
+
+  return new Response(new Uint8Array(await receiptFor(sealed)), {
+    headers: { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; },
+  });
+}</code></pre>
+<p>La clave pública es pública, así que cualquiera puede enviar un mensaje sellado a esta ruta. Autentica al usuario como en cualquier otra ruta y valida el contenido después de abrirlo.</p>
+</section>
+
+<section id="csp">
+<h2>Paso 5: una Content-Security-Policy que permite WebAssembly</h2>
+<p>Una página con una política <code>script-src</code> no puede arrancar WebAssembly salvo que la política diga <code>'wasm-unsafe-eval'</code>. Sin ese valor, todas las llamadas de <code>pqc-vault/web</code> fallan con el código <code>ERR_PQC_WASM_UNAVAILABLE</code>. El valor permite WebAssembly y no permite <code>eval()</code>.</p>
+<p>El ejemplo usa el patrón de la guía de Next.js, un nonce por petición definido en <code>proxy.ts</code>, y añade ese único valor:</p>
+<pre><code class="language-ts">import { type NextRequest, NextResponse } from &quot;next/server&quot;;
+
+// La Content-Security-Policy de cada página, con un nonce nuevo por petición:
+// el patrón de la guía de Next.js, más 'wasm-unsafe-eval', que es lo que deja
+// a &quot;pqc-vault/web&quot; arrancar su WebAssembly. Solo permite WebAssembly; no
+// vuelve a permitir eval().
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString(&quot;base64&quot;);
+  const dev = process.env.NODE_ENV === &quot;development&quot;;
+  const policy = [
+    &quot;default-src 'self'&quot;,
+    // React necesita eval() solo en desarrollo, para reconstruir las trazas del servidor.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev ? &quot; 'unsafe-eval'&quot; : &quot;&quot;}`,
+    // La capa de desarrollo de Next.js añade estilos en línea propios.
+    `style-src 'self' ${dev ? &quot;'unsafe-inline'&quot; : `'nonce-${nonce}'`}`,
+    &quot;img-src 'self' blob: data:&quot;,
+    &quot;font-src 'self'&quot;,
+    &quot;object-src 'none'&quot;,
+    &quot;base-uri 'self'&quot;,
+    &quot;form-action 'self'&quot;,
+    &quot;frame-ancestors 'none'&quot;,
+  ].join(&quot;; &quot;);
+
+  const headers = new Headers(request.headers);
+  headers.set(&quot;x-nonce&quot;, nonce);
+  headers.set(&quot;Content-Security-Policy&quot;, policy);
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(&quot;Content-Security-Policy&quot;, policy);
+  return response;
+}
+
+export const config = {
+  // Solo las páginas: ni la API, ni los archivos estáticos, ni las precargas.
+  matcher: [
+    {
+      source: &quot;/((?!api|_next/static|_next/image|favicon.ico).*)&quot;,
+      missing: [
+        { type: &quot;header&quot;, key: &quot;next-router-prefetch&quot; },
+        { type: &quot;header&quot;, key: &quot;purpose&quot;, value: &quot;prefetch&quot; },
+      ],
+    },
+  ],
+};</code></pre>
+<p>Un nonce cambia con cada petición, así que las páginas tienen que renderizarse en cada petición. El layout lo pide:</p>
+<pre><code class="language-tsx">import type { Metadata } from &quot;next&quot;;
+import { connection } from &quot;next/server&quot;;
+import type { ReactNode } from &quot;react&quot;;
+
+export const metadata: Metadata = { title: &quot;pqc-vault in Next.js&quot; };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // La política lleva un nonce que cambia con cada petición (proxy.ts), así
+  // que las páginas se renderizan en cada petición: una página compilada una
+  // sola vez llevaría uno caducado.
+  await connection();
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}</code></pre>
+</section>
+
+<section id="run">
+<h2>Ejecutarlo</h2>
+<pre><code class="language-bash">git clone https://github.com/cjmont/pqc-vault
+cd pqc-vault/examples/nextjs
+npm install
+npm run keys
+npm run build
+npm start</code></pre>
+<p>Abre la dirección que imprime Next.js, escribe un mensaje y envíalo. La página responde con el número de bytes que viajaron, que es la longitud del texto más 1155, y dice que el recibo se verificó. <code>npm run dev</code> ejecuta la misma aplicación en desarrollo. <code>npm test</code> maneja las dos en Chromium con Playwright, y además comprueba que ninguna clave secreta aparece en nada de lo que descarga el navegador.</p>
+</section>
+
+<section id="production">
+<h2>Antes de producción</h2>
+<ul>
+<li><strong>Las claves quedan fijadas al compilar.</strong> <code>next build</code> escribe los valores <code>NEXT_PUBLIC_</code> en el bundle. Una clave pública nueva necesita una compilación nueva, y el servidor debe tener la clave secreta correspondiente cuando esa compilación se despliega.</li>
+<li><strong>Planifica la rotación.</strong> Una página cargada antes de un despliegue sigue teniendo la clave pública anterior. Conserva la clave secreta anterior en el servidor durante un tiempo y envía un identificador de clave con cada mensaje.</li>
+<li><strong>Usa el entorno de ejecución de Node.js.</strong> La entrada de servidor es un módulo nativo, así que se ejecuta donde se ejecuta Node.js. Las plataformas que ejecutan las rutas en otro entorno no pueden cargarla.</li>
+<li><strong>Deja las claves secretas solo en el servidor.</strong> Nunca les pongas un nombre <code>NEXT_PUBLIC_</code>, y nunca devuelvas una desde un componente de servidor como prop de un componente de cliente.</li>
+<li><strong>Autentica y limita.</strong> Un mensaje sellado no prueba quién lo envió. El ejemplo acepta 64 KiB como máximo.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Cómo uso encriptación postcuántica en Next.js?</h3>
+<p>Instala <code>pqc-vault</code>, añádelo a <code>serverExternalPackages</code>, sella en un componente de cliente con <code>pqc-vault/web</code> y abre en un Route Handler con <code>pqc-vault</code>. La clave pública va en una variable <code>NEXT_PUBLIC_</code> y la clave secreta en una variable sin ese prefijo.</p>
+<h3>¿Por qué falla la compilación cuando una ruta importa pqc-vault?</h3>
+<p>La entrada de servidor carga un módulo nativo, que un empaquetador no puede copiar al bundle del servidor. Añade <code>serverExternalPackages: [&quot;pqc-vault&quot;]</code> a <code>next.config.ts</code> y Next.js carga el paquete desde <code>node_modules</code> al ejecutarse.</p>
+<h3>¿Puedo cifrar en una Server Action?</h3>
+<p>Puedes, y protege los datos a partir de ese punto, por ejemplo antes de guardarlos. No protege el texto en su camino al servidor, porque los argumentos de una función de servidor se envían al servidor antes de que tu código se ejecute. Para sellar antes de que el texto salga del navegador, el código tiene que ejecutarse en el navegador.</p>
+<h3>¿Qué entrada importo en un componente de cliente?</h3>
+<p><code>pqc-vault/web</code>. Si un componente de cliente importa <code>pqc-vault</code> por error, la aplicación se compila igual, y en el navegador las funciones fallan con <code>ERR_PQC_UNSUPPORTED</code> y un mensaje que nombra <code>pqc-vault/web</code>.</p>
+<h3>¿Funciona con Turbopack y con webpack?</h3>
+<p>Sí. El ejemplo se compiló y se ejecutó con los dos. La entrada de navegador no necesita ningún loader ni plugin en ninguno.</p>
+<h3>¿Por qué todas las llamadas fallan con ERR_PQC_WASM_UNAVAILABLE?</h3>
+<p>La Content-Security-Policy de la página no permite WebAssembly. Añade <code>'wasm-unsafe-eval'</code> a <code>script-src</code>, como hace el <code>proxy.ts</code> de esta página.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li><a href="https://github.com/cjmont/pqc-vault/tree/main/examples/nextjs">Proyecto de ejemplo: examples/nextjs</a>, con los archivos de esta página y una prueba en un navegador real</li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/">Encriptación postcuántica en React</a>: el componente en detalle y las reglas para usarlo de forma segura</li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/">pqc-vault en el navegador</a>: la entrada web, su carga, sus errores y sus límites</li>
+<li>Next.js, <a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/serverExternalPackages">serverExternalPackages</a></li>
+<li>Next.js, <a href="https://nextjs.org/docs/app/guides/content-security-policy">Content Security Policy</a> y <a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy">proxy.js</a></li>
+<li>Next.js, <a href="https://nextjs.org/docs/app/guides/environment-variables">Environment Variables</a> y <a href="https://nextjs.org/docs/app/guides/data-security">Data Security</a></li>
+<li>React, <a href="https://react.dev/reference/rsc/use-server">Server Functions</a></li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src">Content-Security-Policy: script-src</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/">Encriptación postcuántica en Angular: un servicio que cifra en el navegador</a><span>Un servicio de Angular que cifra lo que escribe el usuario antes de que salga de la página, con signals, HttpClient y un chunk diferido.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/">Encriptación postcuántica en el navegador con JavaScript y WebAssembly</a><span>ML-KEM y ML-DSA en una página web: un import, ninguna configuración y los mismos bytes que en el servidor.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/">Cómo cifrar un archivo en Java con criptografía postcuántica</a><span>De un archivo en disco a una copia cifrada que solo puede abrir quien tiene la clave secreta.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/">Rotación de claves en Java: identificadores de clave y recifrado</a><span>Cómo cambiar una clave de cifrado mientras el servicio sigue funcionando, con un ejemplo completo en Java.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">ML-DSA en Java: cómo firmar y verificar con ML-DSA-65</a><span>Firmas digitales postcuánticas en Java, de la primera firma a un webhook que puedes verificar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/">ML-KEM en Java: cómo cifrar datos con ML-KEM-768</a><span>Qué te da ML-KEM, qué no te da, y un ejemplo completo en Java que cifra con ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">Encriptación postcuántica en Java 8, 11, 17 y 21</a><span>Qué versiones de Java tienen ML-KEM y ML-DSA, cómo comprobar la que usas y cómo cifrar en cualquiera de ellas.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos</a><span>Un servicio Spring Boot que guarda datos personales cifrados con criptografía postcuántica, archivo por archivo.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">Encriptación postcuántica en Python: tutorial paso a paso</a><span>De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/">Encriptación postcuántica en React: cifrar un formulario en el navegador de forma segura</a><span>Cómo un componente de React cifra lo que escribe el usuario antes de que salga de la página, y las reglas que lo mantienen seguro.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,10 +1,10 @@
 # pqc-vault
 
-> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.
+> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, the browser, Python, Java and Rust, built on libcrux.
 
-- **Current version:** 0.2.0 (2026-12-25), the same number on npm, PyPI, Maven Central and crates.io.
+- **Current version:** 0.3.0 (2026-12-26), the same number on npm, PyPI, Maven Central and crates.io.
 - **License:** Apache-2.0. Free to use, also commercially.
-- **Runtimes:** Node.js 20 or newer (ESM and CommonJS, TypeScript types included), Python 3.9 or newer, Java 8 or newer and Rust 1.89 or newer.
+- **Runtimes:** Node.js 20 or newer (ESM and CommonJS, TypeScript types included), browsers as WebAssembly (`pqc-vault/web`), Python 3.9 or newer, Java 8 or newer and Rust 1.89 or newer.
 - **Standards:** ML-KEM-768 is specified in [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and ML-DSA-65 in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). NIST rates both parameter sets at security category 3.
 - **Backend:** ML-KEM and ML-DSA come from [libcrux](https://github.com/cryspen/libcrux), which is formally verified. pqc-vault implements no cryptographic primitive by hand.
 - **Source:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Packages on [npm](https://www.npmjs.com/package/pqc-vault), [PyPI](https://pypi.org/project/pqc-vault/), [Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault) and [crates.io](https://crates.io/crates/pqc-vault).
@@ -15,7 +15,7 @@
 - [Full documentation as Markdown](https://cjmont.github.io/pqc-vault/llms-full.txt): the library documentation and every guide in one file
 - [Documentation site, English](https://cjmont.github.io/pqc-vault/): install, examples, API, sizes and FAQ
 - [Documentation site, Spanish](https://cjmont.github.io/pqc-vault/es/): the same content in Spanish
-- [Node.js guide](https://github.com/cjmont/pqc-vault/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
+- [Node.js and browser guide](https://github.com/cjmont/pqc-vault/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript in Node.js and in a web page, error codes, upgrade notes
 - [Rust guide](https://github.com/cjmont/pqc-vault/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
 - [Python guide](https://github.com/cjmont/pqc-vault/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio
 - [Java guide](https://github.com/cjmont/pqc-vault/blob/main/packages/pqc-vault-java/README.md): usage from Java, exception classes, the native library
@@ -24,6 +24,8 @@
 ## Guides
 
 - [Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm](https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/): What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.
+- [Post-quantum encryption in Angular: a service that encrypts in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/): An Angular service that encrypts what the user types before it leaves the page, with signals, HttpClient and a lazy chunk.
+- [Post-quantum encryption in the browser with JavaScript and WebAssembly](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/): ML-KEM and ML-DSA in a web page: one import, no setup, and the same bytes as the server.
 - [Harvest now, decrypt later: the quantum threat to data you send today](https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/): Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.
 - [Hybrid post-quantum encryption: why X25519 and ML-KEM are used together](https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/): One classical key exchange and one post-quantum, combined so that an attacker has to break both.
 - [How to encrypt a file in Java with post-quantum cryptography](https://cjmont.github.io/pqc-vault/encrypt-file-java/): From a file on disk to an encrypted copy that only the holder of the secret key can open.
@@ -37,12 +39,14 @@
 - [Migrating to post-quantum cryptography: deadlines and a practical checklist](https://cjmont.github.io/pqc-vault/post-quantum-migration/): The dates that apply, what to change first, and the steps a software team can start on this quarter.
 - [Post-quantum digital signatures: ML-DSA explained](https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/): The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.
 - [ML-KEM explained: what it is, how it works and how it differs from Kyber](https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/): The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.
+- [Post-quantum encryption in Next.js: seal in the browser, open in a Route Handler](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/): Which part of a Next.js application encrypts, which part decrypts, and the three settings that make it build.
 - [NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained](https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/): What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.
 - [Post-quantum encryption in Node.js: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/): From an empty project to encrypted records and signed messages, with code you can paste and run.
 - [Post-quantum encryption: what it is and how to start using it](https://cjmont.github.io/pqc-vault/post-quantum-encryption/): Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.
 - [Post-quantum encryption in Python: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/): From pip install to encrypted records and signed messages, with code you can paste and run.
 - [Quantum computing and encryption: what a quantum computer can and cannot break](https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/): Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.
 - [Quantum encryption vs post-quantum encryption: the difference, and which one you need](https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/): Two things with similar names. One needs special hardware, the other is a software update.
+- [Post-quantum encryption in React: encrypt a form in the browser, securely](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/): How a React component encrypts what the user types before it leaves the page, and the rules that keep it secure.
 - [Post-quantum encryption in Rust: a step-by-step tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/): From cargo add to encrypted records and signed messages, with programs you can compile and run.
 - [Shor's algorithm: how a quantum computer breaks RSA and elliptic curves](https://cjmont.github.io/pqc-vault/shors-algorithm/): The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.
 
@@ -50,6 +54,8 @@
 
 - [Full documentation in Spanish as Markdown](https://cjmont.github.io/pqc-vault/es/llms-full.txt)
 - [¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover](https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/): Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.
+- [Encriptación postcuántica en Angular: un servicio que cifra en el navegador](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/): Un servicio de Angular que cifra lo que escribe el usuario antes de que salga de la página, con signals, HttpClient y un chunk diferido.
+- [Encriptación postcuántica en el navegador con JavaScript y WebAssembly](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/): ML-KEM y ML-DSA en una página web: un import, ninguna configuración y los mismos bytes que en el servidor.
 - [Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/): Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.
 - [Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM](https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/): Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.
 - [Cómo cifrar un archivo en Java con criptografía postcuántica](https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/): De un archivo en disco a una copia cifrada que solo puede abrir quien tiene la clave secreta.
@@ -63,12 +69,14 @@
 - [Migración a la criptografía postcuántica: plazos y lista de pasos](https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/): Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.
 - [Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo](https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/): El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.
 - [ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber](https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/): El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.
+- [Encriptación postcuántica en Next.js: sellar en el navegador, abrir en un Route Handler](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/): Qué parte de una aplicación Next.js cifra, qué parte descifra y los tres ajustes que hacen que compile.
 - [Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados](https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/): Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.
 - [Encriptación postcuántica en Node.js: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/): De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.
 - [Encriptación postcuántica: qué es y cómo empezar a usarla](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/): Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.
 - [Encriptación postcuántica en Python: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/): De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.
 - [Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no](https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/): Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.
 - [Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas](https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/): Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.
+- [Encriptación postcuántica en React: cifrar un formulario en el navegador de forma segura](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/): Cómo un componente de React cifra lo que escribe el usuario antes de que salga de la página, y las reglas que lo mantienen seguro.
 - [Encriptación postcuántica en Rust: tutorial paso a paso](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/): De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.
 - [El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas](https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/): El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.
 

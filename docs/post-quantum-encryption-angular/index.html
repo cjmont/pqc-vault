@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum encryption in Angular: step-by-step tutorial</title>
+<meta name="description" content="Post-quantum encryption in Angular. A service seals a form in the browser with X25519 and ML-KEM-768, HttpClient sends the bytes, and the server opens them.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Post-quantum encryption in Angular: step-by-step tutorial">
+<meta property="og:description" content="Post-quantum encryption in Angular. A service seals a form in the browser with X25519 and ML-KEM-768, HttpClient sends the bytes, and the server opens them.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, the browser, Python, Java and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Web browsers (WebAssembly)",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.3.0",
+   "dateModified": "2026-12-26",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "WebAssembly",
+    "browser",
+    "React",
+    "Angular",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/#article",
+   "headline": "Post-quantum encryption in Angular: a service that encrypts in the browser",
+   "description": "Post-quantum encryption in Angular. A service seals a form in the browser with X25519 and ML-KEM-768, HttpClient sends the bytes, and the server opens them.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/",
+   "datePublished": "2026-12-26",
+   "dateModified": "2026-12-26",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Angular (web framework)",
+    "sameAs": "https://en.wikipedia.org/wiki/Angular_(web_framework)"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can I use post-quantum encryption in Angular?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. pqc-vault/web runs in the browser as WebAssembly and gives an Angular application hybrid encryption with X25519 and ML-KEM-768 and signatures with Ed25519 and ML-DSA-65. Import it in a service and call it from an event handler."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I have to change angular.json to load the WebAssembly?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The WebAssembly is inside the JavaScript module, so there is no asset to declare and no custom builder. The sample uses the default application builder of Angular 22."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it count against the bundle budget?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not against the initial budget when it is imported with import(\"pqc-vault/web\") inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work without zone.js?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The sample is zoneless. The functions return promises, and the component writes the result to a signal, which is what makes Angular render."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I send the encrypted bytes with HttpClient?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Pass the ArrayBuffer of the sealed message as the body, with the content type application/octet-stream, and ask for responseType: \"arraybuffer\" to read bytes back."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why does every call fail with ERR_PQC_WASM_UNAVAILABLE?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The Content-Security-Policy of the page does not allow WebAssembly. Add 'wasm-unsafe-eval' to script-src."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Post-quantum encryption in Angular: a service that encrypts in the browser",
+     "item": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/" hreflang="es" lang="es">Español</a></p>
+<h1>Post-quantum encryption in Angular: a service that encrypts in the browser</h1>
+<p class="tagline">An Angular service that encrypts what the user types before it leaves the page, with signals, HttpClient and a lazy chunk.</p>
+<p class="meta">Updated <time datetime="2026-12-26">2026-12-26</time> · pqc-vault 0.3.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#goal">What you will build</a></li>
+<li><a href="#install">Step 1: install</a></li>
+<li><a href="#keys">Step 2: create the keys</a></li>
+<li><a href="#service">Step 3: a service that encrypts</a></li>
+<li><a href="#component">Step 4: call it from the component</a></li>
+<li><a href="#server">Step 5: open the message on the server</a></li>
+<li><a href="#csp">Content-Security-Policy</a></li>
+<li><a href="#run">Running it</a></li>
+<li><a href="#security">Using it securely</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>What you will build</h2>
+<p>An Angular application in which a form is encrypted inside the browser, so that only your server can read it. A service seals the text with the server's public key, sends the sealed bytes with <code>HttpClient</code> and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.</p>
+<p>The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a <a href="https://github.com/cjmont/pqc-vault/tree/main/examples/angular">sample project in the repository</a>, built with Angular 22.3, with a test that drives it in a real browser.</p>
+</section>
+
+<section id="install">
+<h2>Step 1: install</h2>
+<pre><code class="language-bash">npm install pqc-vault</code></pre>
+<p>The package has two entries. They take the same arguments and write the same bytes, so what one seals the other opens.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Entry</th><th scope="col">Runs in</th><th scope="col">What it is</th><th scope="col">Returns</th></tr></thead>
+<tbody>
+<tr><td><code>pqc-vault</code></td><td>Node.js 20 and newer</td><td>A native addon</td><td><code>Buffer</code></td></tr>
+<tr><td><code>pqc-vault/web</code></td><td>Browsers and web workers</td><td>WebAssembly</td><td><code>Uint8Array</code></td></tr>
+</tbody>
+</table></div>
+<p>An Angular application imports <code>pqc-vault/web</code>. There is nothing to add to <code>angular.json</code>: no asset to copy, no loader and no call to initialise it. The WebAssembly travels inside the JavaScript module and starts on the first call.</p>
+</section>
+
+<section id="keys">
+<h2>Step 2: create the keys</h2>
+<p>Two key pairs, created once by a script that runs in Node.js. One pair encrypts and the other signs receipts. The public keys go to a TypeScript file that the application compiles. The secret keys go to <code>.env</code>, which only the server reads.</p>
+<pre><code class="language-js">// Writes the keys of this copy of the sample. Run it once.
+//
+// src/app/keys.ts gets the two public keys: it is compiled into the bundle,
+// which is where public keys belong. .env gets the two secret keys: only
+// server.mjs reads it, and nothing under src/ ever imports it.
+import { existsSync, writeFileSync } from &quot;node:fs&quot;;
+
+import { generateKeypair, generateSigningKeypair } from &quot;pqc-vault&quot;;
+
+if (existsSync(&quot;.env&quot;)) {
+  console.error(&quot;.env already exists: delete it to make new keys (what was sealed to the old ones stays sealed)&quot;);
+  process.exit(1);
+}
+
+const vault = await generateKeypair();
+const receipt = await generateSigningKeypair();
+
+writeFileSync(
+  &quot;src/app/keys.ts&quot;,
+  [
+    &quot;// Written by scripts/generate-keys.mjs. Public keys, base64.&quot;,
+    `export const VAULT_PUBLIC_KEY = &quot;${vault.publicKey.toString(&quot;base64&quot;)}&quot;;`,
+    `export const RECEIPT_PUBLIC_KEY = &quot;${receipt.publicKey.toString(&quot;base64&quot;)}&quot;;`,
+    &quot;&quot;,
+  ].join(&quot;\n&quot;),
+);
+writeFileSync(
+  &quot;.env&quot;,
+  [
+    `VAULT_SECRET_KEY=${vault.secretKey.toString(&quot;base64&quot;)}`,
+    `RECEIPT_SECRET_KEY=${receipt.secretKey.toString(&quot;base64&quot;)}`,
+    &quot;&quot;,
+  ].join(&quot;\n&quot;),
+  { mode: 0o600 },
+);
+console.log(&quot;wrote src/app/keys.ts (two public keys for the page) and .env (two secret keys for the server)&quot;);</code></pre>
+<p>An Angular application has no environment variables in the browser: what it needs is compiled in. That makes the border easy to see. Whatever is under <code>src/</code> reaches the browser, and a secret key must never be there. A public key is not a secret, and all it lets a reader do is encrypt messages to your server.</p>
+</section>
+
+<section id="service">
+<h2>Step 3: a service that encrypts</h2>
+<p>Components should not handle keys. One service holds them and has one method that says what the application does: send a message that only the server can read.</p>
+<pre><code class="language-ts">import { HttpClient } from &quot;@angular/common/http&quot;;
+import { Service, inject } from &quot;@angular/core&quot;;
+import { firstValueFrom } from &quot;rxjs&quot;;
+
+import { RECEIPT_PUBLIC_KEY, VAULT_PUBLIC_KEY } from &quot;./keys&quot;;
+
+const encoder = new TextEncoder();
+
+// What this sealed message is for. The server opens with the same bytes, so a
+// message sealed for this form cannot be replayed into another endpoint.
+const PURPOSE = encoder.encode(&quot;example/contact-form/v1&quot;);
+// What the server signs its receipts for.
+const RECEIPT = encoder.encode(&quot;example/receipt/v1&quot;);
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (char) =&gt; char.charCodeAt(0));
+}
+
+/**
+ * Everything the page does with pqc-vault. Components inject this service and
+ * never touch a key.
+ */
+@Service()
+export class Vault {
+  private readonly http = inject(HttpClient);
+
+  // Public keys, compiled into the bundle: the page trusts them exactly as
+  // much as it trusts its own code.
+  private readonly vaultKey = fromBase64(VAULT_PUBLIC_KEY);
+  private readonly receiptKey = fromBase64(RECEIPT_PUBLIC_KEY);
+
+  // Loaded on first use: the WebAssembly becomes a chunk of its own and stays
+  // out of the initial bundle, and of its size budget.
+  private readonly library = () =&gt; import(&quot;pqc-vault/web&quot;);
+
+  /**
+   * Encrypts `message` to the server, sends it and checks the receipt.
+   * Resolves to the number of bytes that travelled; rejects if the server
+   * refused the message or its receipt is not valid.
+   */
+  async send(message: string): Promise&lt;number&gt; {
+    const { seal, verify } = await this.library();
+
+    const sealed = await seal(encoder.encode(message), this.vaultKey, { aad: PURPOSE });
+    const receipt = await firstValueFrom(
+      this.http.post(&quot;/api/messages&quot;, sealed.buffer, {
+        headers: { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; },
+        responseType: &quot;arraybuffer&quot;,
+      }),
+    );
+
+    // The answer is a signature over what was sent. Checking it against the
+    // key in the bundle tells this page that the holder of the signing key
+    // received these exact bytes, whatever relayed them.
+    const valid = await verify(sealed, new Uint8Array(receipt), this.receiptKey, { context: RECEIPT });
+    if (!valid) throw new Error(&quot;the receipt is not valid&quot;);
+    return sealed.length;
+  }
+}</code></pre>
+<p>What to notice in the service:</p>
+<ul>
+<li>**<code>@Service()</code>** registers the class for the whole application, and <code>inject()</code> gives it <code>HttpClient</code>. On an Angular version without that decorator, <code>@Injectable({ providedIn: &quot;root&quot; })</code> does the same.</li>
+<li><strong>The import is inside a function.</strong> The Angular build puts the library in a lazy chunk of its own, 292 KB. The initial bundle of the sample stays at 136 KB, well inside its budget, and the browser downloads the library when the user first sends the form.</li>
+<li>**<code>HttpClient</code> sends and receives bytes.** The body is the <code>ArrayBuffer</code> of the sealed message and <code>responseType: &quot;arraybuffer&quot;</code> returns the receipt as bytes.</li>
+<li>**<code>aad</code> and <code>context</code> say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint.</li>
+<li>**<code>verify</code> resolves to <code>false</code>** for a signature that is not valid. It does not throw, so the service turns that into an error.</li>
+</ul>
+</section>
+
+<section id="component">
+<h2>Step 4: call it from the component</h2>
+<p>The component injects the service and keeps the state of the form in a signal. The work starts in the handler of the submit event, because it happens when the user presses the button.</p>
+<pre><code class="language-ts">import { HttpErrorResponse } from &quot;@angular/common/http&quot;;
+import { Component, inject, signal } from &quot;@angular/core&quot;;
+
+import { Vault } from &quot;./vault&quot;;
+
+type State =
+  | { status: &quot;idle&quot; }
+  | { status: &quot;sending&quot; }
+  | { status: &quot;delivered&quot;; bytes: number }
+  | { status: &quot;failed&quot;; reason: string };
+
+@Component({
+  selector: &quot;app-root&quot;,
+  template: `
+    &lt;main&gt;
+      &lt;h1&gt;pqc-vault in Angular&lt;/h1&gt;
+      &lt;p&gt;
+        What you type is encrypted in this page with the server's public key (X25519 + ML-KEM-768). Only the
+        server holds the key that opens it.
+      &lt;/p&gt;
+      &lt;form (submit)=&quot;send($event, message.value)&quot;&gt;
+        &lt;label for=&quot;message&quot;&gt;Message&lt;/label&gt;
+        &lt;textarea id=&quot;message&quot; #message required rows=&quot;4&quot;&gt;&lt;/textarea&gt;
+        &lt;button type=&quot;submit&quot; [disabled]=&quot;state().status === 'sending'&quot;&gt;
+          {{ state().status === &quot;sending&quot; ? &quot;Encrypting and sending&quot; : &quot;Send encrypted&quot; }}
+        &lt;/button&gt;
+        @let current = state();
+        @if (current.status === &quot;delivered&quot;) {
+          &lt;p role=&quot;status&quot;&gt;Delivered: {{ current.bytes }} encrypted bytes, receipt verified.&lt;/p&gt;
+        }
+        @if (current.status === &quot;failed&quot;) {
+          &lt;p role=&quot;alert&quot;&gt;Not delivered: {{ current.reason }}&lt;/p&gt;
+        }
+      &lt;/form&gt;
+    &lt;/main&gt;
+  `,
+})
+export class App {
+  private readonly vault = inject(Vault);
+
+  protected readonly state = signal&lt;State&gt;({ status: &quot;idle&quot; });
+
+  // The handler of the submit event: the encryption is caused by the user
+  // pressing the button. Setting the signal is what tells Angular to render.
+  protected async send(event: Event, message: string): Promise&lt;void&gt; {
+    event.preventDefault();
+    this.state.set({ status: &quot;sending&quot; });
+    try {
+      this.state.set({ status: &quot;delivered&quot;, bytes: await this.vault.send(message) });
+    } catch (error) {
+      this.state.set({ status: &quot;failed&quot;, reason: reasonOf(error) });
+    }
+  }
+}
+
+function reasonOf(error: unknown): string {
+  if (error instanceof HttpErrorResponse) return `the server answered ${error.status}`;
+  // The message of a PqcVaultError is generic and safe to show.
+  return error instanceof Error ? error.message : &quot;unexpected error&quot;;
+}</code></pre>
+<p>The sample runs without zone.js, which is the default of a new Angular application. The encryption is asynchronous, and the view updates when it ends because the handler writes to a signal. The message of a <code>PqcVaultError</code> is fixed text that never contains keys or data, so it can be shown as it is.</p>
+</section>
+
+<section id="server">
+<h2>Step 5: open the message on the server</h2>
+<p>The server uses the other entry, <code>pqc-vault</code>, with the secret keys from its environment. It can be any backend: the sealed bytes are the same format in the Node.js, Python, Java and Rust packages. This is the handler of the sample server, in Node.js:</p>
+<pre><code class="language-js">  if (pathname === &quot;/api/messages&quot; &amp;&amp; request.method === &quot;POST&quot;) {
+    const sealed = await body(request);
+    if (sealed === undefined) return response.writeHead(413).end();
+    let message;
+    try {
+      message = await open(sealed, VAULT_SECRET_KEY, { aad: PURPOSE });
+    } catch {
+      // Not sealed to this server, changed on the way, or sealed for something
+      // else. The reason is not told apart, and it is not echoed back.
+      return response.writeHead(400).end();
+    }
+    // A real server stores or forwards the message here. The sample only
+    // says that it could read it, and never logs what it says.
+    console.log(`opened a message of ${message.length} bytes`);
+    const receipt = await sign(sealed, RECEIPT_SECRET_KEY, { context: RECEIPT });
+    return response.writeHead(200, { &quot;Content-Type&quot;: &quot;application/octet-stream&quot; }).end(receipt);
+  }</code></pre>
+<p>When it starts, the server also checks that each secret key is the pair of the public key in <code>src/app/keys.ts</code>, so a wrong key stops the deployment and not the first user.</p>
+</section>
+
+<section id="csp">
+<h2>Content-Security-Policy</h2>
+<p>The server of the sample sends this policy with the page. It allows scripts of its own origin and WebAssembly, and nothing else:</p>
+<pre><code class="language-js">const POLICY = [
+  &quot;default-src 'self'&quot;,
+  &quot;script-src 'self' 'wasm-unsafe-eval'&quot;,
+  &quot;object-src 'none'&quot;,
+  // Angular's index.html has &lt;base href=&quot;/&quot;&gt;.
+  &quot;base-uri 'self'&quot;,
+  &quot;frame-ancestors 'none'&quot;,
+].join(&quot;; &quot;);</code></pre>
+<p><code>'wasm-unsafe-eval'</code> lets the page compile WebAssembly. Despite its name it does not allow <code>eval()</code>. Without it, a page that has a <code>script-src</code> policy cannot start the library, and every call rejects with the code <code>ERR_PQC_WASM_UNAVAILABLE</code>.</p>
+<p>The component of the sample has no styles of its own. Angular adds the styles of a component to the page as inline style elements, which a policy like this one blocks unless they carry a nonce. The security guide of Angular explains how to give it one.</p>
+</section>
+
+<section id="run">
+<h2>Running it</h2>
+<pre><code class="language-bash">git clone https://github.com/cjmont/pqc-vault
+cd pqc-vault/examples/angular
+npm install
+npm run keys
+npm run build
+npm start</code></pre>
+<p>Open the address that <code>npm start</code> prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified.</p>
+<p>For development, leave <code>npm start</code> running and run <code>npm run dev</code> in another terminal. <code>ng serve</code> serves the page and forwards <code>/api</code> to the server, as <code>proxy.conf.json</code> says. <code>npm test</code> drives both setups in Chromium with Playwright. The Angular CLI 22 asks for Node.js 22.22.3 or newer.</p>
+</section>
+
+<section id="security">
+<h2>Using it securely</h2>
+<ul>
+<li><strong>Secret keys stay on the server.</strong> Everything under <code>src/</code> is public. The page encrypts and verifies, the server decrypts and signs.</li>
+<li><strong>The page is as trustworthy as its code.</strong> The public key arrives with the JavaScript. Whoever can change the files you serve can change the key or read the form before it is encrypted. This protects the message from everything between the browser and the service that opens it.</li>
+<li><strong>Sealing does not say who sent the message.</strong> Anyone can seal to a public key. Authenticate the user as in any other request, and limit the size of the body. The sample accepts at most 64 KiB.</li>
+<li><strong>Keep HTTPS.</strong> TLS authenticates the server that delivers the page and the key.</li>
+<li><strong>Do not log the text.</strong> Not in the page, not on the server, not in error reports.</li>
+</ul>
+<p>The <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/">React tutorial</a> explains each of these rules in more detail. They are the same in every framework.</p>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Can I use post-quantum encryption in Angular?</h3>
+<p>Yes. <code>pqc-vault/web</code> runs in the browser as WebAssembly and gives an Angular application hybrid encryption with X25519 and ML-KEM-768 and signatures with Ed25519 and ML-DSA-65. Import it in a service and call it from an event handler.</p>
+<h3>Do I have to change angular.json to load the WebAssembly?</h3>
+<p>No. The WebAssembly is inside the JavaScript module, so there is no asset to declare and no custom builder. The sample uses the default application builder of Angular 22.</p>
+<h3>Does it count against the bundle budget?</h3>
+<p>Not against the initial budget when it is imported with <code>import(&quot;pqc-vault/web&quot;)</code> inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle.</p>
+<h3>Does it work without zone.js?</h3>
+<p>Yes. The sample is zoneless. The functions return promises, and the component writes the result to a signal, which is what makes Angular render.</p>
+<h3>How do I send the encrypted bytes with HttpClient?</h3>
+<p>Pass the <code>ArrayBuffer</code> of the sealed message as the body, with the content type <code>application/octet-stream</code>, and ask for <code>responseType: &quot;arraybuffer&quot;</code> to read bytes back.</p>
+<h3>Why does every call fail with ERR_PQC_WASM_UNAVAILABLE?</h3>
+<p>The Content-Security-Policy of the page does not allow WebAssembly. Add <code>'wasm-unsafe-eval'</code> to <code>script-src</code>.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://github.com/cjmont/pqc-vault/tree/main/examples/angular">Sample project: examples/angular</a>, with the files of this page and a test in a real browser</li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/">pqc-vault in the browser</a>: the web entry, its loading, its errors and its limits</li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a>: the full API, sizes and error codes</li>
+<li>Angular, <a href="https://angular.dev/guide/di/creating-and-using-services">Creating and using services</a></li>
+<li>Angular, <a href="https://angular.dev/guide/http/making-requests">Making HTTP requests</a></li>
+<li>Angular, <a href="https://angular.dev/guide/signals">Signals</a></li>
+<li>Angular, <a href="https://angular.dev/best-practices/security">Security</a> and <a href="https://angular.dev/installation">Installation</a></li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src">Content-Security-Policy: script-src</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/">Post-quantum encryption in the browser with JavaScript and WebAssembly</a><span>ML-KEM and ML-DSA in a web page: one import, no setup, and the same bytes as the server.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/encrypt-file-java/">How to encrypt a file in Java with post-quantum cryptography</a><span>From a file on disk to an encrypted copy that only the holder of the secret key can open.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/key-rotation-java/">Key rotation in Java: key identifiers and re-encryption</a><span>How to change an encryption key while the service keeps running, with a complete Java example.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">ML-DSA in Java: how to sign and verify with ML-DSA-65</a><span>Post-quantum digital signatures in Java, from the first signature to a webhook you can verify.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java: how to encrypt data with ML-KEM-768</a><span>What ML-KEM gives you, what it does not, and a complete Java example that encrypts with ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a><span>Which Java versions have ML-KEM and ML-DSA, how to check the one you run, and how to encrypt on any of them.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot: encrypt database columns</a><span>A Spring Boot service that stores personal data encrypted with post-quantum cryptography, file by file.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/">Post-quantum encryption in Next.js: seal in the browser, open in a Route Handler</a><span>Which part of a Next.js application encrypts, which part decrypts, and the three settings that make it build.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python: a step-by-step tutorial</a><span>From pip install to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/">Post-quantum encryption in React: encrypt a form in the browser, securely</a><span>How a React component encrypts what the user types before it leaves the page, and the rules that keep it secure.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

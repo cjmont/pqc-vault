@@ -2,13 +2,13 @@
 key: index
 headline: pqc-vault
 title: pqc-vault: cifrado post-cuántico para Node.js, Python, Java y Rust
-description: Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.
-tagline: Cifrado y firmas post-cuánticas híbridas para Node.js, Python, Java y Rust.
+description: Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, el navegador, Python, Java y Rust, sobre libcrux.
+tagline: Cifrado y firmas post-cuánticas híbridas para Node.js, el navegador, Python, Java y Rust.
 ---
 
 ## ¿Qué es pqc-vault? {#what}
 
-pqc-vault es una librería de código abierto para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper **los dos** algoritmos de cada pareja. Protege hoy los datos frente a "capturar ahora, descifrar después" (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.
+pqc-vault es una librería de código abierto para Node.js, el navegador, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper **los dos** algoritmos de cada pareja. Protege hoy los datos frente a "capturar ahora, descifrar después" (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.
 
 | | Clásico | Post-cuántico | Se combinan con |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ pqc-vault es una librería de código abierto para Node.js, Python, Java y Rust 
 
 - **Versión actual:** {{version}} ({{date}}), el mismo número en npm, PyPI, Maven Central y crates.io.
 - **Licencia:** Apache-2.0. Uso libre, también comercial.
-- **Entornos:** Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript), Python 3.9 o superior, Java 8 o superior y Rust 1.89 o superior.
+- **Entornos:** Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript), navegadores como WebAssembly (`pqc-vault/web`), Python 3.9 o superior, Java 8 o superior y Rust 1.89 o superior.
 - **Estándares:** ML-KEM-768 está especificado en [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) y ML-DSA-65 en [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). El NIST sitúa ambos conjuntos de parámetros en la categoría de seguridad 3.
 - **Backend:** ML-KEM y ML-DSA vienen de [libcrux](https://github.com/cryspen/libcrux), que está formalmente verificado. pqc-vault no implementa a mano ninguna primitiva criptográfica.
 - **Código:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Paquetes en [npm](https://www.npmjs.com/package/pqc-vault), [PyPI](https://pypi.org/project/pqc-vault/), [Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault) y [crates.io](https://crates.io/crates/pqc-vault).
@@ -133,6 +133,26 @@ async function main() {
 main();
 ```
 
+## Usarlo en el navegador {#browser}
+
+El mismo paquete de npm se ejecuta en una página web. Importa `pqc-vault/web`: es el mismo núcleo en Rust compilado a WebAssembly, con las mismas funciones, y lee y escribe los mismos bytes que todos los demás paquetes. No hay nada que configurar en el empaquetador.
+
+```js
+import { generateKeypair, open } from "pqc-vault";
+import { seal } from "pqc-vault/web";
+
+// El servidor crea las claves y publica la clave pública.
+const { publicKey, secretKey } = await generateKeypair();
+
+// La página cifra hacia ella. `sellado` es un Uint8Array.
+const sellado = await seal(new TextEncoder().encode("escrito por el usuario"), publicKey);
+
+// Solo el servidor puede abrirlo.
+console.log((await open(sellado, secretKey)).toString()); // escrito por el usuario
+```
+
+Una página cifra con claves públicas y verifica firmas. Las claves secretas se quedan en el servidor. La guía [pqc-vault en el navegador]({{page:browser-guide}}) explica la carga, la Content-Security-Policy y los límites, y hay tutoriales con proyectos de ejemplo para [React]({{page:react-tutorial}}), [Next.js]({{page:nextjs-tutorial}}) y [Angular]({{page:angular-tutorial}}).
+
 ## Usarlo desde Rust {#rust}
 
 ```rust
@@ -201,7 +221,7 @@ El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada
 
 ## API {#api}
 
-En Node.js todas las funciones reciben `Uint8Array` o `Buffer` y devuelven una promesa.
+En Node.js todas las funciones reciben `Uint8Array` o `Buffer` y devuelven una promesa. En el navegador, `pqc-vault/web` tiene las mismas funciones y devuelve `Uint8Array`.
 
 | Función | Qué hace |
 | --- | --- |
@@ -265,6 +285,7 @@ Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas 
 - **Manipulación:** se prueba cada cambio de un solo bit de un mensaje cifrado y debe fallar, igual que las entradas truncadas, alargadas o corrompidas al azar.
 - **Fuzzing:** unas 340.000 ejecuciones antes de la versión {{version}} no encontraron ningún pánico, ningún bloqueo ni nada falsificado que se abriera o se verificara.
 - **Todas las plataformas:** cada uno de los ocho binarios precompilados se prueba en su propio sistema operativo y arquitectura antes de poder publicarse.
+- **Navegadores:** la versión WebAssembly ejecuta la misma batería de pruebas dentro de Chromium, Firefox y WebKit, e intercambia mensajes y firmas con la versión nativa en los dos sentidos.
 - **Versiones firmadas:** los paquetes de npm llevan procedencia (provenance) y los binarios precompilados van firmados con cosign.
 
 ## Qué no hace {#limits}
@@ -279,7 +300,7 @@ Las claves, los mensajes cifrados y las firmas son cadenas de bytes versionadas 
 
 ### ¿Qué es pqc-vault?
 
-pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.
+pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, el navegador, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.
 
 ### ¿Qué es el cifrado post-cuántico híbrido?
 
@@ -301,6 +322,10 @@ Instala pqc-vault con `npm install pqc-vault`, crea un par de claves con `genera
 
 Crea un par de claves con `generateSigningKeypair()`, firma con `sign(message, secretKey)` y comprueba con `verify(message, signature, publicKey)`, que devuelve `true` o `false`. La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65, 3379 bytes en total, y las dos deben verificar.
 
+### ¿Cómo cifro en el navegador, en React o en Angular?
+
+Importa `pqc-vault/web` del mismo paquete de npm. Se ejecuta como WebAssembly con las mismas funciones: `seal(data, publicKey)` cifra en la página hacia la clave pública del servidor, y el servidor abre con `open(sealed, secretKey)`. No hay nada que configurar en el empaquetador. Deja las claves secretas en el servidor y dale a la página solo claves públicas.
+
 ### ¿Cómo cifro datos con ML-KEM en Python?
 
 Instala pqc-vault con `pip install pqc-vault`, crea un par de claves con `pqc_vault.generate_keypair()` y llama a `pqc_vault.seal(data, public_key)`. Para descifrar, llama a `pqc_vault.open(sealed, secret_key)`. Las funciones reciben y devuelven `bytes`, y el mensaje cifrado es el mismo que leen el paquete de Node.js y el crate de Rust. Hace falta Python 3.9 o superior.
@@ -319,7 +344,7 @@ Una clave pública de cifrado ocupa 1222 bytes y su clave secreta 2438 bytes. Un
 
 ### ¿Qué plataformas admite pqc-vault?
 
-Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El paquete de Java necesita Java 8 o superior y lleva la librería nativa de las mismas ocho plataformas dentro de un solo JAR. El crate de Rust necesita Rust 1.89 o superior.
+Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. En un navegador, el mismo paquete de npm se ejecuta como WebAssembly, con `pqc-vault/web`. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El paquete de Java necesita Java 8 o superior y lleva la librería nativa de las mismas ocho plataformas dentro de un solo JAR. El crate de Rust necesita Rust 1.89 o superior.
 
 ### ¿Implementa pqc-vault la criptografía por su cuenta?
 
@@ -331,7 +356,7 @@ El backend pasa 150 de 150 vectores ACVP del NIST y 1653 de 1653 vectores de Pro
 
 ### ¿Puede pqc-vault 0.2 leer datos escritos por 0.1?
 
-Sí. La versión 0.2.0 abre todos los mensajes, claves y firmas escritos por 0.1.x. Lo que 0.2.0 escribe por defecto es un formato más nuevo que 0.1.x no puede leer, así que actualiza primero todos los lectores. Mientras tanto, `seal(data, key, { suite: 1 })` sigue escribiendo el formato antiguo.
+Sí. La versión 0.2.0 abre todos los mensajes, claves y firmas escritos por 0.1.x. Lo que 0.2.0 escribe por defecto es un formato más nuevo que 0.1.x no puede leer, así que actualiza primero todos los lectores. Mientras tanto, `seal(data, key, { suite: 1 })` sigue escribiendo el formato antiguo. La versión 0.3.0 escribe los mismos bytes que 0.2.0.
 
 ### ¿Gestiona o guarda claves pqc-vault?
 
