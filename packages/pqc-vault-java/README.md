@@ -15,14 +15,6 @@
 
 ---
 
-<!-- status:start -->
-> **Estado:** este paquete todavía no está publicado en Maven Central. Por
-> ahora se construye desde el repositorio (ver "Construir desde el código").
->
-> **Status:** this package is not on Maven Central yet. For now it is built
-> from the repository (see "Build from source").
-<!-- status:end -->
-
 ## Instalación / Install
 
 Maven:

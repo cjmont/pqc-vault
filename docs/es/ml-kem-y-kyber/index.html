@@ -84,19 +84,21 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "@type": "SoftwareSourceCode",
    "@id": "https://cjmont.github.io/pqc-vault/#software",
    "name": "pqc-vault",
-   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.",
    "url": "https://cjmont.github.io/pqc-vault/es/",
    "codeRepository": "https://github.com/cjmont/pqc-vault",
    "programmingLanguage": [
     "Rust",
     "TypeScript",
     "JavaScript",
-    "Python"
+    "Python",
+    "Java"
    ],
    "runtimePlatform": [
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ],
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "version": "0.2.0",
@@ -112,7 +114,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "https://www.npmjs.com/package/pqc-vault",
     "https://crates.io/crates/pqc-vault",
     "https://docs.rs/pqc-vault",
-    "https://pypi.org/project/pqc-vault/"
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
    ],
    "keywords": [
     "post-quantum cryptography",
@@ -128,7 +131,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "harvest now, decrypt later",
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ]
   },
   {
@@ -239,7 +243,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/" hreflang="en" lang="en">English</a></p>
 <h1>ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</h1>
 <p class="tagline">El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</p>
-<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
 </div>
 </header>
 <nav aria-label="Contenido">
@@ -358,6 +362,7 @@ console.log((await open(sellado, secretKey)).toString()); // transferencia 0042<
 <li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>

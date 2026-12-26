@@ -108,9 +108,11 @@ Eso protege una conexión mientras dura. No protege lo que escribes en una base 
 
 ## pqc-vault y Java {#pqc-vault}
 
-pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python y Rust. Los tres paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.
+pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python, Java y Rust. Los cuatro paquetes escriben el mismo formato, así que un servicio en Java abre lo que selló uno en Node.js, Python o Rust, y al revés.
 
-Si el servicio que guarda o lee los registros sensibles corre en Node.js, en Python o en Rust, los tutoriales son [Encriptación postcuántica en Node.js]({{page:node-tutorial}}), [Encriptación postcuántica en Python]({{page:python-tutorial}}) y [Encriptación postcuántica en Rust]({{page:rust-tutorial}}).
+El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no necesita el JDK 24. La guía paso a paso es [Encriptación postcuántica en Java]({{page:java-tutorial}}).
+
+Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación postcuántica en Node.js]({{page:node-tutorial}}), [Encriptación postcuántica en Python]({{page:python-tutorial}}) y [Encriptación postcuántica en Rust]({{page:rust-tutorial}}).
 
 ## Preguntas frecuentes {#faq}
 
@@ -132,7 +134,7 @@ Desde el JDK 27, TLS 1.3 ofrece por defecto el grupo híbrido X25519MLKEM768. La
 
 ### ¿Existe un paquete de pqc-vault para Java?
 
-No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.
+Sí: `io.github.cjmont:pqc-vault` en Maven Central, para Java 8 o superior. Es un solo JAR con la librería nativa para Linux, macOS y Windows dentro, y lee y escribe el mismo formato que los paquetes de Node.js, Python y Rust. Un programa en Java también puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.
 
 ## Fuentes {#sources}
 

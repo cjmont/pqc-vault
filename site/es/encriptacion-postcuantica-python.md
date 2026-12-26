@@ -166,9 +166,9 @@ No. Las ruedas ya están compiladas. Solo una plataforma sin rueda compila desde
 
 Sí. Las funciones liberan el bloqueo global del intérprete, así que los hilos las ejecutan en paralelo. Son funciones bloqueantes, así que en código asíncrono llámalas con `asyncio.to_thread`.
 
-### ¿Python puede abrir datos que cifró Node.js o Rust?
+### ¿Python puede abrir datos que cifró Node.js, Java o Rust?
 
-Sí. Los tres paquetes escriben el mismo formato, así que los datos sellados por cualquiera de ellos se abren en los otros con las mismas claves, y las firmas verifican entre ellos.
+Sí. Los paquetes de Node.js, Python, Java y Rust escriben el mismo formato, así que los datos sellados por cualquiera de ellos se abren en los otros con las mismas claves, y las firmas verifican entre ellos.
 
 ### ¿Los datos están seguros frente a las computadoras cuánticas?
 

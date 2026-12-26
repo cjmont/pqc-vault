@@ -108,9 +108,11 @@ That protects a connection while it lasts. It does not protect what you write to
 
 ## pqc-vault and Java {#pqc-vault}
 
-pqc-vault is that construction, already built and tested, for Node.js, Python and Rust. The three packages write the same format. There is no Java package of pqc-vault today, so a Java service cannot read that format without implementing it.
+pqc-vault is that construction, already built and tested, for Node.js, Python, Java and Rust. The four packages write the same format, so a Java service opens what a Node.js, Python or Rust service sealed, and the other way round.
 
-If the service that stores or reads sensitive records runs on Node.js, Python or Rust, the tutorials are [Post-quantum encryption in Node.js]({{page:node-tutorial}}), [Post-quantum encryption in Python]({{page:python-tutorial}}) and [Post-quantum encryption in Rust]({{page:rust-tutorial}}).
+The Java package is `io.github.cjmont:pqc-vault` on Maven Central: one JAR with no dependencies, for Java 8 or newer. It does not use the JDK's ML-KEM and ML-DSA classes, so it does not need JDK 24. The step-by-step guide is [Post-quantum encryption in Java]({{page:java-tutorial}}).
+
+For a service on Node.js, Python or Rust, the tutorials are [Post-quantum encryption in Node.js]({{page:node-tutorial}}), [Post-quantum encryption in Python]({{page:python-tutorial}}) and [Post-quantum encryption in Rust]({{page:rust-tutorial}}).
 
 ## Frequently asked questions {#faq}
 
@@ -132,7 +134,7 @@ From JDK 27, TLS 1.3 offers the hybrid group X25519MLKEM768 by default. Earlier 
 
 ### Is there a pqc-vault package for Java?
 
-No. pqc-vault is available for Node.js and for Rust. A Java program can use the JDK's ML-KEM and ML-DSA directly, as this page shows.
+Yes: `io.github.cjmont:pqc-vault` on Maven Central, for Java 8 or newer. It is one JAR with the native library for Linux, macOS and Windows inside, and it reads and writes the same format as the Node.js, Python and Rust packages. A Java program can also use the JDK's ML-KEM and ML-DSA directly, as this page shows.
 
 ## Sources {#sources}
 

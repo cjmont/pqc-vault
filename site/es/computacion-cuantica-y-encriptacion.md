@@ -57,7 +57,7 @@ Los datos en riesgo son los que deben seguir siendo secretos durante mucho tiemp
 - **Planifica las firmas.** Una firma no se puede falsificar hacia atrás en el tiempo, así que es menos urgente que el cifrado, pero las claves y los certificados que deben ser de confianza durante muchos años deberían pasar a ML-DSA (FIPS 204).
 - **Usa una implementación revisada.** No escribas estos algoritmos por tu cuenta.
 
-En Node.js, Python y Rust, [pqc-vault]({{page:index}}) hace la construcción híbrida en una sola llamada, para cifrar y para firmar:
+En Node.js, Python, Java y Rust, [pqc-vault]({{page:index}}) hace la construcción híbrida en una sola llamada, para cifrar y para firmar:
 
 ```js
 import { generateSigningKeypair, sign, verify } from "pqc-vault";

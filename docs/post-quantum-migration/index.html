@@ -84,19 +84,21 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "@type": "SoftwareSourceCode",
    "@id": "https://cjmont.github.io/pqc-vault/#software",
    "name": "pqc-vault",
-   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python and Rust, built on libcrux.",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.",
    "url": "https://cjmont.github.io/pqc-vault/",
    "codeRepository": "https://github.com/cjmont/pqc-vault",
    "programmingLanguage": [
     "Rust",
     "TypeScript",
     "JavaScript",
-    "Python"
+    "Python",
+    "Java"
    ],
    "runtimePlatform": [
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ],
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "version": "0.2.0",
@@ -112,7 +114,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "https://www.npmjs.com/package/pqc-vault",
     "https://crates.io/crates/pqc-vault",
     "https://docs.rs/pqc-vault",
-    "https://pypi.org/project/pqc-vault/"
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
    ],
    "keywords": [
     "post-quantum cryptography",
@@ -128,7 +131,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "harvest now, decrypt later",
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ]
   },
   {
@@ -239,7 +243,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/" hreflang="es" lang="es">Español</a></p>
 <h1>Migrating to post-quantum cryptography: deadlines and a practical checklist</h1>
 <p class="tagline">The dates that apply, what to change first, and the steps a software team can start on this quarter.</p>
-<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
 </div>
 </header>
 <nav aria-label="Contents">
@@ -326,7 +330,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 
 <section id="use">
 <h2>Starting with stored data in Node.js</h2>
-<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> covers the stored-data step for Node.js, Python and Rust: records are sealed to a hybrid public key, X25519 plus ML-KEM-768. Putting a key identifier in the associated data makes later key rotation straightforward.</p>
+<p><a href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> covers the stored-data step for Node.js, Python, Java and Rust: records are sealed to a hybrid public key, X25519 plus ML-KEM-768. Putting a key identifier in the associated data makes later key rotation straightforward.</p>
 <pre><code class="language-js">import { generateKeypair, seal, open } from &quot;pqc-vault&quot;;
 
 const keys = { &quot;2026-12&quot;: await generateKeypair() };
@@ -379,6 +383,7 @@ console.log(opened.toString()); // IBAN ES9121000418450200051332</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>

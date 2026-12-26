@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pqc-vault: cifrado post-cuántico para Node.js, Python y Rust</title>
-<meta name="description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.">
+<title>pqc-vault: cifrado post-cuántico para Node.js, Python, Java y Rust</title>
+<meta name="description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="author" content="carlosmontanor">
 <link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/">
@@ -14,8 +14,8 @@
 <link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="pqc-vault">
-<meta property="og:title" content="pqc-vault: cifrado post-cuántico para Node.js, Python y Rust">
-<meta property="og:description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.">
+<meta property="og:title" content="pqc-vault: cifrado post-cuántico para Node.js, Python, Java y Rust">
+<meta property="og:description" content="Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.">
 <meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/">
 <meta property="og:locale" content="es_ES">
 <meta property="og:locale:alternate" content="en_US">
@@ -84,19 +84,21 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "@type": "SoftwareSourceCode",
    "@id": "https://cjmont.github.io/pqc-vault/#software",
    "name": "pqc-vault",
-   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.",
    "url": "https://cjmont.github.io/pqc-vault/es/",
    "codeRepository": "https://github.com/cjmont/pqc-vault",
    "programmingLanguage": [
     "Rust",
     "TypeScript",
     "JavaScript",
-    "Python"
+    "Python",
+    "Java"
    ],
    "runtimePlatform": [
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ],
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "version": "0.2.0",
@@ -112,7 +114,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "https://www.npmjs.com/package/pqc-vault",
     "https://crates.io/crates/pqc-vault",
     "https://docs.rs/pqc-vault",
-    "https://pypi.org/project/pqc-vault/"
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
    ],
    "keywords": [
     "post-quantum cryptography",
@@ -128,14 +131,15 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     "harvest now, decrypt later",
     "Node.js",
     "Rust",
-    "Python"
+    "Python",
+    "Java"
    ]
   },
   {
    "@type": "TechArticle",
    "@id": "https://cjmont.github.io/pqc-vault/es/#article",
-   "headline": "pqc-vault: cifrado post-cuántico para Node.js, Python y Rust",
-   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.",
+   "headline": "pqc-vault: cifrado post-cuántico para Node.js, Python, Java y Rust",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.",
    "inLanguage": "es",
    "url": "https://cjmont.github.io/pqc-vault/es/",
    "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/",
@@ -170,7 +174,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
      "name": "¿Qué es pqc-vault?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja."
+      "text": "pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja."
      }
     },
     {
@@ -223,6 +227,14 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
     },
     {
      "@type": "Question",
+     "name": "¿Cómo cifro datos con ML-KEM en Java?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Añade la dependencia io.github.cjmont:pqc-vault desde Maven Central, crea un par de claves con PqcVault.generateKeypair() y llama a PqcVault.seal(data, keys.publicKey()). Para descifrar, llama a PqcVault.open(sealed, keys.secretKey()). Los métodos reciben y devuelven byte[], y el mensaje cifrado es el mismo que leen los paquetes de Node.js, Python y Rust. Hace falta Java 8 o superior."
+     }
+    },
+    {
+     "@type": "Question",
      "name": "¿Qué algoritmos usa pqc-vault?",
      "acceptedAnswer": {
       "@type": "Answer",
@@ -242,7 +254,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
      "name": "¿Qué plataformas admite pqc-vault?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El crate de Rust necesita Rust 1.89 o superior."
+      "text": "Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El paquete de Java necesita Java 8 o superior y lleva la librería nativa de las mismas ocho plataformas dentro de un solo JAR. El crate de Rust necesita Rust 1.89 o superior."
      }
     },
     {
@@ -289,8 +301,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <div class="wrap">
 <p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/" hreflang="en" lang="en">English</a></p>
 <h1>pqc-vault</h1>
-<p class="tagline">Cifrado y firmas post-cuánticas híbridas para Node.js, Python y Rust.</p>
-<p class="meta">Versión 0.2.0 · <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+<p class="tagline">Cifrado y firmas post-cuánticas híbridas para Node.js, Python, Java y Rust.</p>
+<p class="meta">Versión 0.2.0 · <time datetime="2026-12-25">2026-12-25</time> · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
 </div>
 </header>
 <nav aria-label="Contenido">
@@ -302,6 +314,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <li><a href="#sign">Firmar y verificar en Node.js</a></li>
 <li><a href="#rust">Usarlo desde Rust</a></li>
 <li><a href="#python">Úsalo desde Python</a></li>
+<li><a href="#java">Úsalo desde Java</a></li>
 <li><a href="#api">API</a></li>
 <li><a href="#how">Cómo funciona</a></li>
 <li><a href="#sizes">Tamaños</a></li>
@@ -316,7 +329,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <main id="main" class="wrap">
 <section id="what">
 <h2>¿Qué es pqc-vault?</h2>
-<p>pqc-vault es una librería de código abierto para Node.js, Python y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper <strong>los dos</strong> algoritmos de cada pareja. Protege hoy los datos frente a &quot;capturar ahora, descifrar después&quot; (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.</p>
+<p>pqc-vault es una librería de código abierto para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper <strong>los dos</strong> algoritmos de cada pareja. Protege hoy los datos frente a &quot;capturar ahora, descifrar después&quot; (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.</p>
 <div class="table"><table>
 <thead><tr><td></td><th scope="col">Clásico</th><th scope="col">Post-cuántico</th><th scope="col">Se combinan con</th></tr></thead>
 <tbody>
@@ -325,12 +338,12 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 </tbody>
 </table></div>
 <ul>
-<li><strong>Versión actual:</strong> 0.2.0 (2026-12-25), el mismo número en npm y en crates.io.</li>
+<li><strong>Versión actual:</strong> 0.2.0 (2026-12-25), el mismo número en npm, PyPI, Maven Central y crates.io.</li>
 <li><strong>Licencia:</strong> Apache-2.0. Uso libre, también comercial.</li>
-<li><strong>Entornos:</strong> Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript) y Rust 1.89 o superior.</li>
+<li><strong>Entornos:</strong> Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript), Python 3.9 o superior, Java 8 o superior y Rust 1.89 o superior.</li>
 <li><strong>Estándares:</strong> ML-KEM-768 está especificado en <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a> y ML-DSA-65 en <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>. El NIST sitúa ambos conjuntos de parámetros en la categoría de seguridad 3.</li>
 <li><strong>Backend:</strong> ML-KEM y ML-DSA vienen de <a href="https://github.com/cryspen/libcrux">libcrux</a>, que está formalmente verificado. pqc-vault no implementa a mano ninguna primitiva criptográfica.</li>
-<li><strong>Código:</strong> <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a>. Paquetes en <a href="https://www.npmjs.com/package/pqc-vault">npm</a> y <a href="https://crates.io/crates/pqc-vault">crates.io</a>.</li>
+<li><strong>Código:</strong> <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a>. Paquetes en <a href="https://www.npmjs.com/package/pqc-vault">npm</a>, <a href="https://pypi.org/project/pqc-vault/">PyPI</a>, <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> y <a href="https://crates.io/crates/pqc-vault">crates.io</a>.</li>
 </ul>
 <p>Un ordenador cuántico que ejecute el algoritmo de Shor rompe X25519 y Ed25519. Contra ML-KEM y ML-DSA no se conoce ningún ataque cuántico de ese tipo. La mitad clásica se mantiene por si los esquemas basados en retículos, más recientes, resultan más débiles de lo esperado.</p>
 </section>
@@ -340,7 +353,13 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <pre><code class="language-bash">npm install pqc-vault      # Node.js 20 o superior
 pip install pqc-vault      # Python 3.9 o superior
 cargo add pqc-vault        # Rust 1.89 o superior</code></pre>
-<p><code>npm install</code> y <code>pip install</code> no compilan nada. Se publican binarios precompilados para ocho plataformas:</p>
+<p>Para Java 8 o superior, añade la dependencia desde Maven Central:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p><code>npm install</code>, <code>pip install</code> y la dependencia de Java no compilan nada. Se publican binarios precompilados para ocho plataformas:</p>
 <div class="table"><table>
 <thead><tr><td></td><th scope="col">x64</th><th scope="col">arm64</th></tr></thead>
 <tbody>
@@ -451,6 +470,31 @@ assert pqc_vault.verify(b&quot;transferir 1000 EUR&quot;, signature, verifying_k
 <p>El paquete de Python ofrece las mismas operaciones como funciones sobre <code>bytes</code>, con anotaciones de tipos y una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js y el crate de Rust, y al revés. La guía paso a paso es <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">Encriptación postcuántica en Python</a>.</p>
 </section>
 
+<section id="java">
+<h2>Úsalo desde Java</h2>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+public class Quickstart {
+    public static void main(String[] args) {
+        // Cifrado: X25519 + ML-KEM-768, y después AES-256-GCM.
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] record = &quot;customer record&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] sealed = PqcVault.seal(record, keys.publicKey());
+        System.out.println(Arrays.equals(PqcVault.open(sealed, keys.secretKey()), record)); // true
+
+        // Firmas: Ed25519 + ML-DSA-65.
+        KeyPair signing = PqcVault.generateSigningKeypair();
+        byte[] order = &quot;transfer 1000 EUR&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] signature = PqcVault.sign(order, signing.secretKey());
+        System.out.println(PqcVault.verify(order, signature, signing.publicKey())); // true
+    }
+}</code></pre>
+<p>El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de <code>PqcVault</code> sobre <code>byte[]</code>, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java</a>.</p>
+</section>
+
 <section id="api">
 <h2>API</h2>
 <p>En Node.js todas las funciones reciben <code>Uint8Array</code> o <code>Buffer</code> y devuelven una promesa.</p>
@@ -539,7 +583,7 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <section id="faq">
 <h2>Preguntas frecuentes</h2>
 <h3>¿Qué es pqc-vault?</h3>
-<p>pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.</p>
+<p>pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.</p>
 <h3>¿Qué es el cifrado post-cuántico híbrido?</h3>
 <p>El cifrado post-cuántico híbrido deriva una sola clave de cifrado de dos intercambios de claves: uno clásico (X25519 en pqc-vault) y uno post-cuántico (ML-KEM-768). Los datos siguen siendo confidenciales mientras uno de los dos no se rompa. Protege frente a un futuro ordenador cuántico sin renunciar a algoritmos que se han estudiado durante décadas.</p>
 <h3>¿Qué significa &quot;capturar ahora, descifrar después&quot; (harvest now, decrypt later)?</h3>
@@ -552,12 +596,14 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <p>Crea un par de claves con <code>generateSigningKeypair()</code>, firma con <code>sign(message, secretKey)</code> y comprueba con <code>verify(message, signature, publicKey)</code>, que devuelve <code>true</code> o <code>false</code>. La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65, 3379 bytes en total, y las dos deben verificar.</p>
 <h3>¿Cómo cifro datos con ML-KEM en Python?</h3>
 <p>Instala pqc-vault con <code>pip install pqc-vault</code>, crea un par de claves con <code>pqc_vault.generate_keypair()</code> y llama a <code>pqc_vault.seal(data, public_key)</code>. Para descifrar, llama a <code>pqc_vault.open(sealed, secret_key)</code>. Las funciones reciben y devuelven <code>bytes</code>, y el mensaje cifrado es el mismo que leen el paquete de Node.js y el crate de Rust. Hace falta Python 3.9 o superior.</p>
+<h3>¿Cómo cifro datos con ML-KEM en Java?</h3>
+<p>Añade la dependencia <code>io.github.cjmont:pqc-vault</code> desde Maven Central, crea un par de claves con <code>PqcVault.generateKeypair()</code> y llama a <code>PqcVault.seal(data, keys.publicKey())</code>. Para descifrar, llama a <code>PqcVault.open(sealed, keys.secretKey())</code>. Los métodos reciben y devuelven <code>byte[]</code>, y el mensaje cifrado es el mismo que leen los paquetes de Node.js, Python y Rust. Hace falta Java 8 o superior.</p>
 <h3>¿Qué algoritmos usa pqc-vault?</h3>
 <p>X25519 (RFC 7748) y ML-KEM-768 (FIPS 203) para el intercambio de claves, HKDF-SHA256 (RFC 5869) para derivar la clave, AES-256-GCM para cifrar, y Ed25519 (RFC 8032) con ML-DSA-65 (FIPS 204) para las firmas. ML-KEM es el estándar que salió de Kyber, y ML-DSA el que salió de Dilithium.</p>
 <h3>¿Cuánto ocupan las claves, los mensajes cifrados y las firmas?</h3>
 <p>Una clave pública de cifrado ocupa 1222 bytes y su clave secreta 2438 bytes. Un mensaje cifrado ocupa 1155 bytes más que los datos. Una clave pública de firma híbrida ocupa 1990 bytes, su clave secreta 70 bytes y una firma 3379 bytes.</p>
 <h3>¿Qué plataformas admite pqc-vault?</h3>
-<p>Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El crate de Rust necesita Rust 1.89 o superior.</p>
+<p>Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El paquete de Java necesita Java 8 o superior y lleva la librería nativa de las mismas ocho plataformas dentro de un solo JAR. El crate de Rust necesita Rust 1.89 o superior.</p>
 <h3>¿Implementa pqc-vault la criptografía por su cuenta?</h3>
 <p>No. ML-KEM y ML-DSA vienen de libcrux, que está formalmente verificado, y las primitivas clásicas vienen de los proyectos RustCrypto y dalek. pqc-vault es la capa de encima: los formatos de claves y mensajes, la construcción híbrida, la validación de las entradas y el empaquetado.</p>
 <h3>¿Cómo se prueba pqc-vault?</h3>
@@ -574,6 +620,7 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <li>Código, incidencias y registro de cambios: <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></li>
 <li>Paquete para Node.js: <a href="https://www.npmjs.com/package/pqc-vault">npmjs.com/package/pqc-vault</a></li>
 <li>Paquete para Python: <a href="https://pypi.org/project/pqc-vault/">pypi.org/project/pqc-vault</a></li>
+<li>Paquete para Java: <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">io.github.cjmont:pqc-vault en Maven Central</a></li>
 <li>Crate de Rust: <a href="https://crates.io/crates/pqc-vault">crates.io/crates/pqc-vault</a>, referencia en <a href="https://docs.rs/pqc-vault">docs.rs</a></li>
 <li>Reportar una vulnerabilidad: <a href="https://github.com/cjmont/pqc-vault/blob/main/SECURITY.md">SECURITY.md</a></li>
 <li>Estándares: <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203 (ML-KEM)</a>, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204 (ML-DSA)</a>, <a href="https://www.rfc-editor.org/rfc/rfc7748">RFC 7748 (X25519)</a>, <a href="https://www.rfc-editor.org/rfc/rfc8032">RFC 8032 (Ed25519)</a>, <a href="https://www.rfc-editor.org/rfc/rfc5869">RFC 5869 (HKDF)</a></li>
@@ -588,6 +635,7 @@ verify: the Ed25519 half AND the ML-DSA-65 half must both verify</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>

@@ -60,7 +60,7 @@ These dates bind governments and their suppliers first. Other organisations inhe
 
 ## Starting with stored data in Node.js {#use}
 
-[pqc-vault]({{page:index}}) covers the stored-data step for Node.js, Python and Rust: records are sealed to a hybrid public key, X25519 plus ML-KEM-768. Putting a key identifier in the associated data makes later key rotation straightforward.
+[pqc-vault]({{page:index}}) covers the stored-data step for Node.js, Python, Java and Rust: records are sealed to a hybrid public key, X25519 plus ML-KEM-768. Putting a key identifier in the associated data makes later key rotation straightforward.
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

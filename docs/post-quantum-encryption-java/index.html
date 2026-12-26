@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum encryption in Java: step-by-step tutorial</title>
+<meta name="description" content="Encrypt and sign data in Java with post-quantum cryptography. Add pqc-vault from Maven Central, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Post-quantum encryption in Java: step-by-step tutorial">
+<meta property="og:description" content="Encrypt and sign data in Java with post-quantum cryptography. Add pqc-vault from Maven Central, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/#article",
+   "headline": "Post-quantum encryption in Java: a step-by-step tutorial",
+   "description": "Encrypt and sign data in Java with post-quantum cryptography. Add pqc-vault from Maven Central, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Java",
+    "sameAs": "https://en.wikipedia.org/wiki/Java_(programming_language)"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "How do I encrypt data with ML-KEM in Java?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Add the dependency io.github.cjmont:pqc-vault, create a key pair with PqcVault.generateKeypair() and call PqcVault.seal(data, publicKey). To decrypt, call PqcVault.open(sealed, secretKey). The key is agreed with X25519 and ML-KEM-768 together and the data is encrypted with AES-256-GCM."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Java versions and platforms does pqc-vault support?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Java 8 and newer, on Linux (glibc and musl), macOS and Windows, on x64 and arm64. One JAR carries the native library for the eight platforms. Android is not supported."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need Rust or a C compiler to use it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The native library is already compiled and ships inside the JAR. It is unpacked and loaded on the first call."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is it thread safe?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Every method is a static method with no shared state. They are blocking, so in asynchronous code run them on a thread pool."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can Java open data that Node.js, Python or Rust encrypted?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. The four packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is the data safe against quantum computers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Post-quantum encryption in Java: a step-by-step tutorial",
+     "item": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/" hreflang="es" lang="es">Español</a></p>
+<h1>Post-quantum encryption in Java: a step-by-step tutorial</h1>
+<p class="tagline">From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#goal">What you will build</a></li>
+<li><a href="#install">Step 1: add the dependency</a></li>
+<li><a href="#keys">Step 2: create a key pair</a></li>
+<li><a href="#encrypt">Step 3: encrypt and decrypt a record</a></li>
+<li><a href="#errors">Step 4: handle failures</a></li>
+<li><a href="#sign">Step 5: sign and verify</a></li>
+<li><a href="#threads">Threads</a></li>
+<li><a href="#native">The native library</a></li>
+<li><a href="#interop">The same format in Node.js, Python and Rust</a></li>
+<li><a href="#builtin">What about the JDK?</a></li>
+<li><a href="#production">Before production</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>What you will build</h2>
+<p>A small Java program that encrypts a record so that only the holder of a secret key can read it, refuses a record that was moved or modified, and signs a message. The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key, and AES-256-GCM encrypts the data. You need Java 8 or newer.</p>
+</section>
+
+<section id="install">
+<h2>Step 1: add the dependency</h2>
+<p>With Maven:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>With Gradle:</p>
+<pre><code class="language-kotlin">implementation(&quot;io.github.cjmont:pqc-vault:0.2.0&quot;)</code></pre>
+<p>It is one JAR with no dependencies. The cryptography runs in a native library that ships inside the JAR for Linux (glibc and musl, so Alpine works), macOS and Windows, on x64 and arm64, so nothing is compiled and nothing else is installed. Everything is a static method of the class <code>PqcVault</code>.</p>
+</section>
+
+<section id="keys">
+<h2>Step 2: create a key pair</h2>
+<p>A key pair has a public key, which encrypts, and a secret key, which decrypts. Create it once and store the two halves in different places.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.util.Arrays;
+import java.util.Base64;
+
+public class Keys {
+    public static void main(String[] args) {
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] publicKey = keys.publicKey();
+        byte[] secretKey = keys.secretKey();
+        System.out.println(publicKey.length + &quot; &quot; + secretKey.length); // 1222 2438
+
+        // Keys are bytes. Store them as base64 text, for example in a secret manager.
+        String stored = Base64.getEncoder().encodeToString(secretKey);
+        byte[] restored = Base64.getDecoder().decode(stored);
+
+        // The public key can always be recomputed from the secret key.
+        System.out.println(Arrays.equals(PqcVault.publicKeyFromSecret(restored), publicKey)); // true
+    }
+}</code></pre>
+<p>Give the public key to every service that writes data. Keep the secret key only where data is read, in a secret manager or a key management service, and never in the repository.</p>
+</section>
+
+<section id="encrypt">
+<h2>Step 3: encrypt and decrypt a record</h2>
+<p><code>seal</code> encrypts to the public key and <code>open</code> decrypts with the secret key. The associated data, <code>aad</code>, says where the record belongs. It is not stored in the result, but the record only opens with the same value.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class SealRecord {
+    public static void main(String[] args) {
+        KeyPair keys = PqcVault.generateKeypair();
+
+        String json = &quot;{\&quot;name\&quot;:\&quot;Ada Lovelace\&quot;,\&quot;iban\&quot;:\&quot;ES9121000418450200051332\&quot;}&quot;;
+        byte[] record = json.getBytes(StandardCharsets.UTF_8);
+        byte[] aad = &quot;customers/842&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] sealed = PqcVault.seal(record, keys.publicKey(), aad);
+        System.out.println(sealed.length - record.length); // 1155
+
+        // Store `sealed` in a binary column, or as base64 text.
+        byte[] opened = PqcVault.open(sealed, keys.secretKey(), aad);
+        System.out.println(new String(opened, StandardCharsets.UTF_8).equals(json)); // true
+    }
+}</code></pre>
+<p>The methods take and return <code>byte[]</code> and never modify their arguments. Text and objects are converted to bytes before sealing and back after opening.</p>
+<figure>
+<div class="figure"><img src="../figures/sealed-message.en.svg" alt="Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphertext 1088 bytes, X25519 public key 32 bytes, nonce 12 bytes, the encrypted data with the same length as the input, authentication tag 16 bytes. The fixed parts add up to 1155 bytes." width="680" height="266" loading="lazy" decoding="async"></div>
+<figcaption>The bytes of a message sealed by pqc-vault. The fixed overhead is 1155 bytes.</figcaption>
+</figure>
+</section>
+
+<section id="errors">
+<h2>Step 4: handle failures</h2>
+<p>Every failure is a subclass of <code>PqcVaultException</code>, an unchecked exception with a stable <code>code()</code>. <code>open</code> throws the same exception for a wrong key, a modified message and different associated data, so an attacker learns nothing from the difference.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.DecryptionFailedException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class Refuse {
+    public static void main(String[] args) {
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] balance = &quot;balance 1250.00&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] sealed = PqcVault.seal(balance, keys.publicKey(), &quot;accounts/7&quot;.getBytes(StandardCharsets.UTF_8));
+
+        try {
+            // The record was copied to another account.
+            PqcVault.open(sealed, keys.secretKey(), &quot;accounts/8&quot;.getBytes(StandardCharsets.UTF_8));
+        } catch (DecryptionFailedException error) {
+            System.out.println(&quot;refused &quot; + error.code()); // refused ERR_PQC_DECRYPTION_FAILED
+        }
+    }
+}</code></pre>
+<p>A <code>null</code> argument throws <code>NullPointerException</code> with the name of the parameter. The associated data and the signing context are the exception: there <code>null</code> means none.</p>
+</section>
+
+<section id="sign">
+<h2>Step 5: sign and verify</h2>
+<p>Signatures use a separate key pair. They are hybrid as well: Ed25519 and ML-DSA-65, and both must verify.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class SignEvent {
+    public static void main(String[] args) {
+        KeyPair keys = PqcVault.generateSigningKeypair();
+        byte[] message = &quot;{\&quot;event\&quot;:\&quot;payout.approved\&quot;,\&quot;id\&quot;:\&quot;po_3301\&quot;}&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] webhook = &quot;webhook&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] invoice = &quot;invoice&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] signature = PqcVault.sign(message, keys.secretKey(), webhook);
+        System.out.println(signature.length); // 3379
+
+        System.out.println(PqcVault.verify(message, signature, keys.publicKey(), webhook)); // true
+        System.out.println(PqcVault.verify(message, signature, keys.publicKey(), invoice)); // false
+    }
+}</code></pre>
+<p><code>verify</code> returns <code>false</code> when a signature does not verify. It does not throw, so check its result.</p>
+</section>
+
+<section id="threads">
+<h2>Threads</h2>
+<p>The methods are thread safe and blocking. There is no shared state, no instance to create and nothing to close, so a thread pool can call them directly.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CompletableFuture;
+
+public class InParallel {
+    public static void main(String[] args) {
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] data = &quot;hello&quot;.getBytes(StandardCharsets.UTF_8);
+
+        CompletableFuture&lt;byte[]&gt; opened = CompletableFuture
+                .supplyAsync(() -&gt; PqcVault.seal(data, keys.publicKey()))
+                .thenApply(sealed -&gt; PqcVault.open(sealed, keys.secretKey()));
+
+        System.out.println(new String(opened.join(), StandardCharsets.UTF_8)); // hello
+    }
+}</code></pre>
+</section>
+
+<section id="native">
+<h2>The native library</h2>
+<p>The first call unpacks the native library from the JAR into the temporary directory and loads it. Three things are worth knowing before deploying:</p>
+<ul>
+<li><strong>Java 24 and newer</strong> warn when a library loads native code. Start the application with <code>--enable-native-access=ALL-UNNAMED</code>, or with <code>--enable-native-access=io.github.cjmont.pqcvault</code> if the JAR is on the module path.</li>
+<li><strong>A temporary directory mounted without permission to execute</strong> cannot load a library. Name another directory with <code>-Dpqcvault.tmpdir=/path</code>.</li>
+<li><strong>Android is not supported.</strong> The JAR carries libraries for Linux, macOS and Windows.</li>
+</ul>
+</section>
+
+<section id="interop">
+<h2>The same format in Node.js, Python and Rust</h2>
+<p>The Java package, the npm package, the Python package and the Rust crate are the same Rust code underneath and write the same bytes. A record sealed in Java opens in Node.js, in Python and in Rust, and a signature made in one verifies in the others. The repository tests this with fixed vectors that every package must read.</p>
+<p>The steps are the same in the other languages: <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js</a>, <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python</a> and <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust</a>.</p>
+</section>
+
+<section id="builtin">
+<h2>What about the JDK?</h2>
+<p>The JDK has ML-KEM and ML-DSA since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. <a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java</a> shows how to use them. They are the primitives: a key encapsulation and a signature.</p>
+<p>To encrypt a record that will sit in a database for years you need more than a primitive: the classical exchange next to the post-quantum one, a key derived from both, an authenticated cipher, a versioned format and the checks on every input. pqc-vault is that construction, it runs on Java 8 and newer, and its output is read by services written in other languages.</p>
+</section>
+
+<section id="production">
+<h2>Before production</h2>
+<ul>
+<li><strong>Separate the keys.</strong> Services that only write data need the public key. Only the service that reads holds the secret key.</li>
+<li><strong>Name your keys.</strong> Store a key identifier next to each sealed record, so that keys can be rotated.</li>
+<li><strong>Bind records to their place.</strong> Use the associated data for the tenant, the table and the row.</li>
+<li><strong>Mind the sizes.</strong> A sealed record is 1155 bytes longer than the data, and a signature is 3379 bytes.</li>
+<li><strong>Do not log secrets.</strong> Never write secret keys or decrypted data to logs. A key pair prints its secret half as redacted, and <code>destroy()</code> overwrites the copy it holds, but the arrays you receive are yours to guard.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>How do I encrypt data with ML-KEM in Java?</h3>
+<p>Add the dependency <code>io.github.cjmont:pqc-vault</code>, create a key pair with <code>PqcVault.generateKeypair()</code> and call <code>PqcVault.seal(data, publicKey)</code>. To decrypt, call <code>PqcVault.open(sealed, secretKey)</code>. The key is agreed with X25519 and ML-KEM-768 together and the data is encrypted with AES-256-GCM.</p>
+<h3>Which Java versions and platforms does pqc-vault support?</h3>
+<p>Java 8 and newer, on Linux (glibc and musl), macOS and Windows, on x64 and arm64. One JAR carries the native library for the eight platforms. Android is not supported.</p>
+<h3>Do I need Rust or a C compiler to use it?</h3>
+<p>No. The native library is already compiled and ships inside the JAR. It is unpacked and loaded on the first call.</p>
+<h3>Is it thread safe?</h3>
+<p>Yes. Every method is a static method with no shared state. They are blocking, so in asynchronous code run them on a thread pool.</p>
+<h3>Can Java open data that Node.js, Python or Rust encrypted?</h3>
+<p>Yes. The four packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them.</p>
+<h3>Is the data safe against quantum computers?</h3>
+<p>The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a>: the full API, sizes and error codes</li>
+<li><a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">pqc-vault on Maven Central</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/472">JEP 472: Prepare to Restrict the Use of JNI</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/496">JEP 496: Quantum-Resistant Module-Lattice-Based Key Encapsulation Mechanism</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python: a step-by-step tutorial</a><span>From pip install to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

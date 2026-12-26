@@ -39,6 +39,15 @@ const javaReadme = readFileSync(join(root, "packages", "pqc-vault-java", "README
 add("packages/pqc-vault-java/README.md (Maven)", /<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/.exec(javaReadme)?.[1]);
 add("packages/pqc-vault-java/README.md (Gradle)", /io\.github\.cjmont:pqc-vault:([^"]+)"/.exec(javaReadme)?.[1]);
 
+// The root README shows the same snippets, in English and in Spanish.
+const rootReadme = readFileSync(join(root, "README.md"), "utf8");
+const rootMaven = [...rootReadme.matchAll(/<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/g)];
+const rootGradle = [...rootReadme.matchAll(/io\.github\.cjmont:pqc-vault:([^"]+)"/g)];
+if (rootMaven.length === 0) add("README.md (Maven)", undefined);
+if (rootGradle.length === 0) add("README.md (Gradle)", undefined);
+rootMaven.forEach((match, i) => add(`README.md (Maven, ${i + 1})`, match[1]));
+rootGradle.forEach((match, i) => add(`README.md (Gradle, ${i + 1})`, match[1]));
+
 const pkg = readJson(join(pkgDir, "package.json"));
 add("packages/pqc-vault/package.json", pkg.version);
 

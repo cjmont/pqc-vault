@@ -41,7 +41,7 @@ const MAVEN = "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
 // site with everything switched on. When switching one on, also add it to the
 // pages that list where pqc-vault runs (the home page, the guides that name
 // the languages and the README).
-const AVAILABLE = { pypi: true, maven: false };
+const AVAILABLE = { pypi: true, maven: true };
 const DRAFTS = process.argv.includes("--drafts");
 function available(what) {
   if (!(what in AVAILABLE)) throw new Error(`nothing is known about "${what}"`);

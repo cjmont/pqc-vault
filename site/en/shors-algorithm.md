@@ -62,7 +62,7 @@ No machine built so far is close to these numbers in size and error rate. Demons
 
 The defence is to stop relying on factoring and discrete logarithms. ML-KEM and ML-DSA, the NIST post-quantum standards, rest on lattice problems, for which no efficient quantum algorithm is known. Because recorded traffic can be decrypted later, the key exchange should change first. More in [Harvest now, decrypt later]({{page:harvest-now-decrypt-later}}).
 
-In Node.js, Python and Rust, [pqc-vault]({{page:index}}) combines X25519 with ML-KEM-768, so breaking the elliptic curve with Shor's algorithm is not enough to read the data:
+In Node.js, Python, Java and Rust, [pqc-vault]({{page:index}}) combines X25519 with ML-KEM-768, so breaking the elliptic curve with Shor's algorithm is not enough to read the data:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

@@ -54,7 +54,7 @@ Así es como se está implantando la encriptación postcuántica en la práctica
 
 ## Cómo usar encriptación postcuántica en Node.js {#node}
 
-[pqc-vault]({{page:index}}) es una librería de código abierto para Node.js, Python y Rust que hace cifrado postcuántico híbrido en una sola llamada: X25519 y ML-KEM-768 para la clave, AES-256-GCM para los datos.
+[pqc-vault]({{page:index}}) es una librería de código abierto para Node.js, Python, Java y Rust que hace cifrado postcuántico híbrido en una sola llamada: X25519 y ML-KEM-768 para la clave, AES-256-GCM para los datos.
 
 ```bash
 npm install pqc-vault

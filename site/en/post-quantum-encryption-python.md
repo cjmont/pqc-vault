@@ -166,9 +166,9 @@ No. The wheels are already compiled. Only a platform without a wheel builds from
 
 Yes. The functions release the global interpreter lock, so threads run them in parallel. They are blocking functions, so in asynchronous code call them with `asyncio.to_thread`.
 
-### Can Python open data that Node.js or Rust encrypted?
+### Can Python open data that Node.js, Java or Rust encrypted?
 
-Yes. The three packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them.
+Yes. The Node.js, Python, Java and Rust packages write the same format, so data sealed by any of them opens in the others with the same keys, and signatures verify across them.
 
 ### Is the data safe against quantum computers?
 

@@ -58,6 +58,15 @@
     </image:image>
   </url>
   <url>
+    <loc>https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.en.svg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://cjmont.github.io/pqc-vault/post-quantum-migration/</loc>
     <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-migration/"/>
@@ -202,6 +211,15 @@
     </image:image>
     <image:image>
       <image:loc>https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/"/>
+    <image:image>
+      <image:loc>https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg</image:loc>
     </image:image>
   </url>
   <url>

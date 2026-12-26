@@ -46,7 +46,7 @@ Las agencias de seguridad dicen lo mismo. La NSA en Estados Unidos y el NCSC en 
 
 ## Usar encriptación postcuántica hoy {#use}
 
-[pqc-vault]({{page:index}}) es una librería de código abierto para Node.js, Python y Rust. Combina un intercambio de claves clásico y uno postcuántico (X25519 y ML-KEM-768) y cifra los datos con AES-256-GCM:
+[pqc-vault]({{page:index}}) es una librería de código abierto para Node.js, Python, Java y Rust. Combina un intercambio de claves clásico y uno postcuántico (X25519 y ML-KEM-768) y cifra los datos con AES-256-GCM:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";

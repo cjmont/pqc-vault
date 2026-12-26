@@ -1,24 +1,24 @@
-# pqc-vault: cifrado post-cuántico para Node.js, Python y Rust
+# pqc-vault: cifrado post-cuántico para Node.js, Python, Java y Rust
 
-> Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python y Rust, sobre libcrux.
+> Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.
 
 Page: https://cjmont.github.io/pqc-vault/es/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
 
 ## ¿Qué es pqc-vault?
 
-pqc-vault es una librería de código abierto para Node.js, Python y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper **los dos** algoritmos de cada pareja. Protege hoy los datos frente a "capturar ahora, descifrar después" (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.
+pqc-vault es una librería de código abierto para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. Un atacante tiene que romper **los dos** algoritmos de cada pareja. Protege hoy los datos frente a "capturar ahora, descifrar después" (harvest now, decrypt later): tráfico y archivos que se graban ahora para descifrarlos cuando exista un ordenador cuántico.
 
 | | Clásico | Post-cuántico | Se combinan con |
 | --- | --- | --- | --- |
 | Cifrado (`seal` / `open`) | X25519 | ML-KEM-768 | HKDF-SHA256 y después AES-256-GCM |
 | Firmas (`sign` / `verify`) | Ed25519 | ML-DSA-65 | las dos firmas deben verificar |
 
-- **Versión actual:** 0.2.0 (2026-12-25), el mismo número en npm y en crates.io.
+- **Versión actual:** 0.2.0 (2026-12-25), el mismo número en npm, PyPI, Maven Central y crates.io.
 - **Licencia:** Apache-2.0. Uso libre, también comercial.
-- **Entornos:** Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript) y Rust 1.89 o superior.
+- **Entornos:** Node.js 20 o superior (ESM y CommonJS, con tipos de TypeScript), Python 3.9 o superior, Java 8 o superior y Rust 1.89 o superior.
 - **Estándares:** ML-KEM-768 está especificado en [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) y ML-DSA-65 en [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). El NIST sitúa ambos conjuntos de parámetros en la categoría de seguridad 3.
 - **Backend:** ML-KEM y ML-DSA vienen de [libcrux](https://github.com/cryspen/libcrux), que está formalmente verificado. pqc-vault no implementa a mano ninguna primitiva criptográfica.
-- **Código:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Paquetes en [npm](https://www.npmjs.com/package/pqc-vault) y [crates.io](https://crates.io/crates/pqc-vault).
+- **Código:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Paquetes en [npm](https://www.npmjs.com/package/pqc-vault), [PyPI](https://pypi.org/project/pqc-vault/), [Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault) y [crates.io](https://crates.io/crates/pqc-vault).
 
 Un ordenador cuántico que ejecute el algoritmo de Shor rompe X25519 y Ed25519. Contra ML-KEM y ML-DSA no se conoce ningún ataque cuántico de ese tipo. La mitad clásica se mantiene por si los esquemas basados en retículos, más recientes, resultan más débiles de lo esperado.
 
@@ -30,7 +30,17 @@ pip install pqc-vault      # Python 3.9 o superior
 cargo add pqc-vault        # Rust 1.89 o superior
 ```
 
-`npm install` y `pip install` no compilan nada. Se publican binarios precompilados para ocho plataformas:
+Para Java 8 o superior, añade la dependencia desde Maven Central:
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+`npm install`, `pip install` y la dependencia de Java no compilan nada. Se publican binarios precompilados para ocho plataformas:
 
 | | x64 | arm64 |
 | --- | --- | --- |
@@ -160,6 +170,33 @@ assert pqc_vault.verify(b"transferir 1000 EUR", signature, verifying_key)
 
 El paquete de Python ofrece las mismas operaciones como funciones sobre `bytes`, con anotaciones de tipos y una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Python](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/).
 
+## Úsalo desde Java
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+public class Quickstart {
+    public static void main(String[] args) {
+        // Cifrado: X25519 + ML-KEM-768, y después AES-256-GCM.
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] record = "customer record".getBytes(StandardCharsets.UTF_8);
+        byte[] sealed = PqcVault.seal(record, keys.publicKey());
+        System.out.println(Arrays.equals(PqcVault.open(sealed, keys.secretKey()), record)); // true
+
+        // Firmas: Ed25519 + ML-DSA-65.
+        KeyPair signing = PqcVault.generateSigningKeypair();
+        byte[] order = "transfer 1000 EUR".getBytes(StandardCharsets.UTF_8);
+        byte[] signature = PqcVault.sign(order, signing.secretKey());
+        System.out.println(PqcVault.verify(order, signature, signing.publicKey())); // true
+    }
+}
+```
+
+El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de `PqcVault` sobre `byte[]`, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/).
+
 ## API
 
 En Node.js todas las funciones reciben `Uint8Array` o `Buffer` y devuelven una promesa.
@@ -244,7 +281,7 @@ Figura: Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto ci
 
 ### ¿Qué es pqc-vault?
 
-pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.
+pqc-vault es una librería de código abierto (Apache-2.0) para Node.js, Python, Java y Rust que cifra y firma datos con un algoritmo clásico y uno post-cuántico a la vez. El cifrado combina X25519 con ML-KEM-768 y AES-256-GCM. Las firmas combinan Ed25519 con ML-DSA-65. Un atacante tiene que romper los dos algoritmos de cada pareja.
 
 ### ¿Qué es el cifrado post-cuántico híbrido?
 
@@ -270,6 +307,10 @@ Crea un par de claves con `generateSigningKeypair()`, firma con `sign(message, s
 
 Instala pqc-vault con `pip install pqc-vault`, crea un par de claves con `pqc_vault.generate_keypair()` y llama a `pqc_vault.seal(data, public_key)`. Para descifrar, llama a `pqc_vault.open(sealed, secret_key)`. Las funciones reciben y devuelven `bytes`, y el mensaje cifrado es el mismo que leen el paquete de Node.js y el crate de Rust. Hace falta Python 3.9 o superior.
 
+### ¿Cómo cifro datos con ML-KEM en Java?
+
+Añade la dependencia `io.github.cjmont:pqc-vault` desde Maven Central, crea un par de claves con `PqcVault.generateKeypair()` y llama a `PqcVault.seal(data, keys.publicKey())`. Para descifrar, llama a `PqcVault.open(sealed, keys.secretKey())`. Los métodos reciben y devuelven `byte[]`, y el mensaje cifrado es el mismo que leen los paquetes de Node.js, Python y Rust. Hace falta Java 8 o superior.
+
 ### ¿Qué algoritmos usa pqc-vault?
 
 X25519 (RFC 7748) y ML-KEM-768 (FIPS 203) para el intercambio de claves, HKDF-SHA256 (RFC 5869) para derivar la clave, AES-256-GCM para cifrar, y Ed25519 (RFC 8032) con ML-DSA-65 (FIPS 204) para las firmas. ML-KEM es el estándar que salió de Kyber, y ML-DSA el que salió de Dilithium.
@@ -280,7 +321,7 @@ Una clave pública de cifrado ocupa 1222 bytes y su clave secreta 2438 bytes. Un
 
 ### ¿Qué plataformas admite pqc-vault?
 
-Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El crate de Rust necesita Rust 1.89 o superior.
+Node.js 20 o superior en Linux (glibc 2.17 o superior, y musl como Alpine), macOS (Intel y Apple silicon) y Windows, en x64 y arm64. El paquete de npm trae binarios precompilados para esas ocho plataformas, así que al instalar no se compila nada. Funciona con ESM y CommonJS e incluye tipos de TypeScript. El paquete de Python necesita CPython 3.9 o superior y trae wheels para las mismas ocho plataformas. El paquete de Java necesita Java 8 o superior y lleva la librería nativa de las mismas ocho plataformas dentro de un solo JAR. El crate de Rust necesita Rust 1.89 o superior.
 
 ### ¿Implementa pqc-vault la criptografía por su cuenta?
 
@@ -303,6 +344,7 @@ No. Crea claves y las usa, y deja a tu cargo guardarlas y rotarlas. Guarda la cl
 - Código, incidencias y registro de cambios: [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault)
 - Paquete para Node.js: [npmjs.com/package/pqc-vault](https://www.npmjs.com/package/pqc-vault)
 - Paquete para Python: [pypi.org/project/pqc-vault](https://pypi.org/project/pqc-vault/)
+- Paquete para Java: [io.github.cjmont:pqc-vault en Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault)
 - Crate de Rust: [crates.io/crates/pqc-vault](https://crates.io/crates/pqc-vault), referencia en [docs.rs](https://docs.rs/pqc-vault)
 - Reportar una vulnerabilidad: [SECURITY.md](https://github.com/cjmont/pqc-vault/blob/main/SECURITY.md)
 - Estándares: [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final), [RFC 7748 (X25519)](https://www.rfc-editor.org/rfc/rfc7748), [RFC 8032 (Ed25519)](https://www.rfc-editor.org/rfc/rfc8032), [RFC 5869 (HKDF)](https://www.rfc-editor.org/rfc/rfc5869)
@@ -738,9 +780,11 @@ Eso protege una conexión mientras dura. No protege lo que escribes en una base 
 
 ## pqc-vault y Java
 
-pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python y Rust. Los tres paquetes escriben el mismo formato. Hoy no existe un paquete de pqc-vault para Java, así que un servicio en Java no puede leer ese formato sin implementarlo.
+pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python, Java y Rust. Los cuatro paquetes escriben el mismo formato, así que un servicio en Java abre lo que selló uno en Node.js, Python o Rust, y al revés.
 
-Si el servicio que guarda o lee los registros sensibles corre en Node.js, en Python o en Rust, los tutoriales son [Encriptación postcuántica en Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/), [Encriptación postcuántica en Python](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/) y [Encriptación postcuántica en Rust](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/).
+El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no necesita el JDK 24. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/).
+
+Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación postcuántica en Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/), [Encriptación postcuántica en Python](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/) y [Encriptación postcuántica en Rust](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/).
 
 ## Preguntas frecuentes
 
@@ -762,7 +806,7 @@ Desde el JDK 27, TLS 1.3 ofrece por defecto el grupo híbrido X25519MLKEM768. La
 
 ### ¿Existe un paquete de pqc-vault para Java?
 
-No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.
+Sí: `io.github.cjmont:pqc-vault` en Maven Central, para Java 8 o superior. Es un solo JAR con la librería nativa para Linux, macOS y Windows dentro, y lee y escribe el mismo formato que los paquetes de Node.js, Python y Rust. Un programa en Java también puede usar directamente ML-KEM y ML-DSA del JDK, como muestra esta página.
 
 ## Fuentes
 
@@ -772,6 +816,242 @@ No. pqc-vault está disponible para Node.js y para Rust. Un programa en Java pue
 - OpenJDK, [JEP 510: API de funciones de derivación de claves](https://openjdk.org/jeps/510) (en inglés)
 - OpenJDK, [JEP 527: intercambio de claves híbrido postcuántico para TLS 1.3](https://openjdk.org/jeps/527) (en inglés)
 - [Bouncy Castle para Java](https://github.com/bcgit/bc-java) (en inglés)
+- NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
+- NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+
+---
+
+# Encriptación postcuántica en Java: tutorial paso a paso
+
+> Cifra y firma datos en Java con criptografía postcuántica. Añade pqc-vault desde Maven Central, sella un registro con ML-KEM-768, gestiona errores y firma con ML-DSA-65.
+
+Page: https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué vas a construir
+
+Un pequeño programa en Java que cifra un registro para que solo lo lea quien tiene la clave secreta, rechaza un registro que se movió o se modificó, y firma un mensaje. El cifrado es híbrido postcuántico: X25519 y ML-KEM-768 acuerdan la clave, y AES-256-GCM cifra los datos. Necesitas Java 8 o superior.
+
+## Paso 1: añadir la dependencia
+
+Con Maven:
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle:
+
+```kotlin
+implementation("io.github.cjmont:pqc-vault:0.2.0")
+```
+
+Es un solo JAR sin dependencias. La criptografía corre en una librería nativa que va dentro del JAR para Linux (glibc y musl, así que funciona en Alpine), macOS y Windows, en x64 y arm64, de modo que no se compila nada ni hay que instalar nada más. Todo son métodos estáticos de la clase `PqcVault`.
+
+## Paso 2: crear un par de claves
+
+Un par de claves tiene una clave pública, que cifra, y una clave secreta, que descifra. Créalo una vez y guarda las dos mitades en sitios distintos.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.util.Arrays;
+import java.util.Base64;
+
+public class Claves {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+        byte[] clavePublica = claves.publicKey();
+        byte[] claveSecreta = claves.secretKey();
+        System.out.println(clavePublica.length + " " + claveSecreta.length); // 1222 2438
+
+        // Las claves son bytes. Guárdalas como texto base64, por ejemplo en un gestor de secretos.
+        String guardada = Base64.getEncoder().encodeToString(claveSecreta);
+        byte[] recuperada = Base64.getDecoder().decode(guardada);
+
+        // La clave pública siempre se puede recalcular a partir de la secreta.
+        System.out.println(Arrays.equals(PqcVault.publicKeyFromSecret(recuperada), clavePublica)); // true
+    }
+}
+```
+
+Entrega la clave pública a todos los servicios que escriben datos. Guarda la clave secreta solo donde se leen, en un gestor de secretos o en un servicio de gestión de claves, y nunca en el repositorio.
+
+## Paso 3: cifrar y descifrar un registro
+
+`seal` cifra para la clave pública y `open` descifra con la clave secreta. Los datos asociados, `aad`, dicen a qué lugar pertenece el registro. No se guardan en el resultado, pero el registro solo se abre con el mismo valor.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class SellarRegistro {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+
+        String json = "{\"nombre\":\"Ada Lovelace\",\"iban\":\"ES9121000418450200051332\"}";
+        byte[] registro = json.getBytes(StandardCharsets.UTF_8);
+        byte[] aad = "clientes/842".getBytes(StandardCharsets.UTF_8);
+
+        byte[] sellado = PqcVault.seal(registro, claves.publicKey(), aad);
+        System.out.println(sellado.length - registro.length); // 1155
+
+        // Guarda `sellado` en una columna binaria, o como texto base64.
+        byte[] abierto = PqcVault.open(sellado, claves.secretKey(), aad);
+        System.out.println(new String(abierto, StandardCharsets.UTF_8).equals(json)); // true
+    }
+}
+```
+
+Los métodos reciben y devuelven `byte[]` y nunca modifican sus argumentos. El texto y los objetos se convierten a bytes antes de sellar y de vuelta después de abrir.
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg)
+
+Figura: Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto cifrado de ML-KEM-768 1088 bytes, clave pública X25519 32 bytes, nonce 12 bytes, los datos cifrados con la misma longitud que la entrada, etiqueta de autenticación 16 bytes. Las partes fijas suman 1155 bytes.
+
+## Paso 4: gestionar los fallos
+
+Todo fallo es una subclase de `PqcVaultException`, una excepción no comprobada con un `code()` estable. `open` lanza la misma excepción para una clave equivocada, un mensaje modificado y unos datos asociados distintos, así que un atacante no aprende nada de la diferencia.
+
+```java
+import io.github.cjmont.pqcvault.DecryptionFailedException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class Rechazar {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+        byte[] saldo = "saldo 1250,00".getBytes(StandardCharsets.UTF_8);
+        byte[] sellado = PqcVault.seal(saldo, claves.publicKey(), "cuentas/7".getBytes(StandardCharsets.UTF_8));
+
+        try {
+            // El registro se copió a otra cuenta.
+            PqcVault.open(sellado, claves.secretKey(), "cuentas/8".getBytes(StandardCharsets.UTF_8));
+        } catch (DecryptionFailedException error) {
+            System.out.println("rechazado " + error.code()); // rechazado ERR_PQC_DECRYPTION_FAILED
+        }
+    }
+}
+```
+
+Un argumento `null` lanza `NullPointerException` con el nombre del parámetro. Los datos asociados y el contexto de la firma son la excepción: ahí `null` significa ninguno.
+
+## Paso 5: firmar y verificar
+
+Las firmas usan un par de claves aparte. También son híbridas: Ed25519 y ML-DSA-65, y las dos deben verificar.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class FirmarEvento {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateSigningKeypair();
+        byte[] mensaje = "{\"evento\":\"pago.aprobado\",\"id\":\"po_3301\"}".getBytes(StandardCharsets.UTF_8);
+        byte[] webhook = "webhook".getBytes(StandardCharsets.UTF_8);
+        byte[] factura = "factura".getBytes(StandardCharsets.UTF_8);
+
+        byte[] firma = PqcVault.sign(mensaje, claves.secretKey(), webhook);
+        System.out.println(firma.length); // 3379
+
+        System.out.println(PqcVault.verify(mensaje, firma, claves.publicKey(), webhook)); // true
+        System.out.println(PqcVault.verify(mensaje, firma, claves.publicKey(), factura)); // false
+    }
+}
+```
+
+`verify` devuelve `false` cuando una firma no verifica. No lanza una excepción, así que comprueba su resultado.
+
+## Hilos
+
+Los métodos son seguros entre hilos y bloqueantes. No hay estado compartido, ni instancia que crear, ni nada que cerrar, así que un grupo de hilos puede llamarlos directamente.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CompletableFuture;
+
+public class EnParalelo {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+        byte[] datos = "hola".getBytes(StandardCharsets.UTF_8);
+
+        CompletableFuture<byte[]> abierto = CompletableFuture
+                .supplyAsync(() -> PqcVault.seal(datos, claves.publicKey()))
+                .thenApply(sellado -> PqcVault.open(sellado, claves.secretKey()));
+
+        System.out.println(new String(abierto.join(), StandardCharsets.UTF_8)); // hola
+    }
+}
+```
+
+## La librería nativa
+
+La primera llamada extrae la librería nativa del JAR al directorio temporal y la carga. Conviene saber tres cosas antes de desplegar:
+
+- **Java 24 y superiores** avisan cuando una librería carga código nativo. Arranca la aplicación con `--enable-native-access=ALL-UNNAMED`, o con `--enable-native-access=io.github.cjmont.pqcvault` si el JAR está en el module path.
+- **Un directorio temporal montado sin permiso de ejecución** no puede cargar una librería. Indica otro directorio con `-Dpqcvault.tmpdir=/ruta`.
+- **Android no está admitido.** El JAR trae librerías para Linux, macOS y Windows.
+
+## El mismo formato en Node.js, Python y Rust
+
+El paquete de Java, el de npm, el de Python y el crate de Rust son el mismo código Rust por debajo y escriben los mismos bytes. Un registro sellado en Java se abre en Node.js, en Python y en Rust, y una firma hecha en uno verifica en los otros. El repositorio lo prueba con vectores fijos que todos los paquetes deben leer.
+
+Los pasos son los mismos en los otros lenguajes: [Encriptación postcuántica en Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/), [Encriptación postcuántica en Python](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/) y [Encriptación postcuántica en Rust](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/).
+
+## ¿Y el JDK?
+
+El JDK tiene ML-KEM y ML-DSA desde JDK 24, e intercambio de claves híbrido para TLS 1.3 desde JDK 27. [Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) enseña a usarlos. Son las primitivas: una encapsulación de claves y una firma.
+
+Para cifrar un registro que estará años en una base de datos hace falta más que una primitiva: el intercambio clásico junto al postcuántico, una clave derivada de los dos, un cifrado autenticado, un formato con versión y las comprobaciones de cada entrada. pqc-vault es esa construcción, funciona en Java 8 y superiores, y lo que escribe lo leen servicios hechos en otros lenguajes.
+
+## Antes de producción
+
+- **Separa las claves.** Los servicios que solo escriben datos necesitan la clave pública. Solo el servicio que lee tiene la clave secreta.
+- **Pon nombre a tus claves.** Guarda un identificador de clave junto a cada registro sellado, para poder rotar las claves.
+- **Liga los registros a su lugar.** Usa los datos asociados para el inquilino, la tabla y la fila.
+- **Cuenta con los tamaños.** Un registro sellado ocupa 1155 bytes más que los datos, y una firma ocupa 3379 bytes.
+- **No registres secretos.** Nunca escribas claves secretas ni datos descifrados en los logs. Un par de claves imprime su mitad secreta como oculta, y `destroy()` sobrescribe la copia que guarda, pero custodiar los arrays que recibes es cosa tuya.
+
+## Preguntas frecuentes
+
+### ¿Cómo cifro datos con ML-KEM en Java?
+
+Añade la dependencia `io.github.cjmont:pqc-vault`, crea un par de claves con `PqcVault.generateKeypair()` y llama a `PqcVault.seal(data, publicKey)`. Para descifrar, llama a `PqcVault.open(sealed, secretKey)`. La clave se acuerda con X25519 y ML-KEM-768 a la vez y los datos se cifran con AES-256-GCM.
+
+### ¿Qué versiones de Java y qué plataformas admite pqc-vault?
+
+Java 8 y superiores, en Linux (glibc y musl), macOS y Windows, en x64 y arm64. Un solo JAR trae la librería nativa de las ocho plataformas. Android no está admitido.
+
+### ¿Necesito Rust o un compilador de C para usarlo?
+
+No. La librería nativa ya está compilada y va dentro del JAR. Se extrae y se carga en la primera llamada.
+
+### ¿Es seguro entre hilos?
+
+Sí. Todos los métodos son estáticos y no comparten estado. Son bloqueantes, así que en código asíncrono ejecútalos en un grupo de hilos.
+
+### ¿Java puede abrir datos que cifró Node.js, Python o Rust?
+
+Sí. Los cuatro paquetes escriben el mismo formato, así que los datos sellados por cualquiera de ellos se abren en los otros con las mismas claves, y las firmas verifican entre ellos.
+
+### ¿Los datos están seguros frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 a la vez, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos.
+
+## Fuentes
+
+- [Documentación de pqc-vault](https://cjmont.github.io/pqc-vault/es/): la API completa, los tamaños y los códigos de error
+- [pqc-vault en Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault)
+- OpenJDK, [JEP 472: preparación para restringir el uso de JNI](https://openjdk.org/jeps/472) (en inglés)
+- OpenJDK, [JEP 496: mecanismo de encapsulación de claves basado en retículos modulares](https://openjdk.org/jeps/496) (en inglés)
 - NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
 - NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
 
@@ -837,7 +1117,7 @@ Figura: Línea de tiempo de 2024 a 2035. Estados Unidos, NIST: FIPS 203, 204 y 2
 
 ## Empezar por los datos guardados en Node.js
 
-[pqc-vault](https://cjmont.github.io/pqc-vault/es/) cubre el paso de los datos guardados en Node.js, Python y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) cubre el paso de los datos guardados en Node.js, Python, Java y Rust: los registros se sellan hacia una clave pública híbrida, X25519 más ML-KEM-768. Poner un identificador de clave en los datos asociados facilita la rotación de claves posterior.
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";
@@ -1402,7 +1682,7 @@ Así es como se está implantando la encriptación postcuántica en la práctica
 
 ## Cómo usar encriptación postcuántica en Node.js
 
-[pqc-vault](https://cjmont.github.io/pqc-vault/es/) es una librería de código abierto para Node.js, Python y Rust que hace cifrado postcuántico híbrido en una sola llamada: X25519 y ML-KEM-768 para la clave, AES-256-GCM para los datos.
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) es una librería de código abierto para Node.js, Python, Java y Rust que hace cifrado postcuántico híbrido en una sola llamada: X25519 y ML-KEM-768 para la clave, AES-256-GCM para los datos.
 
 ```bash
 npm install pqc-vault
@@ -1622,9 +1902,9 @@ No. Las ruedas ya están compiladas. Solo una plataforma sin rueda compila desde
 
 Sí. Las funciones liberan el bloqueo global del intérprete, así que los hilos las ejecutan en paralelo. Son funciones bloqueantes, así que en código asíncrono llámalas con `asyncio.to_thread`.
 
-### ¿Python puede abrir datos que cifró Node.js o Rust?
+### ¿Python puede abrir datos que cifró Node.js, Java o Rust?
 
-Sí. Los tres paquetes escriben el mismo formato, así que los datos sellados por cualquiera de ellos se abren en los otros con las mismas claves, y las firmas verifican entre ellos.
+Sí. Los paquetes de Node.js, Python, Java y Rust escriben el mismo formato, así que los datos sellados por cualquiera de ellos se abren en los otros con las mismas claves, y las firmas verifican entre ellos.
 
 ### ¿Los datos están seguros frente a las computadoras cuánticas?
 
@@ -1698,7 +1978,7 @@ Los datos en riesgo son los que deben seguir siendo secretos durante mucho tiemp
 - **Planifica las firmas.** Una firma no se puede falsificar hacia atrás en el tiempo, así que es menos urgente que el cifrado, pero las claves y los certificados que deben ser de confianza durante muchos años deberían pasar a ML-DSA (FIPS 204).
 - **Usa una implementación revisada.** No escribas estos algoritmos por tu cuenta.
 
-En Node.js, Python y Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/es/) hace la construcción híbrida en una sola llamada, para cifrar y para firmar:
+En Node.js, Python, Java y Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/es/) hace la construcción híbrida en una sola llamada, para cifrar y para firmar:
 
 ```js
 import { generateSigningKeypair, sign, verify } from "pqc-vault";
@@ -1793,7 +2073,7 @@ Las agencias de seguridad dicen lo mismo. La NSA en Estados Unidos y el NCSC en 
 
 ## Usar encriptación postcuántica hoy
 
-[pqc-vault](https://cjmont.github.io/pqc-vault/es/) es una librería de código abierto para Node.js, Python y Rust. Combina un intercambio de claves clásico y uno postcuántico (X25519 y ML-KEM-768) y cifra los datos con AES-256-GCM:
+[pqc-vault](https://cjmont.github.io/pqc-vault/es/) es una librería de código abierto para Node.js, Python, Java y Rust. Combina un intercambio de claves clásico y uno postcuántico (X25519 y ML-KEM-768) y cifra los datos con AES-256-GCM:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";
@@ -2069,7 +2349,7 @@ Figura: Dos estimaciones publicadas de los recursos para factorizar una clave RS
 
 La defensa es dejar de depender de la factorización y de los logaritmos discretos. ML-KEM y ML-DSA, los estándares postcuánticos del NIST, se apoyan en problemas sobre retículos, para los que no se conoce ningún algoritmo cuántico eficiente. Como el tráfico grabado se puede descifrar más adelante, lo primero que debe cambiar es el intercambio de claves. Más detalles en [Capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/).
 
-En Node.js, Python y Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/es/) combina X25519 con ML-KEM-768, así que romper la curva elíptica con el algoritmo de Shor no basta para leer los datos:
+En Node.js, Python, Java y Rust, [pqc-vault](https://cjmont.github.io/pqc-vault/es/) combina X25519 con ML-KEM-768, así que romper la curva elíptica con el algoritmo de Shor no basta para leer los datos:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";
