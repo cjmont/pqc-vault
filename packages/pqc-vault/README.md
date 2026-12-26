@@ -1,5 +1,7 @@
 # pqc-vault
 
+![pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java](https://cjmont.github.io/pqc-vault/pqc-banner.jpg)
+
 > 🔐 Cifrado y firmas **post-cuánticas híbridas** para Node.js, con una API
 > sencilla estilo libsodium. Protege datos **hoy** contra el ataque
 > "guardar ahora, descifrar después" (_harvest-now, decrypt-later_).

@@ -197,7 +197,7 @@ public class Quickstart {
 }
 ```
 
-The Java package is one JAR with no dependencies, for Java 8 or newer. Every operation is a static method of `PqcVault` over `byte[]`, with one exception class per kind of error. It reads what the Node.js package, the Python package and the Rust crate write, and the other way round. The step-by-step guide is [Post-quantum encryption in Java]({{page:java-tutorial}}).
+The Java package is one JAR with no dependencies, for Java 8 or newer. Every operation is a static method of `PqcVault` over `byte[]`, with one exception class per kind of error. It reads what the Node.js package, the Python package and the Rust crate write, and the other way round. The step-by-step guide is [Post-quantum encryption in Java]({{page:java-tutorial}}). There are also pages for [Spring Boot]({{page:java-spring-boot}}), [files]({{page:java-file}}), [key rotation]({{page:java-key-rotation}}) and [Java 8, 11, 17 and 21]({{page:java-older}}).
 
 ## API {#api}
 

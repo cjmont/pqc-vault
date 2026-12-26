@@ -195,7 +195,7 @@ public class Quickstart {
 }
 ```
 
-El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de `PqcVault` sobre `byte[]`, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/).
+El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de `PqcVault` sobre `byte[]`, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/). También hay páginas para [Spring Boot](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/), [archivos](https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/), [rotación de claves](https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/) y [Java 8, 11, 17 y 21](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/).
 
 ## API
 
@@ -670,6 +670,285 @@ Es el nombre del intercambio de claves híbrido que se usa en TLS 1.3: un interc
 
 ---
 
+# Cómo cifrar un archivo en Java con criptografía postcuántica
+
+> Cifra y descifra archivos en Java con X25519 y ML-KEM-768. Un archivo pequeño en una llamada, uno grande por partes y un archivo firmado, con código para Java 8 o superior.
+
+Page: https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué vas a construir
+
+Tres pequeños programas en Java: uno que cifra un archivo en una sola llamada, uno que cifra un archivo grande por partes sin cargarlo entero, y uno que firma un archivo para que cualquier cambio se detecte. El cifrado es híbrido postcuántico: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el contenido.
+
+Los archivos son un objetivo típico de "capturar ahora, descifrar después": una copia de seguridad o una exportación que se copia hoy puede guardarse hasta que exista una computadora cuántica. [Capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/) explica el riesgo.
+
+## Paso 1: añadir la dependencia
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. Es un solo JAR sin dependencias, para Java 8 o superior.
+
+## Paso 2: cifrar un archivo en una llamada
+
+Para un archivo que cabe en memoria: léelo, séllalo y escribe el resultado.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+
+public class CifrarArchivo {
+    static void cifrar(Path origen, Path destino, byte[] clavePublica) throws IOException {
+        byte[] datos = Files.readAllBytes(origen);
+        // El nombre del archivo queda ligado al contenido: el archivo solo se abre con este nombre.
+        byte[] nombre = origen.getFileName().toString().getBytes(StandardCharsets.UTF_8);
+        Files.write(destino, PqcVault.seal(datos, clavePublica, nombre));
+    }
+
+    static byte[] descifrar(Path sellado, String nombreOriginal, byte[] claveSecreta) throws IOException {
+        return PqcVault.open(Files.readAllBytes(sellado), claveSecreta, nombreOriginal.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static void main(String[] args) throws IOException {
+        KeyPair claves = PqcVault.generateKeypair();
+
+        Path directorio = Files.createTempDirectory("vault");
+        Path informe = directorio.resolve("informe.csv");
+        Files.write(informe, "id,importe\n1,1000\n2,250\n".getBytes(StandardCharsets.UTF_8));
+
+        Path sellado = directorio.resolve("informe.csv.sealed");
+        cifrar(informe, sellado, claves.publicKey());
+        System.out.println(Files.size(sellado) - Files.size(informe)); // 1155
+
+        byte[] abierto = descifrar(sellado, "informe.csv", claves.secretKey());
+        System.out.println(Arrays.equals(abierto, Files.readAllBytes(informe))); // true
+    }
+}
+```
+
+El programa que cifra solo necesita la clave pública. Una tarea de copias de seguridad, una exportación o un servicio que recibe archivos puede tenerla sin poder leer lo que escribió. La clave secreta se queda en el servicio que restaura o lee los archivos.
+
+![Los bytes de un mensaje sellado por pqc-vault. La sobrecarga fija es de 1155 bytes.](https://cjmont.github.io/pqc-vault/figures/sealed-message.es.svg)
+
+Figura: Disposición de un mensaje sellado, en orden: cabecera 7 bytes, texto cifrado de ML-KEM-768 1088 bytes, clave pública X25519 32 bytes, nonce 12 bytes, los datos cifrados con la misma longitud que la entrada, etiqueta de autenticación 16 bytes. Las partes fijas suman 1155 bytes.
+
+El archivo cifrado ocupa 1155 bytes más que el original, sea cual sea su tamaño. Si el archivo se modifica, o se abre con otro nombre o con otra clave, `open` lanza `DecryptionFailedException` y no devuelve nada.
+
+## ¿Qué tamaño puede tener el archivo?
+
+`seal` y `open` trabajan con arreglos en memoria. De ahí salen dos límites:
+
+- Un arreglo de Java contiene como máximo unos 2 GiB, así que ese es el techo de una llamada.
+- En el momento de mayor uso el contenido está varias veces en memoria: los datos, su copia dentro de la librería nativa y el resultado sellado en los dos lados. Cuenta con unas cuatro veces el tamaño del archivo.
+
+Para archivos de unos pocos megabytes, una llamada es lo más sencillo y lo correcto. Para archivos más grandes, cifra por partes.
+
+## Paso 3: cifrar un archivo grande por partes
+
+pqc-vault no tiene una interfaz de flujo. Un archivo grande se divide en partes y cada parte se sella por separado. Lo que lo hace seguro son los datos asociados: cada parte se sella con el identificador del archivo, su posición y el número total de partes, de modo que una parte no puede quitarse, moverse ni sustituirse por una parte de otro archivo sin que `open` falle.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Random;
+
+public class CifrarArchivoGrande {
+    static final int PARTE = 1 << 20; // 1 MiB de datos en cada parte
+
+    // A qué lugar pertenece una parte: qué archivo, qué posición, de cuántas.
+    static byte[] lugar(String idArchivo, int indice, int total) {
+        return (idArchivo + "/" + indice + "/" + total).getBytes(StandardCharsets.UTF_8);
+    }
+
+    static void cifrar(Path origen, Path destino, String idArchivo, byte[] clavePublica) throws IOException {
+        int total = (int) Math.max(1, (Files.size(origen) + PARTE - 1) / PARTE);
+        try (InputStream entrada = Files.newInputStream(origen);
+                DataOutputStream salida = new DataOutputStream(Files.newOutputStream(destino))) {
+            salida.writeInt(total);
+            byte[] bufer = new byte[PARTE];
+            for (int indice = 0; indice < total; indice++) {
+                int longitud = llenar(entrada, bufer);
+                byte[] sellado = PqcVault.seal(Arrays.copyOf(bufer, longitud), clavePublica, lugar(idArchivo, indice, total));
+                salida.writeInt(sellado.length);
+                salida.write(sellado);
+            }
+        }
+    }
+
+    static void descifrar(Path origen, Path destino, String idArchivo, byte[] claveSecreta) throws IOException {
+        try (DataInputStream entrada = new DataInputStream(Files.newInputStream(origen));
+                OutputStream salida = Files.newOutputStream(destino)) {
+            int total = entrada.readInt();
+            if (total < 1) {
+                throw new IOException("no es un archivo escrito por cifrar");
+            }
+            for (int indice = 0; indice < total; indice++) {
+                int longitud = entrada.readInt();
+                if (longitud < PqcVault.SEAL_OVERHEAD || longitud > PARTE + PqcVault.SEAL_OVERHEAD) {
+                    throw new IOException("no es un archivo escrito por cifrar");
+                }
+                byte[] sellado = new byte[longitud];
+                entrada.readFully(sellado);
+                salida.write(PqcVault.open(sellado, claveSecreta, lugar(idArchivo, indice, total)));
+            }
+            if (entrada.read() != -1) {
+                throw new IOException("hay datos después de la última parte");
+            }
+        } catch (IOException | RuntimeException error) {
+            // No queda nada de un archivo que no se abrió por completo.
+            Files.deleteIfExists(destino);
+            throw error;
+        }
+    }
+
+    static int llenar(InputStream entrada, byte[] bufer) throws IOException {
+        int lleno = 0;
+        while (lleno < bufer.length) {
+            int leido = entrada.read(bufer, lleno, bufer.length - lleno);
+            if (leido < 0) {
+                break;
+            }
+            lleno += leido;
+        }
+        return lleno;
+    }
+
+    public static void main(String[] args) throws IOException {
+        KeyPair claves = PqcVault.generateKeypair();
+        Path directorio = Files.createTempDirectory("vault");
+
+        // Un archivo de 2,5 MiB: tres partes.
+        byte[] contenido = new byte[5 * PARTE / 2];
+        new Random(7).nextBytes(contenido);
+        Path copia = directorio.resolve("copia.bin");
+        Files.write(copia, contenido);
+
+        Path sellado = directorio.resolve("copia.bin.sealed");
+        cifrar(copia, sellado, "copias/2026-12-25", claves.publicKey());
+        System.out.println(Files.size(sellado) - Files.size(copia)); // 3481: 3 partes de 1155 + 4, y 4 más
+
+        Path restaurado = directorio.resolve("restaurado.bin");
+        descifrar(sellado, restaurado, "copias/2026-12-25", claves.secretKey());
+        System.out.println(Arrays.equals(Files.readAllBytes(restaurado), contenido)); // true
+    }
+}
+```
+
+Cada parte cuesta 1155 bytes y un acuerdo de clave, así que con partes de 1 MiB el archivo crece alrededor de un 0,1 por ciento. El uso de memoria se queda en unos pocos megabytes sea cual sea el tamaño del archivo.
+
+Dos cosas que este formato no hace. No oculta el tamaño del archivo, y no impide que alguien sustituya el archivo entero por una copia completa más antigua hecha con el mismo identificador. Si eso importa, pon una versión o una fecha en el identificador, como hace el ejemplo.
+
+## Paso 4: firmar un archivo
+
+El cifrado dice quién puede leer un archivo. Una firma dice quién lo escribió y que no ha cambiado. Para un archivo, firma su resumen SHA-256: el archivo se lee como un flujo y la firma es un archivo pequeño aparte.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
+public class FirmarArchivo {
+    private static final byte[] CONTEXTO = "file-sha256/v1".getBytes(StandardCharsets.UTF_8);
+
+    static byte[] resumen(Path archivo) throws IOException, NoSuchAlgorithmException {
+        MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+        try (InputStream entrada = Files.newInputStream(archivo)) {
+            byte[] bufer = new byte[1 << 16];
+            for (int leido = entrada.read(bufer); leido != -1; leido = entrada.read(bufer)) {
+                sha256.update(bufer, 0, leido);
+            }
+        }
+        return sha256.digest();
+    }
+
+    public static void main(String[] args) throws IOException, NoSuchAlgorithmException {
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+
+        Path directorio = Files.createTempDirectory("vault");
+        Path version = directorio.resolve("version.zip");
+        Files.write(version, "los bytes de la version".getBytes(StandardCharsets.UTF_8));
+
+        // Quien publica escribe la firma junto al archivo.
+        Path archivoFirma = directorio.resolve("version.zip.sig");
+        Files.write(archivoFirma, PqcVault.sign(resumen(version), firmante.secretKey(), CONTEXTO));
+        System.out.println(Files.size(archivoFirma)); // 3379
+
+        // Quien descarga los dos los comprueba con la clave pública de quien publica.
+        byte[] firma = Files.readAllBytes(archivoFirma);
+        System.out.println(PqcVault.verify(resumen(version), firma, firmante.publicKey(), CONTEXTO)); // true
+
+        Files.write(version, "los bytes de otra version".getBytes(StandardCharsets.UTF_8));
+        System.out.println(PqcVault.verify(resumen(version), firma, firmante.publicKey(), CONTEXTO)); // false
+    }
+}
+```
+
+La firma es híbrida, Ed25519 y ML-DSA-65 juntos. [ML-DSA en Java](https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/) trata las firmas con más detalle.
+
+## Antes de producción
+
+- **Mantén la clave secreta lejos de los archivos.** Una clave secreta guardada junto a los archivos cifrados no protege nada. Guárdala en un gestor de secretos o en un servicio de gestión de claves.
+- **Guarda un identificador de clave con cada archivo.** En el nombre del archivo o en tu catálogo, para poder rotar las claves. [Rotación de claves en Java](https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/) enseña cómo.
+- **Borra el original con cuidado.** Cifrar una copia no elimina el archivo sin cifrar. Elimínalo cuando la copia cifrada se haya verificado.
+- **Verifica una copia de seguridad restaurándola.** Un archivo que nunca se volvió a abrir todavía no es una copia de seguridad.
+
+## Preguntas frecuentes
+
+### ¿Cómo cifro un archivo en Java?
+
+Lee el archivo en un arreglo de bytes, llama a `PqcVault.seal(data, publicKey, name)` y escribe el resultado. Para descifrar, llama a `PqcVault.open(sealed, secretKey, name)`. La clave se acuerda con X25519 y ML-KEM-768 juntos y el contenido se cifra con AES-256-GCM.
+
+### ¿Cómo cifro un archivo grande en Java?
+
+Divídelo en partes, por ejemplo de 1 MiB, y sella cada parte con unos datos asociados que nombren el archivo, la posición de la parte y el número de partes. El archivo nunca tiene que estar entero en memoria, y las partes no pueden quitarse ni reordenarse.
+
+### ¿Puedo cifrar un archivo con una contraseña?
+
+Con pqc-vault no. Cifra hacia una clave pública y descifra con una clave secreta, y no deriva claves a partir de contraseñas. Eso encaja con los servicios, donde el programa que escribe un archivo no debe poder leerlo.
+
+### ¿Otro lenguaje puede descifrar el archivo?
+
+Sí. Los paquetes de pqc-vault para Node.js, Python y Rust leen el mismo formato sellado, así que un archivo sellado en Java se abre ahí con la misma clave secreta. La disposición de las partes del paso 3 es propia de este ejemplo, así que quien lea tiene que seguir la misma disposición.
+
+### ¿El archivo cifrado está seguro frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 juntos, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer el archivo. AES-256 conserva un margen amplio frente al algoritmo de Grover, como explica [AES-256 y la computación cuántica](https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/).
+
+## Fuentes
+
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+- NIST, [SP 800-38D: Galois/Counter Mode (GCM) and GMAC](https://csrc.nist.gov/pubs/sp/800/38/d/final)
+- [Documentación de pqc-vault](https://cjmont.github.io/pqc-vault/es/): la API completa, los tamaños y los códigos de error
+- [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/): el tutorial paso a paso de toda la librería
+
+---
+
 # Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK
 
 > Qué incluye Java para criptografía postcuántica y desde qué JDK: ML-KEM y ML-DSA con ejemplos que se ejecutan, TLS híbrido y lo que queda en tus manos.
@@ -688,7 +967,7 @@ Java tiene los dos algoritmos postcuánticos principales del NIST en el propio J
 | API de derivación de claves con HKDF, `javax.crypto.KDF` | JDK 25 | JEP 510 |
 | Intercambio de claves híbrido para TLS 1.3 | JDK 27 | JEP 527 |
 
-El JDK 25 es una versión con soporte a largo plazo, así que es el mínimo práctico para trabajo nuevo. En un JDK anterior los algoritmos no existen: pedir `ML-KEM-768` en el JDK 17 lanza `NoSuchAlgorithmException`. Para esas versiones, la librería Bouncy Castle implementa ML-KEM y ML-DSA.
+El JDK 25 es la primera versión con soporte a largo plazo que se publicó con ellos. En octubre de 2026 ML-KEM y ML-DSA se añadieron también a las dos líneas anteriores con soporte a largo plazo, en las actualizaciones 21.0.13 y 17.0.21. En Java 8, en Java 11 y en las actualizaciones anteriores de Java 17 y 21 los algoritmos no existen: pedir `ML-KEM-768` ahí lanza `NoSuchAlgorithmException`. Para esas versiones los proporciona una librería, como Bouncy Castle o pqc-vault. [Encriptación postcuántica en Java 8, 11, 17 y 21](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/) tiene un programa que comprueba tu entorno.
 
 ## ML-KEM en Java
 
@@ -782,7 +1061,7 @@ Eso protege una conexión mientras dura. No protege lo que escribes en una base 
 
 pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python, Java y Rust. Los cuatro paquetes escriben el mismo formato, así que un servicio en Java abre lo que selló uno en Node.js, Python o Rust, y al revés.
 
-El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no necesita el JDK 24. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/).
+El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no depende de la versión del JDK. La guía paso a paso es [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/). [ML-KEM en Java](https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/) y [ML-DSA en Java](https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/) tratan cada algoritmo por separado, y [Encriptación postcuántica en Spring Boot](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/) cifra una columna de la base de datos.
 
 Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación postcuántica en Node.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/), [Encriptación postcuántica en Python](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/) y [Encriptación postcuántica en Rust](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/).
 
@@ -790,11 +1069,11 @@ Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación po
 
 ### ¿Java admite criptografía postcuántica?
 
-Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. No hace falta ninguna librería adicional.
+Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. Java 21 y Java 17 también tienen ML-KEM y ML-DSA, desde las actualizaciones 21.0.13 y 17.0.21. Ahí no hace falta ninguna librería adicional.
 
 ### ¿Qué versión de Java necesito para ML-KEM y ML-DSA?
 
-El JDK 24 o superior. El JDK 25 es la primera versión con soporte a largo plazo que los incluye. En versiones anteriores los proporciona una librería como Bouncy Castle.
+El JDK 24 o superior, o una actualización reciente de una línea anterior con soporte a largo plazo: la 21.0.13 o superior en Java 21, y la 17.0.21 o superior en Java 17. Java 8 y Java 11 no los tienen; ahí los proporciona una librería como Bouncy Castle o pqc-vault.
 
 ### ¿ML-KEM en Java es híbrido?
 
@@ -818,6 +1097,1238 @@ Sí: `io.github.cjmont:pqc-vault` en Maven Central, para Java 8 o superior. Es u
 - [Bouncy Castle para Java](https://github.com/bcgit/bc-java) (en inglés)
 - NIST, [FIPS 203: estándar del mecanismo de encapsulación de claves basado en retículos modulares](https://csrc.nist.gov/pubs/fips/203/final) (en inglés)
 - NIST, [FIPS 204: estándar de firma digital basado en retículos modulares](https://csrc.nist.gov/pubs/fips/204/final) (en inglés)
+
+---
+
+# Rotación de claves en Java: identificadores de clave y recifrado
+
+> Rota claves de cifrado en Java sin parar el servicio: un identificador de clave en cada registro, escritura con la clave nueva, recifrado en segundo plano y retirada.
+
+Page: https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué es la rotación de claves
+
+Rotar una clave significa que los datos nuevos se cifran con una clave nueva y que, con el tiempo, la clave antigua deja de hacer falta. Limita cuántos datos protege una sola clave y durante cuánto tiempo sirve una clave robada. También es la forma de responder cuando una clave puede haber quedado expuesta.
+
+La rotación necesita una cosa desde el primer día: cada registro cifrado tiene que decir qué clave lo cifró. Sin eso, la única forma de cambiar la clave es parar el servicio y recifrarlo todo de una vez.
+
+Esta página enseña el patrón con pqc-vault, que cifra con X25519 y ML-KEM-768 juntos. El patrón es el mismo con cualquier librería de cifrado.
+
+## Paso 1: añadir la dependencia
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. Es un solo JAR sin dependencias, para Java 8 o superior.
+
+## Paso 2: guardar un identificador de clave con cada registro
+
+Un identificador de clave es un nombre corto para un par de claves, por ejemplo el mes en que se creó. No es secreto. Va en su propia columna, junto al valor sellado:
+
+| id | iban_key_id | iban_sealed |
+| --- | --- | --- |
+| 1 | 2026-01 | (bytes) |
+| 2 | 2026-01 | (bytes) |
+| 3 | 2027-01 | (bytes) |
+
+Para leer una fila, el servicio busca la clave secreta que la fila nombra. Para escribir, usa la clave vigente.
+
+## Paso 3: rotar sin parar
+
+El programa siguiente es la vida completa de una rotación, con una lista en memoria en lugar de una tabla: escribir con la primera clave, añadir una segunda, seguir leyendo las filas antiguas, recifrarlas y retirar la primera clave.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class RotarClaves {
+    // Una fila de la tabla: a dónde pertenece el valor, qué clave lo selló y el valor sellado.
+    static final class Fila {
+        final String lugar;
+        String idClave;
+        byte[] sellado;
+
+        Fila(String lugar, String idClave, byte[] sellado) {
+            this.lugar = lugar;
+            this.idClave = idClave;
+            this.sellado = sellado;
+        }
+    }
+
+    static final Map<String, byte[]> clavesPublicas = new HashMap<>();
+    static final Map<String, byte[]> clavesSecretas = new HashMap<>();
+    static String vigente;
+
+    static void anadirClave(String idClave) {
+        KeyPair claves = PqcVault.generateKeypair();
+        clavesPublicas.put(idClave, claves.publicKey());
+        clavesSecretas.put(idClave, claves.secretKey());
+        vigente = idClave;
+    }
+
+    // Los datos nuevos se sellan siempre con la clave vigente.
+    static Fila escribir(String lugar, String texto) {
+        byte[] sellado = PqcVault.seal(
+                texto.getBytes(StandardCharsets.UTF_8),
+                clavesPublicas.get(vigente),
+                lugar.getBytes(StandardCharsets.UTF_8));
+        return new Fila(lugar, vigente, sellado);
+    }
+
+    // Una fila se abre con la clave que nombra.
+    static String leer(Fila fila) {
+        byte[] claveSecreta = clavesSecretas.get(fila.idClave);
+        if (claveSecreta == null) {
+            throw new IllegalStateException("la clave " + fila.idClave + " no está disponible");
+        }
+        byte[] abierto = PqcVault.open(fila.sellado, claveSecreta, fila.lugar.getBytes(StandardCharsets.UTF_8));
+        return new String(abierto, StandardCharsets.UTF_8);
+    }
+
+    // Abre con la clave antigua y vuelve a sellar con la vigente.
+    static void resellar(Fila fila) {
+        if (!fila.idClave.equals(vigente)) {
+            Fila nueva = escribir(fila.lugar, leer(fila));
+            fila.idClave = nueva.idClave;
+            fila.sellado = nueva.sellado;
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Fila> tabla = new ArrayList<>();
+
+        anadirClave("2026-01");
+        tabla.add(escribir("clientes/1/iban", "ES9121000418450200051332"));
+        tabla.add(escribir("clientes/2/iban", "ES7921000813610123456789"));
+
+        // Día de la rotación. Las filas nuevas usan la clave nueva y las antiguas se siguen abriendo.
+        anadirClave("2027-01");
+        tabla.add(escribir("clientes/3/iban", "ES1000492352082414205416"));
+        System.out.println(tabla.get(0).idClave + " " + leer(tabla.get(0))); // 2026-01 ES9121000418450200051332
+        System.out.println(tabla.get(2).idClave); // 2027-01
+
+        // En segundo plano, al ritmo que sea: recifrar las filas de la clave antigua.
+        for (Fila fila : tabla) {
+            resellar(fila);
+        }
+        System.out.println(tabla.get(0).idClave + " " + leer(tabla.get(0))); // 2027-01 ES9121000418450200051332
+
+        // Cuando ninguna fila nombra la clave antigua, retírala y sobrescribe la mitad secreta.
+        clavesPublicas.remove("2026-01");
+        Arrays.fill(clavesSecretas.remove("2026-01"), (byte) 0);
+        System.out.println(clavesSecretas.keySet()); // [2027-01]
+        System.out.println(leer(tabla.get(1))); // ES7921000813610123456789
+    }
+}
+```
+
+En un servicio real los dos mapas salen de un gestor de secretos y la tabla es una base de datos, pero los pasos son estos cuatro:
+
+1. **Añade la clave nueva** a todas las instancias, primero como clave que se puede leer y después como la vigente. Una instancia que todavía no conoce la clave nueva no puede leer las filas escritas por una que sí la conoce.
+2. **Escribe con la clave nueva.** Desde ese momento ningún dato nuevo depende de la clave antigua.
+3. **Recifra las filas antiguas** por lotes. Cada fila se abre y se vuelve a sellar, y su identificador se actualiza en la misma transacción.
+4. **Retira la clave antigua** cuando una consulta confirme que ninguna fila la nombra.
+
+## Qué protege el recifrado y qué no
+
+Recifrar protege las filas de la base de datos de ahora en adelante: quien consiga la clave antigua más tarde no encuentra ahí nada que esa clave abra.
+
+No alcanza a las copias que ya existen. Una copia de seguridad hecha antes de la rotación, o una copia que un atacante ya hizo, se sigue abriendo con la clave antigua. Eso tiene dos consecuencias:
+
+- **Destruye la clave secreta antigua** cuando nada la necesite. Eso es lo que vuelve ilegibles las copias antiguas.
+- **Revisa primero tus copias de seguridad.** Una copia sellada con una clave que se destruyó no se puede restaurar. Conserva la clave antigua mientras necesites las copias que dependen de ella, o recifra también esas copias.
+
+El mismo razonamiento está detrás de la migración postcuántica. Los datos que se cifraron con un intercambio de claves clásico y se copiaron siguen expuestos a una futura computadora cuántica, por mucho que la base de datos se recifre después. Cuanto antes se escriban los datos nuevos con una clave híbrida, menos datos quedan en esa situación. [Migración postcuántica](https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/) trata los plazos y los pasos.
+
+## Rotar claves de firma
+
+Una clave de firma se rota igual, con una diferencia: las firmas antiguas tienen que seguir verificándose. El mensaje lleva el identificador de la clave que lo firmó y quien verifica conserva las claves públicas que todavía acepta.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+public class RotarClavesDeFirma {
+    // Las claves públicas que acepta quien verifica, por identificador.
+    static final Map<String, byte[]> aceptadas = new HashMap<>();
+
+    static boolean verificar(String idClave, byte[] mensaje, byte[] firma) {
+        byte[] clavePublica = aceptadas.get(idClave);
+        return clavePublica != null && PqcVault.verify(mensaje, firma, clavePublica);
+    }
+
+    public static void main(String[] args) {
+        byte[] mensaje = "factura 2291 total 480.00".getBytes(StandardCharsets.UTF_8);
+
+        KeyPair primera = PqcVault.generateSigningKeypair();
+        aceptadas.put("firma-2026", primera.publicKey());
+        byte[] firmaAntigua = PqcVault.sign(mensaje, primera.secretKey());
+
+        // Rotación: quien firma pasa a una clave nueva. Quien verifica acepta las dos durante un tiempo.
+        KeyPair segunda = PqcVault.generateSigningKeypair();
+        aceptadas.put("firma-2027", segunda.publicKey());
+        byte[] firmaNueva = PqcVault.sign(mensaje, segunda.secretKey());
+
+        System.out.println(verificar("firma-2026", mensaje, firmaAntigua)); // true
+        System.out.println(verificar("firma-2027", mensaje, firmaNueva)); // true
+
+        // Cuando las firmas de la clave antigua ya no deban aceptarse, quítala.
+        aceptadas.remove("firma-2026");
+        System.out.println(verificar("firma-2026", mensaje, firmaAntigua)); // false
+    }
+}
+```
+
+Quien firma destruye la clave secreta antigua en cuanto cambia. Quien verifica decide durante cuánto tiempo sigue aceptando la clave pública antigua.
+
+## Antes de producción
+
+- **Decide el esquema de identificadores una sola vez.** Una fecha o un contador bastan. Nunca reutilices un identificador para una clave distinta.
+- **Mantén las claves fuera de la base de datos** que guarda los datos. Un gestor de secretos o un servicio de gestión de claves las guarda, y da a cada servicio solo lo que necesita.
+- **Da a quienes escriben solo la clave pública.** Un servicio que solo escribe nunca necesita una clave secreta, ni antes ni después de una rotación.
+- **Ensaya una rotación** antes de necesitarla. La primera rotación hecha bajo presión es la que sale mal.
+- **Rota de inmediato ante una sospecha.** Si una clave secreta puede haber quedado expuesta, rota y recifra enseguida, y trata como divulgados los datos que se podían leer con esa clave.
+
+## Preguntas frecuentes
+
+### ¿Cómo roto una clave de cifrado en Java?
+
+Guarda un identificador de clave junto a cada registro cifrado. Añade el nuevo par de claves, cifra con él los datos nuevos, sigue descifrando los registros antiguos con la clave que nombran, recífralos en segundo plano y retira la clave antigua cuando ningún registro la nombre.
+
+### ¿Tengo que recifrarlo todo cuando roto?
+
+No de una vez. Los datos nuevos usan la clave nueva desde el primer momento, y los registros antiguos pueden recifrarse por lotes mientras el servicio funciona. La clave antigua hace falta hasta que se termine el último.
+
+### ¿Cada cuánto hay que rotar las claves de cifrado?
+
+No hay un número único. Fija un periodo en tu política de seguridad y rota antes siempre que una clave pueda haber quedado expuesta o se vaya alguien que tenía acceso a ella. NIST SP 800-57 trata cuánto tiempo debe estar en uso una clave.
+
+### ¿Rotar las claves protege los datos que ya se copiaron?
+
+No. Una copia hecha antes de la rotación se sigue abriendo con la clave antigua. Destruir la clave secreta antigua es lo que protege esas copias, una vez que nada legítimo dependa de ella.
+
+### ¿Puedo rotar sin parar el servicio?
+
+Sí. Despliega la clave nueva en todas las instancias primero como legible, conviértela después en la vigente y recifra en segundo plano. En ningún momento hay un registro que las instancias en marcha no puedan leer.
+
+## Fuentes
+
+- NIST, [SP 800-57 Part 1 Rev. 5: Recommendation for Key Management](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- [Documentación de pqc-vault](https://cjmont.github.io/pqc-vault/es/): la API completa, los tamaños y los códigos de error
+- [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/): el tutorial paso a paso de toda la librería
+
+---
+
+# ML-DSA en Java: cómo firmar y verificar con ML-DSA-65
+
+> Firma y verifica en Java con ML-DSA (Dilithium). Firmas híbridas Ed25519 y ML-DSA-65 en Java 8 o superior, un ejemplo de webhook, los tamaños y la API del JDK.
+
+Page: https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué hace ML-DSA
+
+ML-DSA es el algoritmo de firma digital que el NIST estandarizó en FIPS 204. Viene del algoritmo llamado Dilithium. Quien tiene la clave secreta firma un mensaje, y cualquiera con la clave pública comprueba que el mensaje es el que se firmó y que se firmó con esa clave. No se conoce ningún ataque cuántico contra él.
+
+| Conjunto de parámetros | Clave pública | Firma | Categoría de seguridad del NIST |
+| --- | --- | --- | --- |
+| ML-DSA-44 | 1312 bytes | 2420 bytes | 2 |
+| ML-DSA-65 | 1952 bytes | 3309 bytes | 3 |
+| ML-DSA-87 | 2592 bytes | 4627 bytes | 5 |
+
+![Tamaño de las firmas en bytes: Ed25519 y RSA-2048 junto a Falcon, ML-DSA y SLH-DSA.](https://cjmont.github.io/pqc-vault/figures/signature-sizes.es.svg)
+
+Figura: Gráfico de barras del tamaño de las firmas en bytes. Clásicas: Ed25519 64, RSA-2048 256. Postcuánticas: Falcon-512 666, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627, SLH-DSA-128s 7856.
+
+## Tres formas de firmar con ML-DSA en Java
+
+| | Versión de Java | Qué obtienes |
+| --- | --- | --- |
+| El JDK (`java.security.Signature`) | JDK 24 o superior, Java 21 desde 21.0.13, Java 17 desde 17.0.21 | ML-DSA solo. |
+| Bouncy Castle | Java 8 o superior, Bouncy Castle 1.79 o superior | ML-DSA solo, como proveedor de seguridad. |
+| pqc-vault | Java 8 o superior | Una firma híbrida, Ed25519 y ML-DSA-65 juntos, con un contexto y un formato con versión. |
+
+## Paso 1: añadir la dependencia
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. Es un solo JAR sin dependencias, para Java 8 o superior.
+
+## Paso 2: firmar y verificar
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class FirmarYVerificar {
+    public static void main(String[] args) {
+        // El firmante crea el par de claves una vez y publica la clave pública.
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+        System.out.println(firmante.publicKey().length + " " + firmante.secretKey().length); // 1990 70
+
+        byte[] orden = "transferir 1000 EUR a ES91".getBytes(StandardCharsets.UTF_8);
+        byte[] firma = PqcVault.sign(orden, firmante.secretKey());
+        System.out.println(firma.length); // 3379
+
+        System.out.println(PqcVault.verify(orden, firma, firmante.publicKey())); // true
+
+        // Un carácter cambiado y la firma ya no verifica.
+        byte[] cambiada = "transferir 9000 EUR a ES91".getBytes(StandardCharsets.UTF_8);
+        System.out.println(PqcVault.verify(cambiada, firma, firmante.publicKey())); // false
+    }
+}
+```
+
+La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65 sobre el mismo mensaje, y `verify` devuelve `true` solo cuando las dos son válidas. Un falsificador tiene que romper los dos algoritmos.
+
+`verify` devuelve `false` para una firma que no verifica, también si tiene una longitud incorrecta. No lanza una excepción, así que comprueba siempre su resultado. Una clave pública que no es una clave válida sí lanza `RejectedKeyException`.
+
+## Paso 3: decir para qué es la firma
+
+Un contexto es una etiqueta de hasta 255 bytes que queda ligada a la firma. Hay que dar el mismo contexto a `verify`. Impide que una firma hecha para un propósito se acepte para otro.
+
+```java
+import io.github.cjmont.pqcvault.ContextTooLongException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class FirmarConContexto {
+    public static void main(String[] args) {
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+        byte[] mensaje = "usuario 842".getBytes(StandardCharsets.UTF_8);
+        byte[] acceso = "acceso/v1".getBytes(StandardCharsets.UTF_8);
+        byte[] pago = "pago/v1".getBytes(StandardCharsets.UTF_8);
+
+        byte[] firma = PqcVault.sign(mensaje, firmante.secretKey(), acceso);
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey(), acceso)); // true
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey(), pago)); // false
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey())); // false
+
+        try {
+            PqcVault.sign(mensaje, firmante.secretKey(), new byte[PqcVault.MAX_CONTEXT_LENGTH + 1]);
+        } catch (ContextTooLongException error) {
+            System.out.println(error.code()); // ERR_PQC_CONTEXT_TOO_LONG
+        }
+    }
+}
+```
+
+## Paso 4: verificar un webhook
+
+Un uso habitual: un servicio envía un evento por HTTP y firma el cuerpo. El receptor tiene la clave pública del remitente y rechaza toda petición cuya firma no verifique.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class VerificarWebhook {
+    private static final byte[] CONTEXTO = "webhook/v1".getBytes(StandardCharsets.UTF_8);
+
+    // El remitente firma los bytes exactos del cuerpo y envía la firma en una cabecera, en base64.
+    static boolean aceptar(byte[] cuerpo, String cabeceraFirma, byte[] clavePublicaRemitente) {
+        byte[] firma;
+        try {
+            firma = Base64.getDecoder().decode(cabeceraFirma);
+        } catch (IllegalArgumentException noEsBase64) {
+            return false;
+        }
+        return PqcVault.verify(cuerpo, firma, clavePublicaRemitente, CONTEXTO);
+    }
+
+    public static void main(String[] args) {
+        KeyPair remitente = PqcVault.generateSigningKeypair();
+        byte[] cuerpo = "{\"evento\":\"pago.aprobado\",\"importe\":1000}".getBytes(StandardCharsets.UTF_8);
+        String cabecera = Base64.getEncoder().encodeToString(PqcVault.sign(cuerpo, remitente.secretKey(), CONTEXTO));
+
+        System.out.println(aceptar(cuerpo, cabecera, remitente.publicKey())); // true
+
+        byte[] cambiado = "{\"evento\":\"pago.aprobado\",\"importe\":9000}".getBytes(StandardCharsets.UTF_8);
+        System.out.println(aceptar(cambiado, cabecera, remitente.publicKey())); // false
+        System.out.println(aceptar(cuerpo, "esto no es una firma", remitente.publicKey())); // false
+    }
+}
+```
+
+Tres detalles importan en un receptor real:
+
+- **Verifica los bytes que llegaron.** Lee el cuerpo sin procesar y verifícalo antes de interpretarlo. Un JSON que se interpreta y se vuelve a escribir ya no son los mismos bytes.
+- **Cuenta con el tamaño de la cabecera.** Una firma ocupa 3379 bytes, que son 4508 caracteres en base64. Comprueba que tu servidor HTTP y tus proxies aceptan una cabecera de ese tamaño, o envía la firma en el cuerpo.
+- **Una firma no caduca.** Para impedir que una petición antigua se envíe de nuevo, pon una marca de tiempo o un identificador único dentro del cuerpo firmado y compruébalo.
+
+## ML-DSA-65 solo
+
+Lo predeterminado es la firma híbrida. Las claves de ML-DSA-65 solo existen para datos que tienen que ser interoperables con claves de pqc-vault 0.1.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import io.github.cjmont.pqcvault.SignatureAlgorithm;
+import java.nio.charset.StandardCharsets;
+
+public class SoloMlDsa {
+    public static void main(String[] args) {
+        KeyPair firmante = PqcVault.generateSigningKeypair(SignatureAlgorithm.ML_DSA_65);
+        byte[] mensaje = "version 4.2.0".getBytes(StandardCharsets.UTF_8);
+
+        byte[] firma = PqcVault.sign(mensaje, firmante.secretKey());
+        System.out.println(firmante.publicKey().length + " " + firma.length); // 1958 3315
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey())); // true
+    }
+}
+```
+
+`sign` y `verify` leen el algoritmo de la clave, así que las mismas llamadas sirven para los dos tipos de clave.
+
+## La primitiva ML-DSA del JDK
+
+El JDK firma con ML-DSA mediante la clase `java.security.Signature` que usa para todos los demás algoritmos, desde el JDK 24 y en las actualizaciones actuales de Java 21 y 17.
+
+```java
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+
+public class MlDsaDelJdk {
+    public static void main(String[] args) throws Exception {
+        KeyPair firmante = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+        byte[] mensaje = "version 4.2.0".getBytes(StandardCharsets.UTF_8);
+
+        Signature firmar = Signature.getInstance("ML-DSA");
+        firmar.initSign(firmante.getPrivate());
+        firmar.update(mensaje);
+        byte[] firma = firmar.sign();
+        System.out.println(firma.length); // 3309
+
+        Signature verificar = Signature.getInstance("ML-DSA");
+        verificar.initVerify(firmante.getPublic());
+        verificar.update(mensaje);
+        System.out.println(verificar.verify(firma)); // true
+    }
+}
+```
+
+Eso es ML-DSA solo. Una firma hecha así no es una firma de pqc-vault, y la una no verifica a la otra. [Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) cubre las clases del JDK.
+
+## Tamaños con los que contar
+
+| | Clave pública | Clave secreta | Firma |
+| --- | --- | --- | --- |
+| Híbrida (Ed25519 y ML-DSA-65) | 1990 bytes | 70 bytes | 3379 bytes |
+| ML-DSA-65 solo | 1958 bytes | 4038 bytes | 3315 bytes |
+
+## Preguntas frecuentes
+
+### ¿Cómo firmo datos con ML-DSA en Java?
+
+En un JDK que lo incluya, usa `KeyPairGenerator.getInstance("ML-DSA-65")` y `Signature.getInstance("ML-DSA")`. En cualquier Java desde la versión 8, añade `io.github.cjmont:pqc-vault`, crea las claves con `PqcVault.generateSigningKeypair()`, firma con `PqcVault.sign(message, secretKey)` y comprueba con `PqcVault.verify(message, signature, publicKey)`. Esa firma es Ed25519 y ML-DSA-65 juntos.
+
+### ¿ML-DSA es lo mismo que Dilithium?
+
+ML-DSA es el estándar que salió de Dilithium. FIPS 204 cambió detalles del algoritmo, así que las firmas de las versiones anteriores de Dilithium no verifican como ML-DSA.
+
+### ¿Qué versión de Java tiene ML-DSA?
+
+Lo añadió el JDK 24. Java 21 lo tiene desde la actualización 21.0.13 y Java 17 desde la 17.0.21, las dos de octubre de 2026. Java 8, Java 11 y las actualizaciones anteriores de 17 y 21 no lo tienen; ahí lo proporciona una librería como pqc-vault o Bouncy Castle. [Encriptación postcuántica en Java 8, 11, 17 y 21](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/) enseña a comprobar tu entorno.
+
+### ¿Por qué una firma ML-DSA es tan grande?
+
+Los problemas matemáticos que resisten a las computadoras cuánticas necesitan claves y firmas más grandes que las curvas elípticas. Una firma ML-DSA-65 ocupa 3309 bytes donde Ed25519 necesita 64.
+
+### ¿Por qué firmar con Ed25519 y ML-DSA a la vez?
+
+Ed25519 lleva muchos años estudiado, pero una computadora cuántica lo rompe. ML-DSA no tiene ningún ataque cuántico conocido, pero es un estándar joven. Con los dos, una falsificación exige romper ambos.
+
+### ¿verify lanza una excepción cuando la firma es incorrecta?
+
+No. `PqcVault.verify` devuelve `false`. Solo lanza una excepción cuando un argumento no es utilizable, por ejemplo una clave pública que no es una clave válida.
+
+## Fuentes
+
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+- OpenJDK, [JEP 497: Quantum-Resistant Module-Lattice-Based Digital Signature Algorithm](https://openjdk.org/jeps/497)
+- IETF, [RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)](https://www.rfc-editor.org/rfc/rfc8032)
+- [Firmas digitales postcuánticas: ML-DSA explicado](https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/)
+- [pqc-vault en Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault)
+
+---
+
+# ML-KEM en Java: cómo cifrar datos con ML-KEM-768
+
+> Usa ML-KEM (Kyber) en Java, paso a paso. Cifra con X25519 y ML-KEM-768 en Java 8 o superior, con código que puedes ejecutar, tamaños de clave y la API KEM del JDK.
+
+Page: https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué hace ML-KEM
+
+ML-KEM es el mecanismo de encapsulación de claves que el NIST estandarizó en FIPS 203. Viene del algoritmo llamado Kyber. El remitente usa la clave pública del destinatario para producir dos cosas: un texto cifrado que envía y un secreto compartido de 32 bytes que se queda. El destinatario obtiene el mismo secreto a partir del texto cifrado con su clave secreta. No se conoce ningún ataque cuántico contra él.
+
+ML-KEM no cifra tus datos. Acuerda un secreto, y un cifrado como AES-256-GCM cifra los datos con una clave derivada de ese secreto. Un código que usa solo ML-KEM es la mitad de un esquema de cifrado.
+
+| Conjunto de parámetros | Clave pública | Texto cifrado | Secreto compartido | Categoría de seguridad del NIST |
+| --- | --- | --- | --- | --- |
+| ML-KEM-512 | 800 bytes | 768 bytes | 32 bytes | 1 |
+| ML-KEM-768 | 1184 bytes | 1088 bytes | 32 bytes | 3 |
+| ML-KEM-1024 | 1568 bytes | 1568 bytes | 32 bytes | 5 |
+
+![Bytes que se intercambian para acordar una clave con X25519 y con cada conjunto de parámetros de ML-KEM.](https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.es.svg)
+
+Figura: Gráfico de barras de los bytes que dos partes intercambian para acordar una clave: X25519 64 (32 más 32), ML-KEM-512 1568 (800 más 768), ML-KEM-768 2272 (1184 más 1088), ML-KEM-1024 3136 (1568 más 1568).
+
+## Tres formas de usar ML-KEM en Java
+
+| | Versión de Java | Qué obtienes |
+| --- | --- | --- |
+| El JDK (`javax.crypto.KEM`) | JDK 24 o superior, Java 21 desde 21.0.13, Java 17 desde 17.0.21 | La primitiva ML-KEM. Tú añades el intercambio clásico, la derivación de la clave, el cifrado y el formato. |
+| Bouncy Castle | Java 8 o superior, Bouncy Castle 1.79 o superior | La primitiva ML-KEM como proveedor de seguridad. Tú añades las mismas piezas. |
+| pqc-vault | Java 8 o superior | Cifrado completo en una llamada: X25519 y ML-KEM-768 juntos, HKDF-SHA256 y AES-256-GCM, en un formato con versión. |
+
+Esta página usa pqc-vault para cifrar y enseña la primitiva del JDK al final, para que veas qué hace cada una.
+
+## Paso 1: añadir la dependencia
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. Es un solo JAR sin dependencias, para Java 8 o superior.
+
+## Paso 2: cifrar con ML-KEM-768
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class CifrarConMlKem {
+    public static void main(String[] args) {
+        // El destinatario crea el par de claves una vez. La clave pública contiene
+        // una clave X25519 y una clave de encapsulación ML-KEM-768.
+        KeyPair destinatario = PqcVault.generateKeypair();
+        System.out.println(destinatario.publicKey().length); // 1222
+
+        // El remitente solo necesita la clave pública.
+        byte[] datos = "tarjeta terminada en 4242".getBytes(StandardCharsets.UTF_8);
+        byte[] sellado = PqcVault.seal(datos, destinatario.publicKey());
+        System.out.println(sellado.length - datos.length); // 1155
+
+        // El destinatario desencapsula y descifra con la clave secreta.
+        byte[] abierto = PqcVault.open(sellado, destinatario.secretKey());
+        System.out.println(new String(abierto, StandardCharsets.UTF_8)); // tarjeta terminada en 4242
+    }
+}
+```
+
+`seal` es el lado del remitente: encapsula hacia la clave pública y cifra los datos. `open` es el lado del destinatario: desencapsula con la clave secreta y descifra. El mensaje sellado lleva todo lo que el destinatario necesita, así que guardas o envías un solo arreglo de bytes.
+
+## Qué pasa dentro de una llamada
+
+1. `seal` comprueba la clave pública, como exige FIPS 203 para una clave de encapsulación.
+2. Ejecuta un intercambio X25519 con una clave efímera nueva y una encapsulación ML-KEM-768. Eso da dos secretos compartidos.
+3. HKDF-SHA256 deriva una sola clave de AES-256-GCM a partir de los dos secretos, el texto cifrado de ML-KEM, la clave efímera y la clave pública del destinatario.
+4. AES-256-GCM cifra los datos y los autentica.
+
+![Cómo combina pqc-vault X25519 y ML-KEM-768 en una sola clave de AES-256-GCM.](https://cjmont.github.io/pqc-vault/figures/hybrid-key.es.svg)
+
+Figura: Diagrama. X25519, un intercambio de claves clásico de curva elíptica, y ML-KEM-768, una encapsulación de claves postcuántica, producen cada uno un secreto de 32 bytes. HKDF-SHA256 mezcla los dos secretos y liga la clave pública del destinatario, y produce una clave de 256 bits. AES-256-GCM usa esa clave para cifrar los datos y detectar cualquier cambio en ellos.
+
+El resultado ocupa 1155 bytes más que los datos: una cabecera de 7 bytes, la clave efímera X25519 (32 bytes), el texto cifrado de ML-KEM-768 (1088 bytes), el nonce (12 bytes) y la etiqueta de autenticación (16 bytes).
+
+La mitad X25519 está ahí a propósito. ML-KEM es un estándar joven. Si se le encuentra una debilidad, los datos siguen protegidos por X25519, y si una computadora cuántica rompe X25519, los datos siguen protegidos por ML-KEM. Un atacante tiene que romper los dos.
+
+## Paso 3: un par de claves, muchos registros
+
+El par de claves se crea una vez y sirve para todos los registros. Cada llamada ejecuta una encapsulación nueva, así que dos registros nunca comparten clave.
+
+```java
+import io.github.cjmont.pqcvault.DecryptionFailedException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+public class RegistrosConMlKem {
+    public static void main(String[] args) {
+        KeyPair destinatario = PqcVault.generateKeypair();
+        byte[] datos = "el mismo texto".getBytes(StandardCharsets.UTF_8);
+
+        // Cada llamada ejecuta una encapsulación nueva, así que los mismos datos dan bytes distintos.
+        byte[] primero = PqcVault.seal(datos, destinatario.publicKey());
+        byte[] segundo = PqcVault.seal(datos, destinatario.publicKey());
+        System.out.println(Arrays.equals(primero, segundo)); // false
+
+        // Otro par de claves no puede abrirlo.
+        KeyPair otro = PqcVault.generateKeypair();
+        try {
+            PqcVault.open(primero, otro.secretKey());
+        } catch (DecryptionFailedException error) {
+            System.out.println(error.code()); // ERR_PQC_DECRYPTION_FAILED
+        }
+    }
+}
+```
+
+Como la salida es distinta cada vez, no puedes buscar ni comparar valores cifrados. Dos registros iguales parecen no tener relación, que es lo que se espera de un cifrado.
+
+## La primitiva ML-KEM del JDK
+
+El JDK tiene ML-KEM detrás de la clase `javax.crypto.KEM`, desde el JDK 24 y en las actualizaciones actuales de Java 21 y 17. Esto es la primitiva sola: termina con un secreto compartido, y todavía no se ha cifrado nada.
+
+```java
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.util.Arrays;
+import javax.crypto.KEM;
+import javax.crypto.SecretKey;
+
+public class MlKemDelJdk {
+    public static void main(String[] args) throws Exception {
+        KeyPair destinatario = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair();
+
+        KEM kem = KEM.getInstance("ML-KEM");
+        KEM.Encapsulated enviado = kem.newEncapsulator(destinatario.getPublic()).encapsulate();
+        SecretKey recibido = kem.newDecapsulator(destinatario.getPrivate()).decapsulate(enviado.encapsulation());
+
+        System.out.println(enviado.encapsulation().length); // 1088
+        System.out.println(enviado.key().getEncoded().length); // 32
+        System.out.println(Arrays.equals(enviado.key().getEncoded(), recibido.getEncoded())); // true
+    }
+}
+```
+
+Para convertir eso en cifrado todavía tienes que añadir el intercambio X25519, derivar la clave del cifrado a partir de los dos secretos, cifrar con un cifrado autenticado y definir cómo se guardan las piezas. [Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) recorre las clases del JDK, y [Cifrado híbrido postcuántico](https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/) explica por qué se combinan los dos intercambios.
+
+## Tamaños con los que contar
+
+| | Bytes |
+| --- | --- |
+| Clave pública (X25519 y ML-KEM-768) | 1222 |
+| Clave secreta | 2438 |
+| Mensaje sellado | datos + 1155 |
+
+Una columna de base de datos para un valor sellado necesita la longitud de los datos más 1155 bytes. Como texto base64 ocupa un tercio más.
+
+## Preguntas frecuentes
+
+### ¿Cómo uso ML-KEM en Java?
+
+En un JDK que lo incluya, usa `KeyPairGenerator.getInstance("ML-KEM-768")` y `KEM.getInstance("ML-KEM")`. En cualquier Java desde la versión 8, añade `io.github.cjmont:pqc-vault` y llama a `PqcVault.seal(data, publicKey)` y `PqcVault.open(sealed, secretKey)`, que cifran con X25519 y ML-KEM-768 juntos.
+
+### ¿ML-KEM es lo mismo que Kyber?
+
+ML-KEM es el estándar que salió de Kyber. FIPS 203 cambió detalles del algoritmo, así que los dos no son interoperables. El código nuevo debe usar ML-KEM. [ML-KEM y Kyber](https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/) enumera lo que cambió.
+
+### ¿ML-KEM puede cifrar datos directamente?
+
+No. ML-KEM produce un secreto compartido. Los datos se cifran con un cifrado simétrico, como AES-256-GCM, con una clave derivada de ese secreto.
+
+### ¿Qué versión de Java tiene ML-KEM?
+
+Lo añadió el JDK 24. Java 21 lo tiene desde la actualización 21.0.13 y Java 17 desde la 17.0.21, las dos de octubre de 2026. Java 8, Java 11 y las actualizaciones anteriores de 17 y 21 no lo tienen; ahí lo proporciona una librería como pqc-vault o Bouncy Castle. [Encriptación postcuántica en Java 8, 11, 17 y 21](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/) enseña a comprobar tu entorno.
+
+### ¿Qué conjunto de parámetros de ML-KEM debo usar?
+
+ML-KEM-768 es la elección habitual: categoría de seguridad 3 del NIST, comparable a AES-192. pqc-vault usa ML-KEM-768 y siempre lo combina con X25519.
+
+### ¿ML-KEM-768 es seguro frente a las computadoras cuánticas?
+
+No se conoce ningún ataque cuántico contra ML-KEM-768, y el NIST lo sitúa en la categoría de seguridad 3. Por eso se combina con X25519 en lugar de sustituirlo: los datos siguen protegidos si cualquiera de los dos resiste.
+
+## Fuentes
+
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- OpenJDK, [JEP 452: Key Encapsulation Mechanism API](https://openjdk.org/jeps/452)
+- OpenJDK, [JEP 496: Quantum-Resistant Module-Lattice-Based Key Encapsulation Mechanism](https://openjdk.org/jeps/496)
+- [pqc-vault en Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault)
+- [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/): el tutorial paso a paso de toda la librería
+
+---
+
+# Encriptación postcuántica en Java 8, 11, 17 y 21
+
+> Java 8 y 11 no tienen ML-KEM ni ML-DSA. Java 17 y 21 los recibieron en octubre de 2026. Comprueba tu Java y añade encriptación postcuántica sin cambiar de JDK.
+
+Page: https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## ¿Qué versiones de Java tienen criptografía postcuántica?
+
+ML-KEM (FIPS 203) y ML-DSA (FIPS 204) entraron en el JDK con el JDK 24. En octubre de 2026 se añadieron también a las dos líneas anteriores con soporte a largo plazo, en las actualizaciones 21.0.13 y 17.0.21. Java 8 y Java 11 no los tienen.
+
+| Versión de Java | ML-KEM y ML-DSA en el JDK | Notas |
+| --- | --- | --- |
+| Java 8 | No | |
+| Java 11 | No | |
+| Java 17 | Desde la 17.0.21 | Las actualizaciones hasta la 17.0.20 no los tienen. |
+| Java 21 | Desde la 21.0.13 | Las actualizaciones hasta la 21.0.12 tienen la interfaz `javax.crypto.KEM` sin ML-KEM detrás. |
+| JDK 24 | Sí | No es una versión con soporte a largo plazo. |
+| JDK 25 | Sí | La primera versión con soporte a largo plazo que se publicó con los dos. |
+
+Así que la respuesta para Java 17 y 21 depende de la actualización, no de la versión mayor. Un servicio en la 21.0.12 y otro en la 21.0.13 están los dos "en Java 21", y solo el segundo tiene ML-KEM. El código que llama a `KEM.getInstance("ML-KEM")` compila en los dos y lanza `NoSuchAlgorithmException` en el primero.
+
+Estos resultados salen de ejecutar el programa de la sección siguiente en compilaciones Eclipse Temurin de Java 8, 11, 17 (de la 17.0.18 a la 17.0.21) y 21 (de la 21.0.10 a la 21.0.13), y en Amazon Corretto 11, 17 y 21.
+
+## Comprueba el Java que usas
+
+Este programa compila para Java 8 y dice si el entorno de ejecución tiene los dos algoritmos. Ejecútalo en la misma imagen o en el mismo servidor que tu servicio.
+
+```java
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
+
+public class ComprobarPqc {
+    static boolean tiene(String algoritmo) {
+        try {
+            KeyPairGenerator.getInstance(algoritmo);
+            return true;
+        } catch (NoSuchAlgorithmException ausente) {
+            return false;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Java " + System.getProperty("java.version"));
+        System.out.println("ML-KEM-768: " + tiene("ML-KEM-768"));
+        System.out.println("ML-DSA-65: " + tiene("ML-DSA-65"));
+    }
+}
+```
+
+En la 21.0.12 imprime `false` dos veces, y en la 21.0.13 imprime `true` dos veces. Si tu código depende del ML-KEM del JDK, haz la misma comprobación cuando arranca la aplicación, para que una imagen base más antigua falle en el despliegue y no en la primera petición.
+
+## Las opciones
+
+| Opción | Qué requiere | Qué obtienes |
+| --- | --- | --- |
+| Actualizar Java 17 o 21 a la actualización vigente | Una imagen base o un paquete del JDK nuevos, sin cambiar de versión mayor | Las primitivas ML-KEM y ML-DSA. Sigues teniendo que construir el esquema híbrido, el cifrado y el formato. |
+| Pasar de Java 8 u 11 a una versión más nueva con soporte a largo plazo | Una migración de todo el servicio | Las mismas primitivas. |
+| Bouncy Castle | Una dependencia (versión 1.79 o posterior), que funciona en Java 8 | Las primitivas ML-KEM y ML-DSA como proveedor de seguridad. Sigues teniendo que construir el resto. |
+| pqc-vault | Una dependencia, que funciona en Java 8 | Operaciones terminadas: cifrado híbrido (X25519 y ML-KEM-768 con AES-256-GCM) y firmas híbridas (Ed25519 y ML-DSA-65). |
+
+Esperar tiene un coste. Los datos cifrados hoy con un intercambio de claves clásico pueden grabarse ahora y descifrarse cuando exista una computadora cuántica. [Capturar ahora, descifrar después](https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/) explica por qué los datos que deben seguir siendo secretos durante años son el caso urgente.
+
+## Paso 1: añadir la dependencia
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. El JAR está compilado para Java 8 y no tiene dependencias. La criptografía corre en una librería nativa que viene dentro del JAR para Linux (glibc y musl), macOS y Windows, en x64 y arm64, así que no depende de lo que incluya el JDK.
+
+## Paso 2: cifrar y firmar en cualquier Java desde el 8
+
+Este programa usa solo lo que tiene Java 8: sin `var`, sin records y sin métodos de librería más nuevos. El mismo código fuente se compiló para Java 8 y se ejecutó en Java 8, 11, 17, 21 y 25.
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class EnCualquierJava {
+    public static void main(String[] args) {
+        System.out.println("Java " + System.getProperty("java.version"));
+
+        // Cifrado: X25519 y ML-KEM-768, y después AES-256-GCM.
+        KeyPair claves = PqcVault.generateKeypair();
+        byte[] registro = "paciente 4471: alergia a la penicilina".getBytes(StandardCharsets.UTF_8);
+        byte[] lugar = "pacientes/4471".getBytes(StandardCharsets.UTF_8);
+        byte[] sellado = PqcVault.seal(registro, claves.publicKey(), lugar);
+        byte[] abierto = PqcVault.open(sellado, claves.secretKey(), lugar);
+        System.out.println(new String(abierto, StandardCharsets.UTF_8)); // paciente 4471: alergia a la penicilina
+
+        // Firmas: Ed25519 y ML-DSA-65.
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+        byte[] firma = PqcVault.sign(registro, firmante.secretKey());
+        System.out.println(PqcVault.verify(registro, firma, firmante.publicKey())); // true
+    }
+}
+```
+
+## Qué cambia entre versiones
+
+El código es el mismo en todas las versiones. Lo que cambia es cómo se arranca la aplicación:
+
+- **De Java 8 a 23.** Nada que configurar.
+- **Java 24 y posteriores.** La JVM avisa cuando una librería carga código nativo. Arranca la aplicación con `--enable-native-access=ALL-UNNAMED`.
+- **La ruta de módulos (Java 9 y posteriores).** El JAR tiene el nombre de módulo `io.github.cjmont.pqcvault`. Añade `requires io.github.cjmont.pqcvault;` a tu `module-info.java`, y en Java 24 o posterior arranca con `--enable-native-access=io.github.cjmont.pqcvault`.
+
+Android no está soportado: el JAR lleva librerías para Linux, macOS y Windows.
+
+## El JDK y pqc-vault juntos
+
+Tener ML-KEM en el JDK no obliga a cambiar nada. pqc-vault funciona igual en todas las versiones, y los datos que escribió siguen siendo legibles. Su formato es propio: un mensaje sellado contiene un intercambio X25519, un texto cifrado de ML-KEM-768 y la salida de AES-256-GCM, así que la clase `KEM` del JDK por sí sola no lo lee. Los servicios escritos en Node.js, Python y Rust lo leen con la misma librería.
+
+[Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) enseña a usar las clases propias del JDK.
+
+## Preguntas frecuentes
+
+### ¿Java 8 soporta criptografía postcuántica?
+
+En el JDK no. Java 8 no tiene ML-KEM ni ML-DSA. Una librería los añade: pqc-vault funciona en Java 8 y da cifrado y firmas híbridos, y Bouncy Castle 1.79 o posterior da las primitivas.
+
+### ¿Java 11 tiene ML-KEM?
+
+No. Java 11 no tiene ML-KEM ni ML-DSA. En Java 11 se usa una librería.
+
+### ¿Java 17 tiene ML-KEM?
+
+Desde la actualización 17.0.21, de octubre de 2026. Las actualizaciones anteriores de Java 17 no lo tienen.
+
+### ¿Java 21 tiene ML-KEM?
+
+Desde la actualización 21.0.13, de octubre de 2026. Las actualizaciones anteriores de Java 21 tienen la interfaz `javax.crypto.KEM` pero ninguna implementación de ML-KEM, así que `KEM.getInstance("ML-KEM")` falla en ellas.
+
+### ¿Cuál es la primera versión LTS de Java con ML-KEM y ML-DSA?
+
+El JDK 25 es la primera versión con soporte a largo plazo que se publicó con ellos. Java 21 y Java 17 los recibieron después, en las actualizaciones 21.0.13 y 17.0.21.
+
+### ¿Tengo que actualizar el JDK para proteger datos frente a las computadoras cuánticas?
+
+No. Puedes añadir encriptación postcuántica a un servicio en Java 8, 11, 17 o 21 con una dependencia, y actualizar el JDK a su propio ritmo.
+
+### ¿Los datos están seguros frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 juntos, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer los datos.
+
+## Fuentes
+
+- OpenJDK, [JEP 452: Key Encapsulation Mechanism API](https://openjdk.org/jeps/452)
+- OpenJDK, [JEP 496: Quantum-Resistant Module-Lattice-Based Key Encapsulation Mechanism](https://openjdk.org/jeps/496)
+- OpenJDK, [JEP 497: Quantum-Resistant Module-Lattice-Based Digital Signature Algorithm](https://openjdk.org/jeps/497)
+- Sistema de incidencias de OpenJDK, [JDK-8298390: Implement JEP 496](https://bugs.openjdk.org/browse/JDK-8298390) y [JDK-8298387: Implement JEP 497](https://bugs.openjdk.org/browse/JDK-8298387), con las actualizaciones que los incluyen
+- OpenJDK, [JEP 472: Prepare to Restrict the Use of JNI](https://openjdk.org/jeps/472)
+- Bouncy Castle, [bcprov-jdk18on en Maven Central](https://central.sonatype.com/artifact/org.bouncycastle/bcprov-jdk18on)
+- [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/): el tutorial paso a paso de toda la librería
+
+---
+
+# Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos
+
+> Cifra columnas de la base de datos en Spring Boot con X25519 y ML-KEM-768: claves desde la configuración, un servicio, un conversor JPA y una prueba, de un proyecto real.
+
+Page: https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+
+## Qué vas a construir
+
+Una aplicación Spring Boot que guarda cifrado en la base de datos el número de cuenta bancaria de un cliente. La entidad trabaja con texto claro, la columna contiene texto cifrado, y el servicio puede funcionar solo con la clave pública, de modo que una instancia que escribe registros no puede volver a leerlos.
+
+El cifrado es híbrido postcuántico: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el valor. Cada archivo de esta página forma parte de un [proyecto de ejemplo en el repositorio](https://github.com/cjmont/pqc-vault/tree/main/examples/spring-boot) con sus propias pruebas. Se ejecutó con Spring Boot 4.2.1 y con Spring Boot 3.5.16. El código es el del proyecto, con los comentarios traducidos.
+
+## Paso 1: añadir la dependencia
+
+Junto a `spring-boot-starter-data-jpa` en tu `pom.xml`:
+
+```xml
+<dependency>
+  <groupId>io.github.cjmont</groupId>
+  <artifactId>pqc-vault</artifactId>
+  <version>0.2.0</version>
+</dependency>
+```
+
+Con Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. Es un solo JAR sin dependencias. Funciona dentro del JAR ejecutable que construye Spring Boot.
+
+## Paso 2: crear las claves y configurarlas
+
+Crea un par de claves una vez, fuera de la aplicación. Este programa imprime las dos mitades como texto base64:
+
+```java
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.util.Base64;
+
+public class GenerarClaves {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+        System.out.println("PQCVAULT_PUBLIC_KEY=" + Base64.getEncoder().encodeToString(claves.publicKey()));
+        System.out.println("PQCVAULT_SECRET_KEY=" + Base64.getEncoder().encodeToString(claves.secretKey()));
+    }
+}
+```
+
+Guarda los dos valores en tu gestor de secretos y entrégalos a la aplicación como variables de entorno. `application.properties` las lee:
+
+```properties
+# Las claves como texto base64, desde el entorno. Un servicio que solo
+# escribe registros deja PQCVAULT_SECRET_KEY sin definir.
+pqcvault.public-key=${PQCVAULT_PUBLIC_KEY}
+pqcvault.secret-key=${PQCVAULT_SECRET_KEY:}
+```
+
+Un record enlaza las dos propiedades:
+
+```java
+package com.example.vault;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+// Las claves como texto base64: pqcvault.public-key y pqcvault.secret-key.
+@ConfigurationProperties("pqcvault")
+public record VaultProperties(String publicKey, String secretKey) {
+}
+```
+
+La clase de la aplicación activa la búsqueda de propiedades de configuración:
+
+```java
+package com.example.vault;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+@SpringBootApplication
+@ConfigurationPropertiesScan
+public class VaultApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(VaultApplication.class, args);
+    }
+}
+```
+
+## Paso 3: un servicio que cifra y descifra
+
+Un solo bean guarda las claves y hace las dos operaciones. Comprueba las claves cuando arranca la aplicación, así que una clave equivocada detiene el despliegue en lugar de fallar en la primera petición.
+
+```java
+package com.example.vault;
+
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Base64;
+import org.springframework.stereotype.Service;
+
+@Service
+public class RecordCipher {
+    private final byte[] publicKey;
+    private final byte[] secretKey;
+
+    public RecordCipher(VaultProperties properties) {
+        this.publicKey = Base64.getDecoder().decode(properties.publicKey());
+        // Un servicio que solo escribe registros no recibe la clave secreta.
+        String secret = properties.secretKey();
+        this.secretKey = secret == null || secret.isEmpty() ? null : Base64.getDecoder().decode(secret);
+
+        // Fallar al arrancar, no en la primera petición: una clave que no es válida lanza aquí.
+        PqcVault.seal(new byte[0], publicKey);
+        if (secretKey != null && !Arrays.equals(PqcVault.publicKeyFromSecret(secretKey), publicKey)) {
+            throw new IllegalStateException("pqcvault.public-key and pqcvault.secret-key are not a pair");
+        }
+    }
+
+    // El lugar dice a dónde pertenece el valor, por ejemplo "customers/842/note".
+    // No se guarda: el valor solo vuelve a abrirse con el mismo lugar.
+    public byte[] seal(String text, String place) {
+        return PqcVault.seal(text.getBytes(StandardCharsets.UTF_8), publicKey, bytes(place));
+    }
+
+    public String open(byte[] sealed, String place) {
+        if (secretKey == null) {
+            throw new IllegalStateException("this service has no secret key: it writes records and cannot read them");
+        }
+        return new String(PqcVault.open(sealed, secretKey, bytes(place)), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] bytes(String place) {
+        return place == null ? null : place.getBytes(StandardCharsets.UTF_8);
+    }
+}
+```
+
+Los métodos de `PqcVault` son estáticos, seguros entre hilos y bloqueantes, así que un solo bean atiende todas las peticiones.
+
+## Paso 4: cifrar una columna con un conversor JPA
+
+Un conversor de atributos de JPA cifra de camino a la base de datos y descifra de vuelta. Spring Boot permite que Hibernate cree el conversor como un bean, así que recibe `RecordCipher` en su constructor.
+
+```java
+package com.example.vault;
+
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Converter;
+
+@Converter
+public class SealedStringConverter implements AttributeConverter<String, byte[]> {
+    private final RecordCipher cipher;
+
+    public SealedStringConverter(RecordCipher cipher) {
+        this.cipher = cipher;
+    }
+
+    @Override
+    public byte[] convertToDatabaseColumn(String value) {
+        return value == null ? null : cipher.seal(value, null);
+    }
+
+    @Override
+    public String convertToEntityAttribute(byte[] column) {
+        return column == null ? null : cipher.open(column, null);
+    }
+}
+```
+
+La entidad nombra el conversor en el campo. El resto del código lee y escribe `iban` como un `String`.
+
+```java
+package com.example.vault;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+
+@Entity
+public class Customer {
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    private String name;
+
+    // Se guarda cifrado: la columna contiene el texto más 1155 bytes.
+    @Convert(converter = SealedStringConverter.class)
+    @Column(length = 4096)
+    private String iban;
+
+    // Lo sella CustomerNotes, que lo liga a esta fila.
+    @Column(length = 8192)
+    private byte[] sealedNote;
+
+    protected Customer() {
+    }
+
+    public Customer(String name, String iban) {
+        this.name = name;
+        this.iban = iban;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getIban() {
+        return iban;
+    }
+
+    public byte[] getSealedNote() {
+        return sealedNote;
+    }
+
+    public void setSealedNote(byte[] sealedNote) {
+        this.sealedNote = sealedNote;
+    }
+}
+```
+
+```java
+package com.example.vault;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CustomerRepository extends JpaRepository<Customer, Long> {
+}
+```
+
+Tres cosas que conviene saber de una columna cifrada:
+
+- **Tamaño.** La columna necesita la longitud del texto más 1155 bytes. Una columna binaria sin longitud es de 255 bytes en muchas bases de datos, que es demasiado poco.
+- **Sin búsquedas.** Cada cifrado del mismo texto da bytes distintos, así que la base de datos no puede filtrar, ordenar ni indexar por esta columna. Si necesitas encontrar un cliente por el valor, guarda en otra columna un hash con clave del valor (un HMAC con una clave aparte) y busca por ella.
+- **Sin vínculo con la fila.** Un conversor ve el valor y no la fila a la que pertenece, así que un valor sellado copiado a otra fila se sigue abriendo allí. El paso siguiente cierra ese hueco.
+
+## Paso 5: ligar un valor a su fila
+
+Cuando un valor solo debe ser válido en su propia fila, séllalo en un servicio que conozca el identificador y pasa el lugar como datos asociados.
+
+```java
+package com.example.vault;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CustomerNotes {
+    private final CustomerRepository customers;
+    private final RecordCipher cipher;
+
+    public CustomerNotes(CustomerRepository customers, RecordCipher cipher) {
+        this.customers = customers;
+        this.cipher = cipher;
+    }
+
+    @Transactional
+    public void write(long id, String note) {
+        Customer customer = customers.findById(id).orElseThrow();
+        customer.setSealedNote(cipher.seal(note, place(id)));
+    }
+
+    @Transactional(readOnly = true)
+    public String read(long id) {
+        Customer customer = customers.findById(id).orElseThrow();
+        return cipher.open(customer.getSealedNote(), place(id));
+    }
+
+    private static String place(long id) {
+        return "customers/" + id + "/note";
+    }
+}
+```
+
+Una nota copiada del cliente 1 al cliente 2 ya no se abre: `open` lanza `DecryptionFailedException`, porque el lugar es distinto.
+
+## Paso 6: probarlo
+
+La prueba crea un par de claves para sí misma, así que no necesita secretos. Comprueba lo que hay en la columna, no solo lo que devuelve la entidad.
+
+```java
+package com.example.vault;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.github.cjmont.pqcvault.DecryptionFailedException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+@SpringBootTest
+class VaultApplicationTests {
+    private static final KeyPair KEYS = PqcVault.generateKeypair();
+
+    @DynamicPropertySource
+    static void keys(DynamicPropertyRegistry registry) {
+        registry.add("pqcvault.public-key", () -> Base64.getEncoder().encodeToString(KEYS.publicKey()));
+        registry.add("pqcvault.secret-key", () -> Base64.getEncoder().encodeToString(KEYS.secretKey()));
+    }
+
+    @Autowired
+    CustomerRepository customers;
+
+    @Autowired
+    CustomerNotes notes;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Test
+    void theColumnIsEncryptedAndReadsBack() {
+        String iban = "ES9121000418450200051332";
+        Long id = customers.save(new Customer("Ada Lovelace", iban)).getId();
+
+        byte[] stored = jdbc.queryForObject("select iban from customer where id = ?", byte[].class, id);
+        assertEquals(iban.length() + PqcVault.SEAL_OVERHEAD, stored.length);
+        assertFalse(new String(stored, StandardCharsets.ISO_8859_1).contains(iban));
+
+        assertEquals(iban, customers.findById(id).orElseThrow().getIban());
+    }
+
+    @Test
+    void aNoteOnlyOpensInItsOwnRow() {
+        Long first = customers.save(new Customer("Ada Lovelace", "ES9121000418450200051332")).getId();
+        Long second = customers.save(new Customer("Grace Hopper", "ES7921000813610123456789")).getId();
+
+        notes.write(first, "prefers email");
+        assertEquals("prefers email", notes.read(first));
+
+        // Alguien copia la nota sellada a otro cliente.
+        jdbc.update("update customer set sealed_note = (select sealed_note from customer where id = ?) where id = ?",
+                first, second);
+        assertThrows(DecryptionFailedException.class, () -> notes.read(second));
+    }
+}
+```
+
+## Ejecutarlo
+
+- **Java 24 y posteriores** imprimen un aviso cuando una librería carga código nativo. Arranca la aplicación con `--enable-native-access=ALL-UNNAMED`, por ejemplo mediante la variable de entorno `JAVA_TOOL_OPTIONS`.
+- **El JAR ejecutable funciona tal cual.** La librería nativa se lee del JAR anidado y se desempaqueta en el directorio temporal en la primera llamada.
+- **Un directorio temporal sin permiso de ejecución** no puede cargar una librería. Indica otro directorio con `-Dpqcvault.tmpdir=/ruta`.
+- **Contenedores.** El JAR lleva la librería para Linux con glibc y con musl, en x64 y arm64, así que las imágenes de Debian, Ubuntu y Alpine funcionan sin instalar nada.
+
+## Antes de producción
+
+- **Dos tipos de instancia.** Los servicios que solo escriben registros reciben `PQCVAULT_PUBLIC_KEY`. Solo el servicio que los lee recibe `PQCVAULT_SECRET_KEY`.
+- **Nunca registres los valores.** Mantén las claves y los campos descifrados fuera de los logs, de los mensajes de error y de `toString()`.
+- **Planifica la rotación.** Guarda un identificador de clave junto a los valores sellados. [Rotación de claves en Java](https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/) muestra un ejemplo completo.
+- **Filas existentes.** Una columna que ya contiene texto claro hay que migrarla: lee cada fila, escríbela de nuevo a través del conversor y después elimina la columna antigua.
+
+## Preguntas frecuentes
+
+### ¿Cómo cifro una columna de la base de datos en Spring Boot?
+
+Escribe un `AttributeConverter<String, byte[]>` de JPA que llame a `PqcVault.seal` en `convertToDatabaseColumn` y a `PqcVault.open` en `convertToEntityAttribute`, y nómbralo en el campo con `@Convert`. Dale a la columna la longitud del texto más 1155 bytes.
+
+### ¿Puedo buscar u ordenar por una columna cifrada?
+
+No. Cada cifrado del mismo valor da bytes distintos. Para búsquedas exactas, guarda en otra columna un hash con clave del valor (un HMAC con una clave aparte) y consulta por ella.
+
+### ¿Dónde guardo las claves en Spring Boot?
+
+En un gestor de secretos, entregadas a la aplicación como variables de entorno o mediante tu servidor de configuración. Nunca en el `application.properties` del repositorio. La clave pública no es secreta, pero tenerla en la configuración permite rotar las dos juntas.
+
+### ¿Funciona con Spring Boot 3?
+
+Sí. El proyecto de ejemplo de esta página pasa sus pruebas con Spring Boot 4.2.1 y con Spring Boot 3.5.16. Los dos usan los paquetes `jakarta.persistence`, así que el código es el mismo.
+
+### ¿La librería nativa funciona en un JAR ejecutable de Spring Boot y en Docker?
+
+Sí. La librería se carga desde el JAR anidado, y el JAR lleva compilaciones para Linux con glibc y con musl, macOS y Windows, en x64 y arm64.
+
+### ¿Los datos están seguros frente a las computadoras cuánticas?
+
+La clave se acuerda con X25519 y ML-KEM-768 juntos, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer una columna.
+
+## Fuentes
+
+- [El proyecto de ejemplo de esta página](https://github.com/cjmont/pqc-vault/tree/main/examples/spring-boot), con sus pruebas
+- Spring Boot, [Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
+- Jakarta Persistence, [AttributeConverter](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/AttributeConverter.html)
+- OpenJDK, [JEP 472: Prepare to Restrict the Use of JNI](https://openjdk.org/jeps/472)
+- [Encriptación postcuántica en Java](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/): el tutorial paso a paso de toda la librería
 
 ---
 
@@ -1008,9 +2519,20 @@ Los pasos son los mismos en los otros lenguajes: [Encriptación postcuántica en
 
 ## ¿Y el JDK?
 
-El JDK tiene ML-KEM y ML-DSA desde JDK 24, e intercambio de claves híbrido para TLS 1.3 desde JDK 27. [Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) enseña a usarlos. Son las primitivas: una encapsulación de claves y una firma.
+El JDK tiene ML-KEM y ML-DSA desde JDK 24 (y en Java 21 y 17 desde las actualizaciones 21.0.13 y 17.0.21), e intercambio de claves híbrido para TLS 1.3 desde JDK 27. [Criptografía postcuántica en Java](https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/) enseña a usarlos. Son las primitivas: una encapsulación de claves y una firma.
 
 Para cifrar un registro que estará años en una base de datos hace falta más que una primitiva: el intercambio clásico junto al postcuántico, una clave derivada de los dos, un cifrado autenticado, un formato con versión y las comprobaciones de cada entrada. pqc-vault es esa construcción, funciona en Java 8 y superiores, y lo que escribe lo leen servicios hechos en otros lenguajes.
+
+## Más tutoriales de Java
+
+Cada una de estas páginas toma una tarea y la resuelve con código que se ejecuta:
+
+- [ML-KEM en Java](https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/): qué hace una llamada a `seal` con ML-KEM-768, y la API KEM del JDK al lado.
+- [ML-DSA en Java](https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/): firmas con contexto, un webhook que se verifica, y ML-DSA-65 por separado.
+- [Cifrar un archivo en Java](https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/): un archivo pequeño en una llamada, uno grande por partes y un archivo firmado.
+- [Encriptación postcuántica en Spring Boot](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/): una columna JPA cifrada, de un proyecto de ejemplo con pruebas.
+- [Java 8, 11, 17 y 21](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/): qué versiones tienen ML-KEM y ML-DSA, y cómo cifrar en todas ellas.
+- [Rotación de claves en Java](https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/): identificadores de clave, recifrado y retirada de una clave sin parar el servicio.
 
 ## Antes de producción
 

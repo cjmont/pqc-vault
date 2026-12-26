@@ -3,6 +3,7 @@ package io.github.cjmont.pqcvault;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
@@ -31,6 +32,10 @@ import org.junit.jupiter.params.provider.MethodSource;
  * library is a complete program: it is run on its own, in a new JVM, with the
  * library on the class path, and must exit without an error. (The examples
  * that use only the JDK are run by {@code scripts/build-docs.mjs}.)
+ *
+ * <p>The examples that need a framework (Spring, JPA) cannot run on their own.
+ * Each of them is a file of the sample project in {@code examples/spring-boot},
+ * which has its own tests, and must say the same as that file.
  */
 class DocsTest {
     private static final Pattern BLOCK = Pattern.compile("(?ms)^```java\\n(.*?)^```");
@@ -65,13 +70,68 @@ class DocsTest {
             String text = new String(Files.readAllBytes(source), UTF_8).replace("\r\n", "\n");
             Matcher block = BLOCK.matcher(text);
             for (int number = 1; block.find(); number++) {
-                if (block.group(1).contains("io.github.cjmont.pqcvault")) {
+                if (block.group(1).contains("io.github.cjmont.pqcvault") && !needsFramework(block.group(1))) {
                     String name = repository.relativize(source).toString().replace('\\', '/') + "#" + number;
                     found.add(Arguments.of(name, block.group(1)));
                 }
             }
         }
         return found.stream();
+    }
+
+    private static boolean needsFramework(String code) {
+        return code.contains("org.springframework") || code.contains("jakarta.persistence");
+    }
+
+    static Stream<Arguments> frameworkExamples() throws IOException {
+        Path repository = repository();
+        List<Arguments> found = new ArrayList<>();
+        Path site = repository.resolve("site");
+        if (!Files.isDirectory(site)) {
+            return found.stream();
+        }
+        try (Stream<Path> pages = Files.walk(site, 2)) {
+            for (Path page : (Iterable<Path>) pages.filter(path -> path.toString().endsWith(".md")).sorted()::iterator) {
+                String text = new String(Files.readAllBytes(page), UTF_8).replace("\r\n", "\n");
+                Matcher block = BLOCK.matcher(text);
+                for (int number = 1; block.find(); number++) {
+                    if (needsFramework(block.group(1))) {
+                        String name = repository.relativize(page).toString().replace('\\', '/') + "#" + number;
+                        found.add(Arguments.of(name, block.group(1)));
+                    }
+                }
+            }
+        }
+        return found.stream();
+    }
+
+    /** The code without comments and blank lines, so a translated comment does not count as a difference. */
+    private static String statements(String code) {
+        StringBuilder kept = new StringBuilder();
+        for (String line : code.replace("\r\n", "\n").split("\n")) {
+            String statement = line.replaceFirst("\\s*//.*$", "");
+            if (!statement.trim().isEmpty()) {
+                kept.append(statement).append('\n');
+            }
+        }
+        return kept.toString();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("frameworkExamples")
+    void frameworkExampleIsAFileOfTheSampleProject(String name, String code) throws IOException {
+        Matcher type = Pattern.compile("(?m)^(?:public )?(?:class|interface|record) (\\w+)").matcher(code);
+        assertTrue(type.find(), name + " declares a type");
+        String file = type.group(1) + ".java";
+
+        Path sources = repository().resolve("examples/spring-boot/src");
+        List<Path> matches = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(sources)) {
+            files.filter(path -> path.getFileName().toString().equals(file)).forEach(matches::add);
+        }
+        assertEquals(1, matches.size(), name + ": " + file + " in examples/spring-boot");
+        String sample = new String(Files.readAllBytes(matches.get(0)), UTF_8);
+        assertEquals(statements(sample), statements(code), name + " and " + file + " say the same");
     }
 
     private static int javaVersion() {

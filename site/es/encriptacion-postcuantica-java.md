@@ -188,9 +188,20 @@ Los pasos son los mismos en los otros lenguajes: [Encriptación postcuántica en
 
 ## ¿Y el JDK? {#builtin}
 
-El JDK tiene ML-KEM y ML-DSA desde JDK 24, e intercambio de claves híbrido para TLS 1.3 desde JDK 27. [Criptografía postcuántica en Java]({{page:java-guide}}) enseña a usarlos. Son las primitivas: una encapsulación de claves y una firma.
+El JDK tiene ML-KEM y ML-DSA desde JDK 24 (y en Java 21 y 17 desde las actualizaciones 21.0.13 y 17.0.21), e intercambio de claves híbrido para TLS 1.3 desde JDK 27. [Criptografía postcuántica en Java]({{page:java-guide}}) enseña a usarlos. Son las primitivas: una encapsulación de claves y una firma.
 
 Para cifrar un registro que estará años en una base de datos hace falta más que una primitiva: el intercambio clásico junto al postcuántico, una clave derivada de los dos, un cifrado autenticado, un formato con versión y las comprobaciones de cada entrada. pqc-vault es esa construcción, funciona en Java 8 y superiores, y lo que escribe lo leen servicios hechos en otros lenguajes.
+
+## Más tutoriales de Java {#more}
+
+Cada una de estas páginas toma una tarea y la resuelve con código que se ejecuta:
+
+- [ML-KEM en Java]({{page:java-ml-kem}}): qué hace una llamada a `seal` con ML-KEM-768, y la API KEM del JDK al lado.
+- [ML-DSA en Java]({{page:java-ml-dsa}}): firmas con contexto, un webhook que se verifica, y ML-DSA-65 por separado.
+- [Cifrar un archivo en Java]({{page:java-file}}): un archivo pequeño en una llamada, uno grande por partes y un archivo firmado.
+- [Encriptación postcuántica en Spring Boot]({{page:java-spring-boot}}): una columna JPA cifrada, de un proyecto de ejemplo con pruebas.
+- [Java 8, 11, 17 y 21]({{page:java-older}}): qué versiones tienen ML-KEM y ML-DSA, y cómo cifrar en todas ellas.
+- [Rotación de claves en Java]({{page:java-key-rotation}}): identificadores de clave, recifrado y retirada de una clave sin parar el servicio.
 
 ## Antes de producción {#production}
 

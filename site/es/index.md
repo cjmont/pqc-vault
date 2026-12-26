@@ -197,7 +197,7 @@ public class Quickstart {
 }
 ```
 
-El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de `PqcVault` sobre `byte[]`, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Java]({{page:java-tutorial}}).
+El paquete de Java es un solo JAR sin dependencias, para Java 8 o superior. Cada operación es un método estático de `PqcVault` sobre `byte[]`, con una clase de excepción por cada tipo de error. Lee lo que escriben el paquete de Node.js, el de Python y el crate de Rust, y al revés. La guía paso a paso es [Encriptación postcuántica en Java]({{page:java-tutorial}}). También hay páginas para [Spring Boot]({{page:java-spring-boot}}), [archivos]({{page:java-file}}), [rotación de claves]({{page:java-key-rotation}}) y [Java 8, 11, 17 y 21]({{page:java-older}}).
 
 ## API {#api}
 

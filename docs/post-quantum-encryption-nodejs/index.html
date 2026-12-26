@@ -19,7 +19,14 @@
 <meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_ES">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
 <meta name="theme-color" content="#0b6b63">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
@@ -153,6 +160,9 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    "isPartOf": {
     "@id": "https://cjmont.github.io/pqc-vault/#website"
    },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
    "about": {
     "@type": "Thing",
     "name": "Node.js",
@@ -390,7 +400,13 @@ console.log(valid); // true</code></pre>
 <li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/encrypt-file-java/">How to encrypt a file in Java with post-quantum cryptography</a><span>From a file on disk to an encrypted copy that only the holder of the secret key can open.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/key-rotation-java/">Key rotation in Java: key identifiers and re-encryption</a><span>How to change an encryption key while the service keeps running, with a complete Java example.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">ML-DSA in Java: how to sign and verify with ML-DSA-65</a><span>Post-quantum digital signatures in Java, from the first signature to a webhook you can verify.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java: how to encrypt data with ML-KEM-768</a><span>What ML-KEM gives you, what it does not, and a complete Java example that encrypts with ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a><span>Which Java versions have ML-KEM and ML-DSA, how to check the one you run, and how to encrypt on any of them.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot: encrypt database columns</a><span>A Spring Boot service that stores personal data encrypted with post-quantum cryptography, file by file.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>

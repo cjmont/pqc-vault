@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-quantum encryption on Java 8, 11, 17 and 21</title>
+<meta name="description" content="Java 8 and 11 have no ML-KEM or ML-DSA. Java 17 and 21 got them in October 2026. Check your runtime and add post-quantum encryption without a JDK upgrade.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Post-quantum encryption on Java 8, 11, 17 and 21">
+<meta property="og:description" content="Java 8 and 11 have no ML-KEM or ML-DSA. Java 17 and 21 got them in October 2026. Check your runtime and add post-quantum encryption without a JDK upgrade.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/#article",
+   "headline": "Post-quantum encryption on Java 8, 11, 17 and 21",
+   "description": "Java 8 and 11 have no ML-KEM or ML-DSA. Java 17 and 21 got them in October 2026. Check your runtime and add post-quantum encryption without a JDK upgrade.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Java",
+    "sameAs": "https://en.wikipedia.org/wiki/Java_(programming_language)"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does Java 8 support post-quantum cryptography?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not in the JDK. Java 8 has no ML-KEM and no ML-DSA. A library adds them: pqc-vault runs on Java 8 and gives hybrid encryption and signatures, and Bouncy Castle 1.79 or newer gives the primitives."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Java 11 have ML-KEM?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Java 11 has neither ML-KEM nor ML-DSA. On Java 11 you use a library."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Java 17 have ML-KEM?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "From the update 17.0.21, of October 2026. Earlier updates of Java 17 do not have it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Java 21 have ML-KEM?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "From the update 21.0.13, of October 2026. Earlier updates of Java 21 have the javax.crypto.KEM interface but no ML-KEM implementation, so KEM.getInstance(\"ML-KEM\") fails there."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which is the first Java LTS with ML-KEM and ML-DSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "JDK 25 is the first long-term support release that was published with them. Java 21 and Java 17 received them later, in the updates 21.0.13 and 17.0.21."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I have to upgrade the JDK to protect data against quantum computers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. You can add post-quantum encryption to a service on Java 8, 11, 17 or 21 with a dependency, and update the JDK on its own schedule."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is the data safe against quantum computers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Post-quantum encryption on Java 8, 11, 17 and 21",
+     "item": "https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/" hreflang="es" lang="es">Español</a></p>
+<h1>Post-quantum encryption on Java 8, 11, 17 and 21</h1>
+<p class="tagline">Which Java versions have ML-KEM and ML-DSA, how to check the one you run, and how to encrypt on any of them.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#versions">Which Java versions have post-quantum cryptography?</a></li>
+<li><a href="#check">Check the Java you run</a></li>
+<li><a href="#options">The options</a></li>
+<li><a href="#install">Step 1: add the dependency</a></li>
+<li><a href="#run">Step 2: encrypt and sign on any Java from 8</a></li>
+<li><a href="#differences">What changes between versions</a></li>
+<li><a href="#later">The JDK and pqc-vault together</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="versions">
+<h2>Which Java versions have post-quantum cryptography?</h2>
+<p>ML-KEM (FIPS 203) and ML-DSA (FIPS 204) entered the JDK in JDK 24. In October 2026 they were also added to the two previous long-term support lines, in the updates 21.0.13 and 17.0.21. Java 8 and Java 11 do not have them.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Java version</th><th scope="col">ML-KEM and ML-DSA in the JDK</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><td>Java 8</td><td>No</td><td></td></tr>
+<tr><td>Java 11</td><td>No</td><td></td></tr>
+<tr><td>Java 17</td><td>From 17.0.21</td><td>Updates up to 17.0.20 do not have them.</td></tr>
+<tr><td>Java 21</td><td>From 21.0.13</td><td>Updates up to 21.0.12 have the <code>javax.crypto.KEM</code> interface with no ML-KEM behind it.</td></tr>
+<tr><td>JDK 24</td><td>Yes</td><td>Not a long-term support release.</td></tr>
+<tr><td>JDK 25</td><td>Yes</td><td>The first long-term support release published with both.</td></tr>
+</tbody>
+</table></div>
+<p>So the answer for Java 17 and 21 depends on the update, not on the major version. A service on 21.0.12 and a service on 21.0.13 are both &quot;on Java 21&quot;, and only the second has ML-KEM. Code that calls <code>KEM.getInstance(&quot;ML-KEM&quot;)</code> compiles on both and throws <code>NoSuchAlgorithmException</code> on the first.</p>
+<p>These results come from running the program of the next section on Eclipse Temurin builds of Java 8, 11, 17 (17.0.18 to 17.0.21) and 21 (21.0.10 to 21.0.13), and on Amazon Corretto 11, 17 and 21.</p>
+</section>
+
+<section id="check">
+<h2>Check the Java you run</h2>
+<p>This program compiles for Java 8 and says whether the runtime has the two algorithms. Run it in the same image or on the same host as your service.</p>
+<pre><code class="language-java">import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
+
+public class PqcCheck {
+    static boolean has(String algorithm) {
+        try {
+            KeyPairGenerator.getInstance(algorithm);
+            return true;
+        } catch (NoSuchAlgorithmException missing) {
+            return false;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(&quot;Java &quot; + System.getProperty(&quot;java.version&quot;));
+        System.out.println(&quot;ML-KEM-768: &quot; + has(&quot;ML-KEM-768&quot;));
+        System.out.println(&quot;ML-DSA-65: &quot; + has(&quot;ML-DSA-65&quot;));
+    }
+}</code></pre>
+<p>On 21.0.12 it prints <code>false</code> twice, and on 21.0.13 it prints <code>true</code> twice. If your code depends on the JDK's ML-KEM, make the same check when the application starts, so that an older base image fails at deployment and not on the first request.</p>
+</section>
+
+<section id="options">
+<h2>The options</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Option</th><th scope="col">What it takes</th><th scope="col">What you get</th></tr></thead>
+<tbody>
+<tr><td>Update Java 17 or 21 to the current update</td><td>A new base image or JDK package, with no change of major version</td><td>The ML-KEM and ML-DSA primitives. You still build the hybrid scheme, the cipher and the format.</td></tr>
+<tr><td>Move from Java 8 or 11 to a newer long-term support release</td><td>A migration of the whole service</td><td>The same primitives.</td></tr>
+<tr><td>Bouncy Castle</td><td>A dependency (version 1.79 or newer), which runs on Java 8</td><td>The ML-KEM and ML-DSA primitives as a security provider. You still build the rest.</td></tr>
+<tr><td>pqc-vault</td><td>A dependency, which runs on Java 8</td><td>Finished operations: hybrid encryption (X25519 and ML-KEM-768 with AES-256-GCM) and hybrid signatures (Ed25519 and ML-DSA-65).</td></tr>
+</tbody>
+</table></div>
+<p>Waiting has a cost. Data encrypted today with a classical key exchange can be recorded now and decrypted when a quantum computer exists. <a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later</a> explains why data that must stay secret for years is the urgent case.</p>
+</section>
+
+<section id="install">
+<h2>Step 1: add the dependency</h2>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>With Gradle: <code>implementation(&quot;io.github.cjmont:pqc-vault:0.2.0&quot;)</code>. The JAR is compiled for Java 8 and has no dependencies. The cryptography runs in a native library that ships inside the JAR for Linux (glibc and musl), macOS and Windows, on x64 and arm64, so it does not depend on what the JDK includes.</p>
+</section>
+
+<section id="run">
+<h2>Step 2: encrypt and sign on any Java from 8</h2>
+<p>This program uses only what Java 8 has: no <code>var</code>, no records, no newer library methods. The same source was compiled for Java 8 and run on Java 8, 11, 17, 21 and 25.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class OnEveryJava {
+    public static void main(String[] args) {
+        System.out.println(&quot;Java &quot; + System.getProperty(&quot;java.version&quot;));
+
+        // Encryption: X25519 and ML-KEM-768, then AES-256-GCM.
+        KeyPair keys = PqcVault.generateKeypair();
+        byte[] record = &quot;patient 4471: allergy to penicillin&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] place = &quot;patients/4471&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] sealed = PqcVault.seal(record, keys.publicKey(), place);
+        byte[] opened = PqcVault.open(sealed, keys.secretKey(), place);
+        System.out.println(new String(opened, StandardCharsets.UTF_8)); // patient 4471: allergy to penicillin
+
+        // Signatures: Ed25519 and ML-DSA-65.
+        KeyPair signer = PqcVault.generateSigningKeypair();
+        byte[] signature = PqcVault.sign(record, signer.secretKey());
+        System.out.println(PqcVault.verify(record, signature, signer.publicKey())); // true
+    }
+}</code></pre>
+</section>
+
+<section id="differences">
+<h2>What changes between versions</h2>
+<p>The code is the same on every version. What differs is how the application is started:</p>
+<ul>
+<li><strong>Java 8 to 23.</strong> Nothing to configure.</li>
+<li><strong>Java 24 and newer.</strong> The JVM warns when a library loads native code. Start the application with <code>--enable-native-access=ALL-UNNAMED</code>.</li>
+<li><strong>The module path (Java 9 and newer).</strong> The JAR has the module name <code>io.github.cjmont.pqcvault</code>. Add <code>requires io.github.cjmont.pqcvault;</code> to your <code>module-info.java</code>, and on Java 24 or newer start with <code>--enable-native-access=io.github.cjmont.pqcvault</code>.</li>
+</ul>
+<p>Android is not supported: the JAR carries libraries for Linux, macOS and Windows.</p>
+</section>
+
+<section id="later">
+<h2>The JDK and pqc-vault together</h2>
+<p>Having ML-KEM in the JDK does not force a change. pqc-vault works the same on every version, and the data it wrote stays readable. Its format is its own: a sealed message holds an X25519 exchange, an ML-KEM-768 ciphertext and the AES-256-GCM output, so the JDK's <code>KEM</code> class alone does not read it. Services written in Node.js, Python and Rust read it with the same library.</p>
+<p><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java</a> shows how to use the JDK's own classes.</p>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Does Java 8 support post-quantum cryptography?</h3>
+<p>Not in the JDK. Java 8 has no ML-KEM and no ML-DSA. A library adds them: pqc-vault runs on Java 8 and gives hybrid encryption and signatures, and Bouncy Castle 1.79 or newer gives the primitives.</p>
+<h3>Does Java 11 have ML-KEM?</h3>
+<p>No. Java 11 has neither ML-KEM nor ML-DSA. On Java 11 you use a library.</p>
+<h3>Does Java 17 have ML-KEM?</h3>
+<p>From the update 17.0.21, of October 2026. Earlier updates of Java 17 do not have it.</p>
+<h3>Does Java 21 have ML-KEM?</h3>
+<p>From the update 21.0.13, of October 2026. Earlier updates of Java 21 have the <code>javax.crypto.KEM</code> interface but no ML-KEM implementation, so <code>KEM.getInstance(&quot;ML-KEM&quot;)</code> fails there.</p>
+<h3>Which is the first Java LTS with ML-KEM and ML-DSA?</h3>
+<p>JDK 25 is the first long-term support release that was published with them. Java 21 and Java 17 received them later, in the updates 21.0.13 and 17.0.21.</p>
+<h3>Do I have to upgrade the JDK to protect data against quantum computers?</h3>
+<p>No. You can add post-quantum encryption to a service on Java 8, 11, 17 or 21 with a dependency, and update the JDK on its own schedule.</p>
+<h3>Is the data safe against quantum computers?</h3>
+<p>The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is known against ML-KEM-768. An attacker has to break both to read the data.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/452">JEP 452: Key Encapsulation Mechanism API</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/496">JEP 496: Quantum-Resistant Module-Lattice-Based Key Encapsulation Mechanism</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/497">JEP 497: Quantum-Resistant Module-Lattice-Based Digital Signature Algorithm</a></li>
+<li>OpenJDK bug system, <a href="https://bugs.openjdk.org/browse/JDK-8298390">JDK-8298390: Implement JEP 496</a> and <a href="https://bugs.openjdk.org/browse/JDK-8298387">JDK-8298387: Implement JEP 497</a>, with the updates that include them</li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/472">JEP 472: Prepare to Restrict the Use of JNI</a></li>
+<li>Bouncy Castle, <a href="https://central.sonatype.com/artifact/org.bouncycastle/bcprov-jdk18on">bcprov-jdk18on on Maven Central</a></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java</a>: the step-by-step tutorial for the whole library</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/encrypt-file-java/">How to encrypt a file in Java with post-quantum cryptography</a><span>From a file on disk to an encrypted copy that only the holder of the secret key can open.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/key-rotation-java/">Key rotation in Java: key identifiers and re-encryption</a><span>How to change an encryption key while the service keeps running, with a complete Java example.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">ML-DSA in Java: how to sign and verify with ML-DSA-65</a><span>Post-quantum digital signatures in Java, from the first signature to a webhook you can verify.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java: how to encrypt data with ML-KEM-768</a><span>What ML-KEM gives you, what it does not, and a complete Java example that encrypts with ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot: encrypt database columns</a><span>A Spring Boot service that stores personal data encrypted with post-quantum cryptography, file by file.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python: a step-by-step tutorial</a><span>From pip install to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

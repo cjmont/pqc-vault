@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-DSA en Java: firmar y verificar con ML-DSA-65 (Dilithium)</title>
+<meta name="description" content="Firma y verifica en Java con ML-DSA (Dilithium). Firmas híbridas Ed25519 y ML-DSA-65 en Java 8 o superior, un ejemplo de webhook, los tamaños y la API del JDK.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="ML-DSA en Java: firmar y verificar con ML-DSA-65 (Dilithium)">
+<meta property="og:description" content="Firma y verifica en Java con ML-DSA (Dilithium). Firmas híbridas Ed25519 y ML-DSA-65 en Java 8 o superior, un ejemplo de webhook, los tamaños y la API del JDK.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/#article",
+   "headline": "ML-DSA en Java: cómo firmar y verificar con ML-DSA-65",
+   "description": "Firma y verifica en Java con ML-DSA (Dilithium). Firmas híbridas Ed25519 y ML-DSA-65 en Java 8 o superior, un ejemplo de webhook, los tamaños y la API del JDK.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/signature-sizes.es.svg",
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Digital signature",
+    "sameAs": "https://en.wikipedia.org/wiki/Digital_signature"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Cómo firmo datos con ML-DSA en Java?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En un JDK que lo incluya, usa KeyPairGenerator.getInstance(\"ML-DSA-65\") y Signature.getInstance(\"ML-DSA\"). En cualquier Java desde la versión 8, añade io.github.cjmont:pqc-vault, crea las claves con PqcVault.generateSigningKeypair(), firma con PqcVault.sign(message, secretKey) y comprueba con PqcVault.verify(message, signature, publicKey). Esa firma es Ed25519 y ML-DSA-65 juntos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿ML-DSA es lo mismo que Dilithium?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-DSA es el estándar que salió de Dilithium. FIPS 204 cambió detalles del algoritmo, así que las firmas de las versiones anteriores de Dilithium no verifican como ML-DSA."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué versión de Java tiene ML-DSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Lo añadió el JDK 24. Java 21 lo tiene desde la actualización 21.0.13 y Java 17 desde la 17.0.21, las dos de octubre de 2026. Java 8, Java 11 y las actualizaciones anteriores de 17 y 21 no lo tienen; ahí lo proporciona una librería como pqc-vault o Bouncy Castle. Encriptación postcuántica en Java 8, 11, 17 y 21 enseña a comprobar tu entorno."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué una firma ML-DSA es tan grande?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Los problemas matemáticos que resisten a las computadoras cuánticas necesitan claves y firmas más grandes que las curvas elípticas. Una firma ML-DSA-65 ocupa 3309 bytes donde Ed25519 necesita 64."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Por qué firmar con Ed25519 y ML-DSA a la vez?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Ed25519 lleva muchos años estudiado, pero una computadora cuántica lo rompe. ML-DSA no tiene ningún ataque cuántico conocido, pero es un estándar joven. Con los dos, una falsificación exige romper ambos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿verify lanza una excepción cuando la firma es incorrecta?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. PqcVault.verify devuelve false. Solo lanza una excepción cuando un argumento no es utilizable, por ejemplo una clave pública que no es una clave válida."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "ML-DSA en Java: cómo firmar y verificar con ML-DSA-65",
+     "item": "https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/" hreflang="en" lang="en">English</a></p>
+<h1>ML-DSA en Java: cómo firmar y verificar con ML-DSA-65</h1>
+<p class="tagline">Firmas digitales postcuánticas en Java, de la primera firma a un webhook que puedes verificar.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">Qué hace ML-DSA</a></li>
+<li><a href="#options">Tres formas de firmar con ML-DSA en Java</a></li>
+<li><a href="#install">Paso 1: añadir la dependencia</a></li>
+<li><a href="#sign">Paso 2: firmar y verificar</a></li>
+<li><a href="#context">Paso 3: decir para qué es la firma</a></li>
+<li><a href="#webhook">Paso 4: verificar un webhook</a></li>
+<li><a href="#ml-dsa-only">ML-DSA-65 solo</a></li>
+<li><a href="#jdk">La primitiva ML-DSA del JDK</a></li>
+<li><a href="#sizes">Tamaños con los que contar</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>Qué hace ML-DSA</h2>
+<p>ML-DSA es el algoritmo de firma digital que el NIST estandarizó en FIPS 204. Viene del algoritmo llamado Dilithium. Quien tiene la clave secreta firma un mensaje, y cualquiera con la clave pública comprueba que el mensaje es el que se firmó y que se firmó con esa clave. No se conoce ningún ataque cuántico contra él.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Conjunto de parámetros</th><th scope="col">Clave pública</th><th scope="col">Firma</th><th scope="col">Categoría de seguridad del NIST</th></tr></thead>
+<tbody>
+<tr><td>ML-DSA-44</td><td>1312 bytes</td><td>2420 bytes</td><td>2</td></tr>
+<tr><td>ML-DSA-65</td><td>1952 bytes</td><td>3309 bytes</td><td>3</td></tr>
+<tr><td>ML-DSA-87</td><td>2592 bytes</td><td>4627 bytes</td><td>5</td></tr>
+</tbody>
+</table></div>
+<figure>
+<div class="figure"><img src="../../figures/signature-sizes.es.svg" alt="Gráfico de barras del tamaño de las firmas en bytes. Clásicas: Ed25519 64, RSA-2048 256. Postcuánticas: Falcon-512 666, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627, SLH-DSA-128s 7856." width="680" height="372" loading="lazy" decoding="async"></div>
+<figcaption>Tamaño de las firmas en bytes: Ed25519 y RSA-2048 junto a Falcon, ML-DSA y SLH-DSA.</figcaption>
+</figure>
+</section>
+
+<section id="options">
+<h2>Tres formas de firmar con ML-DSA en Java</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Versión de Java</th><th scope="col">Qué obtienes</th></tr></thead>
+<tbody>
+<tr><th scope="row">El JDK (<code>java.security.Signature</code>)</th><td>JDK 24 o superior, Java 21 desde 21.0.13, Java 17 desde 17.0.21</td><td>ML-DSA solo.</td></tr>
+<tr><th scope="row">Bouncy Castle</th><td>Java 8 o superior, Bouncy Castle 1.79 o superior</td><td>ML-DSA solo, como proveedor de seguridad.</td></tr>
+<tr><th scope="row">pqc-vault</th><td>Java 8 o superior</td><td>Una firma híbrida, Ed25519 y ML-DSA-65 juntos, con un contexto y un formato con versión.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="install">
+<h2>Paso 1: añadir la dependencia</h2>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>Con Gradle: <code>implementation(&quot;io.github.cjmont:pqc-vault:0.2.0&quot;)</code>. Es un solo JAR sin dependencias, para Java 8 o superior.</p>
+</section>
+
+<section id="sign">
+<h2>Paso 2: firmar y verificar</h2>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class FirmarYVerificar {
+    public static void main(String[] args) {
+        // El firmante crea el par de claves una vez y publica la clave pública.
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+        System.out.println(firmante.publicKey().length + &quot; &quot; + firmante.secretKey().length); // 1990 70
+
+        byte[] orden = &quot;transferir 1000 EUR a ES91&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] firma = PqcVault.sign(orden, firmante.secretKey());
+        System.out.println(firma.length); // 3379
+
+        System.out.println(PqcVault.verify(orden, firma, firmante.publicKey())); // true
+
+        // Un carácter cambiado y la firma ya no verifica.
+        byte[] cambiada = &quot;transferir 9000 EUR a ES91&quot;.getBytes(StandardCharsets.UTF_8);
+        System.out.println(PqcVault.verify(cambiada, firma, firmante.publicKey())); // false
+    }
+}</code></pre>
+<p>La firma es híbrida: una firma Ed25519 y una firma ML-DSA-65 sobre el mismo mensaje, y <code>verify</code> devuelve <code>true</code> solo cuando las dos son válidas. Un falsificador tiene que romper los dos algoritmos.</p>
+<p><code>verify</code> devuelve <code>false</code> para una firma que no verifica, también si tiene una longitud incorrecta. No lanza una excepción, así que comprueba siempre su resultado. Una clave pública que no es una clave válida sí lanza <code>RejectedKeyException</code>.</p>
+</section>
+
+<section id="context">
+<h2>Paso 3: decir para qué es la firma</h2>
+<p>Un contexto es una etiqueta de hasta 255 bytes que queda ligada a la firma. Hay que dar el mismo contexto a <code>verify</code>. Impide que una firma hecha para un propósito se acepte para otro.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.ContextTooLongException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class FirmarConContexto {
+    public static void main(String[] args) {
+        KeyPair firmante = PqcVault.generateSigningKeypair();
+        byte[] mensaje = &quot;usuario 842&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] acceso = &quot;acceso/v1&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] pago = &quot;pago/v1&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] firma = PqcVault.sign(mensaje, firmante.secretKey(), acceso);
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey(), acceso)); // true
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey(), pago)); // false
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey())); // false
+
+        try {
+            PqcVault.sign(mensaje, firmante.secretKey(), new byte[PqcVault.MAX_CONTEXT_LENGTH + 1]);
+        } catch (ContextTooLongException error) {
+            System.out.println(error.code()); // ERR_PQC_CONTEXT_TOO_LONG
+        }
+    }
+}</code></pre>
+</section>
+
+<section id="webhook">
+<h2>Paso 4: verificar un webhook</h2>
+<p>Un uso habitual: un servicio envía un evento por HTTP y firma el cuerpo. El receptor tiene la clave pública del remitente y rechaza toda petición cuya firma no verifique.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class VerificarWebhook {
+    private static final byte[] CONTEXTO = &quot;webhook/v1&quot;.getBytes(StandardCharsets.UTF_8);
+
+    // El remitente firma los bytes exactos del cuerpo y envía la firma en una cabecera, en base64.
+    static boolean aceptar(byte[] cuerpo, String cabeceraFirma, byte[] clavePublicaRemitente) {
+        byte[] firma;
+        try {
+            firma = Base64.getDecoder().decode(cabeceraFirma);
+        } catch (IllegalArgumentException noEsBase64) {
+            return false;
+        }
+        return PqcVault.verify(cuerpo, firma, clavePublicaRemitente, CONTEXTO);
+    }
+
+    public static void main(String[] args) {
+        KeyPair remitente = PqcVault.generateSigningKeypair();
+        byte[] cuerpo = &quot;{\&quot;evento\&quot;:\&quot;pago.aprobado\&quot;,\&quot;importe\&quot;:1000}&quot;.getBytes(StandardCharsets.UTF_8);
+        String cabecera = Base64.getEncoder().encodeToString(PqcVault.sign(cuerpo, remitente.secretKey(), CONTEXTO));
+
+        System.out.println(aceptar(cuerpo, cabecera, remitente.publicKey())); // true
+
+        byte[] cambiado = &quot;{\&quot;evento\&quot;:\&quot;pago.aprobado\&quot;,\&quot;importe\&quot;:9000}&quot;.getBytes(StandardCharsets.UTF_8);
+        System.out.println(aceptar(cambiado, cabecera, remitente.publicKey())); // false
+        System.out.println(aceptar(cuerpo, &quot;esto no es una firma&quot;, remitente.publicKey())); // false
+    }
+}</code></pre>
+<p>Tres detalles importan en un receptor real:</p>
+<ul>
+<li><strong>Verifica los bytes que llegaron.</strong> Lee el cuerpo sin procesar y verifícalo antes de interpretarlo. Un JSON que se interpreta y se vuelve a escribir ya no son los mismos bytes.</li>
+<li><strong>Cuenta con el tamaño de la cabecera.</strong> Una firma ocupa 3379 bytes, que son 4508 caracteres en base64. Comprueba que tu servidor HTTP y tus proxies aceptan una cabecera de ese tamaño, o envía la firma en el cuerpo.</li>
+<li><strong>Una firma no caduca.</strong> Para impedir que una petición antigua se envíe de nuevo, pon una marca de tiempo o un identificador único dentro del cuerpo firmado y compruébalo.</li>
+</ul>
+</section>
+
+<section id="ml-dsa-only">
+<h2>ML-DSA-65 solo</h2>
+<p>Lo predeterminado es la firma híbrida. Las claves de ML-DSA-65 solo existen para datos que tienen que ser interoperables con claves de pqc-vault 0.1.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import io.github.cjmont.pqcvault.SignatureAlgorithm;
+import java.nio.charset.StandardCharsets;
+
+public class SoloMlDsa {
+    public static void main(String[] args) {
+        KeyPair firmante = PqcVault.generateSigningKeypair(SignatureAlgorithm.ML_DSA_65);
+        byte[] mensaje = &quot;version 4.2.0&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] firma = PqcVault.sign(mensaje, firmante.secretKey());
+        System.out.println(firmante.publicKey().length + &quot; &quot; + firma.length); // 1958 3315
+        System.out.println(PqcVault.verify(mensaje, firma, firmante.publicKey())); // true
+    }
+}</code></pre>
+<p><code>sign</code> y <code>verify</code> leen el algoritmo de la clave, así que las mismas llamadas sirven para los dos tipos de clave.</p>
+</section>
+
+<section id="jdk">
+<h2>La primitiva ML-DSA del JDK</h2>
+<p>El JDK firma con ML-DSA mediante la clase <code>java.security.Signature</code> que usa para todos los demás algoritmos, desde el JDK 24 y en las actualizaciones actuales de Java 21 y 17.</p>
+<pre><code class="language-java">import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+
+public class MlDsaDelJdk {
+    public static void main(String[] args) throws Exception {
+        KeyPair firmante = KeyPairGenerator.getInstance(&quot;ML-DSA-65&quot;).generateKeyPair();
+        byte[] mensaje = &quot;version 4.2.0&quot;.getBytes(StandardCharsets.UTF_8);
+
+        Signature firmar = Signature.getInstance(&quot;ML-DSA&quot;);
+        firmar.initSign(firmante.getPrivate());
+        firmar.update(mensaje);
+        byte[] firma = firmar.sign();
+        System.out.println(firma.length); // 3309
+
+        Signature verificar = Signature.getInstance(&quot;ML-DSA&quot;);
+        verificar.initVerify(firmante.getPublic());
+        verificar.update(mensaje);
+        System.out.println(verificar.verify(firma)); // true
+    }
+}</code></pre>
+<p>Eso es ML-DSA solo. Una firma hecha así no es una firma de pqc-vault, y la una no verifica a la otra. <a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java</a> cubre las clases del JDK.</p>
+</section>
+
+<section id="sizes">
+<h2>Tamaños con los que contar</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Clave pública</th><th scope="col">Clave secreta</th><th scope="col">Firma</th></tr></thead>
+<tbody>
+<tr><th scope="row">Híbrida (Ed25519 y ML-DSA-65)</th><td>1990 bytes</td><td>70 bytes</td><td>3379 bytes</td></tr>
+<tr><th scope="row">ML-DSA-65 solo</th><td>1958 bytes</td><td>4038 bytes</td><td>3315 bytes</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Cómo firmo datos con ML-DSA en Java?</h3>
+<p>En un JDK que lo incluya, usa <code>KeyPairGenerator.getInstance(&quot;ML-DSA-65&quot;)</code> y <code>Signature.getInstance(&quot;ML-DSA&quot;)</code>. En cualquier Java desde la versión 8, añade <code>io.github.cjmont:pqc-vault</code>, crea las claves con <code>PqcVault.generateSigningKeypair()</code>, firma con <code>PqcVault.sign(message, secretKey)</code> y comprueba con <code>PqcVault.verify(message, signature, publicKey)</code>. Esa firma es Ed25519 y ML-DSA-65 juntos.</p>
+<h3>¿ML-DSA es lo mismo que Dilithium?</h3>
+<p>ML-DSA es el estándar que salió de Dilithium. FIPS 204 cambió detalles del algoritmo, así que las firmas de las versiones anteriores de Dilithium no verifican como ML-DSA.</p>
+<h3>¿Qué versión de Java tiene ML-DSA?</h3>
+<p>Lo añadió el JDK 24. Java 21 lo tiene desde la actualización 21.0.13 y Java 17 desde la 17.0.21, las dos de octubre de 2026. Java 8, Java 11 y las actualizaciones anteriores de 17 y 21 no lo tienen; ahí lo proporciona una librería como pqc-vault o Bouncy Castle. <a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">Encriptación postcuántica en Java 8, 11, 17 y 21</a> enseña a comprobar tu entorno.</p>
+<h3>¿Por qué una firma ML-DSA es tan grande?</h3>
+<p>Los problemas matemáticos que resisten a las computadoras cuánticas necesitan claves y firmas más grandes que las curvas elípticas. Una firma ML-DSA-65 ocupa 3309 bytes donde Ed25519 necesita 64.</p>
+<h3>¿Por qué firmar con Ed25519 y ML-DSA a la vez?</h3>
+<p>Ed25519 lleva muchos años estudiado, pero una computadora cuántica lo rompe. ML-DSA no tiene ningún ataque cuántico conocido, pero es un estándar joven. Con los dos, una falsificación exige romper ambos.</p>
+<h3>¿verify lanza una excepción cuando la firma es incorrecta?</h3>
+<p>No. <code>PqcVault.verify</code> devuelve <code>false</code>. Solo lanza una excepción cuando un argumento no es utilizable, por ejemplo una clave pública que no es una clave válida.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/497">JEP 497: Quantum-Resistant Module-Lattice-Based Digital Signature Algorithm</a></li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc8032">RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)</a></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: ML-DSA explicado</a></li>
+<li><a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">pqc-vault en Maven Central</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/">Cómo cifrar un archivo en Java con criptografía postcuántica</a><span>De un archivo en disco a una copia cifrada que solo puede abrir quien tiene la clave secreta.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/">Rotación de claves en Java: identificadores de clave y recifrado</a><span>Cómo cambiar una clave de cifrado mientras el servicio sigue funcionando, con un ejemplo completo en Java.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/">ML-KEM en Java: cómo cifrar datos con ML-KEM-768</a><span>Qué te da ML-KEM, qué no te da, y un ejemplo completo en Java que cifra con ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">Encriptación postcuántica en Java 8, 11, 17 y 21</a><span>Qué versiones de Java tienen ML-KEM y ML-DSA, cómo comprobar la que usas y cómo cifrar en cualquiera de ellas.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos</a><span>Un servicio Spring Boot que guarda datos personales cifrados con criptografía postcuántica, archivo por archivo.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">Encriptación postcuántica en Python: tutorial paso a paso</a><span>De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

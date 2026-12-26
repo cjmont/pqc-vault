@@ -49,6 +49,13 @@ function available(what) {
 }
 const PYTHON = available("pypi");
 const JAVA = available("maven");
+// The picture that link previews show: site/static/pqc-banner.jpg.
+const BANNER = {
+  url: `${SITE}pqc-banner.jpg`,
+  width: 1600,
+  height: 825,
+  alt: "pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java",
+};
 const AUTHOR = { "@type": "Person", name: "carlosmontanor", url: "https://github.com/cjmont" };
 // IndexNow key: public by design, it only proves that this site asked to be crawled.
 const INDEXNOW_KEY = "aa050c91c25ccccf0f364619ae369dc7";
@@ -459,7 +466,8 @@ function structuredData(page) {
     isPartOf: { "@id": `${SITE}#website` },
   };
   const images = figuresOf(page).map((name) => SITE + figure(name, lang).path);
-  if (images.length) article.image = images;
+  // The figures of the page, then the banner that every page shares.
+  article.image = [...images, BANNER.url];
   if (isHome) {
     article.about = { "@id": `${SITE}#software` };
   } else {
@@ -548,7 +556,14 @@ ${alternates}
 <meta property="og:url" content="${url}">
 <meta property="og:locale" content="${strings.locale}">
 <meta property="og:locale:alternate" content="${LANGS[other].locale}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${BANNER.url}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${BANNER.width}">
+<meta property="og:image:height" content="${BANNER.height}">
+<meta property="og:image:alt" content="${esc(BANNER.alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${BANNER.url}">
+<meta name="twitter:image:alt" content="${esc(BANNER.alt)}">
 <meta name="theme-color" content="#0b6b63">
 <link rel="icon" href="${ICON}">
 <style>
@@ -754,9 +769,15 @@ if (process.argv.includes("--run-java-examples")) {
   let count = 0;
   try {
     for (const page of pages) {
-      // The examples that use pqc-vault need its JAR: DocsTest runs those.
+      // The examples that use pqc-vault need its JAR: DocsTest runs those. The
+      // ones that need a framework are files of examples/spring-boot, which
+      // has its own tests; DocsTest checks that they say the same.
       const examples = page.blocks.filter(
-        (block) => block.type === "code" && block.lang === "java" && !block.text.includes("io.github.cjmont.pqcvault"),
+        (block) =>
+          block.type === "code" &&
+          block.lang === "java" &&
+          !block.text.includes("io.github.cjmont.pqcvault") &&
+          !/org\.springframework|jakarta\.persistence/.test(block.text),
       );
       for (const [index, block] of examples.entries()) {
         const file = join(dir, `${page.lang}-${page.key}-${index + 1}.java`);
@@ -781,9 +802,16 @@ const staticFiles = (() => {
   }
 })();
 
+// Images are copied byte for byte; anything else is text.
+const BINARY = /\.(jpe?g|png|webp|gif|ico)$/i;
+const staticFile = (file) =>
+  BINARY.test(file) ? readFileSync(join(ROOT, "site", "static", file)) : read(`site/static/${file}`);
+const sameContent = (path, content) =>
+  Buffer.isBuffer(content) ? readFileSync(join(ROOT, path)).equals(content) : read(path) === content;
+
 const outputs = new Map([
   ["docs/.nojekyll", ""],
-  ...staticFiles.map((file) => [`docs/${file}`, read(`site/static/${file}`)]),
+  ...staticFiles.map((file) => [`docs/${file}`, staticFile(file)]),
   ["docs/robots.txt", robots()],
   ["docs/sitemap.xml", sitemap()],
   ["docs/llms.txt", llmsIndex()],
@@ -811,7 +839,7 @@ if (DRAFTS) {
 } else if (process.argv.includes("--check")) {
   const stale = [...outputs].filter(([path, content]) => {
     try {
-      return read(path) !== content;
+      return !sameContent(path, content);
     } catch {
       return true;
     }

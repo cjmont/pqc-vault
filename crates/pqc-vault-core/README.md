@@ -1,5 +1,7 @@
 # pqc-vault
 
+![pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java](https://cjmont.github.io/pqc-vault/pqc-banner.jpg)
+
 > Hybrid post-quantum encryption and signatures for Rust — a libsodium-style API
 > (`seal`/`open`, `sign`/`verify`) over the formally-verified
 > [libcrux](https://github.com/cryspen/libcrux) backend. No primitive is

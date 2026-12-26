@@ -188,9 +188,20 @@ The steps are the same in the other languages: [Post-quantum encryption in Node.
 
 ## What about the JDK? {#builtin}
 
-The JDK has ML-KEM and ML-DSA since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. [Post-quantum cryptography in Java]({{page:java-guide}}) shows how to use them. They are the primitives: a key encapsulation and a signature.
+The JDK has ML-KEM and ML-DSA since JDK 24 (and in Java 21 and 17 from the updates 21.0.13 and 17.0.21), and hybrid key exchange for TLS 1.3 since JDK 27. [Post-quantum cryptography in Java]({{page:java-guide}}) shows how to use them. They are the primitives: a key encapsulation and a signature.
 
 To encrypt a record that will sit in a database for years you need more than a primitive: the classical exchange next to the post-quantum one, a key derived from both, an authenticated cipher, a versioned format and the checks on every input. pqc-vault is that construction, it runs on Java 8 and newer, and its output is read by services written in other languages.
+
+## More Java tutorials {#more}
+
+Each of these pages takes one task and solves it with code that runs:
+
+- [ML-KEM in Java]({{page:java-ml-kem}}): what one call to `seal` does with ML-KEM-768, and the KEM API of the JDK next to it.
+- [ML-DSA in Java]({{page:java-ml-dsa}}): signatures with a context, a webhook that is verified, and ML-DSA-65 on its own.
+- [Encrypt a file in Java]({{page:java-file}}): a small file in one call, a large file in parts, and a signed file.
+- [Post-quantum encryption in Spring Boot]({{page:java-spring-boot}}): an encrypted JPA column, from a sample project with tests.
+- [Java 8, 11, 17 and 21]({{page:java-older}}): which versions have ML-KEM and ML-DSA, and how to encrypt on all of them.
+- [Key rotation in Java]({{page:java-key-rotation}}): key identifiers, re-encryption and retiring a key without downtime.
 
 ## Before production {#production}
 

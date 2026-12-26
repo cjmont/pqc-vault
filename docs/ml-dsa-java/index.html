@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML-DSA in Java: sign and verify with ML-DSA-65 (Dilithium)</title>
+<meta name="description" content="Sign and verify in Java with ML-DSA (Dilithium). Hybrid Ed25519 and ML-DSA-65 signatures on Java 8 or newer, a webhook example, the sizes and the JDK API.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="ML-DSA in Java: sign and verify with ML-DSA-65 (Dilithium)">
+<meta property="og:description" content="Sign and verify in Java with ML-DSA (Dilithium). Hybrid Ed25519 and ML-DSA-65 signatures on Java 8 or newer, a webhook example, the sizes and the JDK API.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/ml-dsa-java/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/ml-dsa-java/#article",
+   "headline": "ML-DSA in Java: how to sign and verify with ML-DSA-65",
+   "description": "Sign and verify in Java with ML-DSA (Dilithium). Hybrid Ed25519 and ML-DSA-65 signatures on Java 8 or newer, a webhook example, the sizes and the JDK API.",
+   "inLanguage": "en",
+   "url": "https://cjmont.github.io/pqc-vault/ml-dsa-java/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/ml-dsa-java/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/figures/signature-sizes.en.svg",
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Digital signature",
+    "sameAs": "https://en.wikipedia.org/wiki/Digital_signature"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/ml-dsa-java/#faq",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "How do I sign data with ML-DSA in Java?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "On a JDK that includes it, use KeyPairGenerator.getInstance(\"ML-DSA-65\") and Signature.getInstance(\"ML-DSA\"). On any Java from version 8, add io.github.cjmont:pqc-vault, create keys with PqcVault.generateSigningKeypair(), sign with PqcVault.sign(message, secretKey) and check with PqcVault.verify(message, signature, publicKey). That signature is Ed25519 and ML-DSA-65 together."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is ML-DSA the same as Dilithium?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ML-DSA is the standard that came from Dilithium. FIPS 204 changed details of the algorithm, so signatures of the earlier Dilithium versions do not verify as ML-DSA."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Java version has ML-DSA?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "JDK 24 added it. Java 21 has it from the update 21.0.13 and Java 17 from the update 17.0.21, both of October 2026. Java 8, Java 11 and earlier updates of 17 and 21 do not have it; a library such as pqc-vault or Bouncy Castle provides it there. Post-quantum encryption on Java 8, 11, 17 and 21 shows how to check your runtime."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why is an ML-DSA signature so large?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The mathematical problems that resist quantum computers need larger keys and signatures than elliptic curves. An ML-DSA-65 signature is 3309 bytes where Ed25519 needs 64."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why sign with Ed25519 and ML-DSA together?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Ed25519 has been studied for many years but a quantum computer breaks it. ML-DSA has no known quantum attack but it is a young standard. With both, a forgery needs both to be broken."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does verify throw when a signature is wrong?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. PqcVault.verify returns false. It throws only when an argument is not usable, for example a public key that is not a valid key."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "ML-DSA in Java: how to sign and verify with ML-DSA-65",
+     "item": "https://cjmont.github.io/pqc-vault/ml-dsa-java/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/" hreflang="es" lang="es">Español</a></p>
+<h1>ML-DSA in Java: how to sign and verify with ML-DSA-65</h1>
+<p class="tagline">Post-quantum digital signatures in Java, from the first signature to a webhook you can verify.</p>
+<p class="meta">Updated <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contents">
+<div class="wrap">
+<ul>
+<li><a href="#what">What ML-DSA does</a></li>
+<li><a href="#options">Three ways to sign with ML-DSA in Java</a></li>
+<li><a href="#install">Step 1: add the dependency</a></li>
+<li><a href="#sign">Step 2: sign and verify</a></li>
+<li><a href="#context">Step 3: say what the signature is for</a></li>
+<li><a href="#webhook">Step 4: verify a webhook</a></li>
+<li><a href="#ml-dsa-only">ML-DSA-65 on its own</a></li>
+<li><a href="#jdk">The ML-DSA primitive of the JDK</a></li>
+<li><a href="#sizes">Sizes to plan for</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#guides">Guides</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>What ML-DSA does</h2>
+<p>ML-DSA is the digital signature algorithm that NIST standardized in FIPS 204. It came from the algorithm called Dilithium. The holder of a secret key signs a message, and anyone with the public key checks that the message is the one that was signed and that it was signed with that key. No quantum attack is known against it.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Parameter set</th><th scope="col">Public key</th><th scope="col">Signature</th><th scope="col">NIST security category</th></tr></thead>
+<tbody>
+<tr><td>ML-DSA-44</td><td>1312 bytes</td><td>2420 bytes</td><td>2</td></tr>
+<tr><td>ML-DSA-65</td><td>1952 bytes</td><td>3309 bytes</td><td>3</td></tr>
+<tr><td>ML-DSA-87</td><td>2592 bytes</td><td>4627 bytes</td><td>5</td></tr>
+</tbody>
+</table></div>
+<figure>
+<div class="figure"><img src="../figures/signature-sizes.en.svg" alt="Bar chart of signature sizes in bytes. Classical: Ed25519 64, RSA-2048 256. Post-quantum: Falcon-512 666, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627, SLH-DSA-128s 7856." width="680" height="372" loading="lazy" decoding="async"></div>
+<figcaption>Signature sizes in bytes: Ed25519 and RSA-2048 next to Falcon, ML-DSA and SLH-DSA.</figcaption>
+</figure>
+</section>
+
+<section id="options">
+<h2>Three ways to sign with ML-DSA in Java</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Java version</th><th scope="col">What you get</th></tr></thead>
+<tbody>
+<tr><th scope="row">The JDK (<code>java.security.Signature</code>)</th><td>JDK 24 or newer, Java 21 from 21.0.13, Java 17 from 17.0.21</td><td>ML-DSA on its own.</td></tr>
+<tr><th scope="row">Bouncy Castle</th><td>Java 8 or newer, Bouncy Castle 1.79 or newer</td><td>ML-DSA on its own, as a security provider.</td></tr>
+<tr><th scope="row">pqc-vault</th><td>Java 8 or newer</td><td>A hybrid signature, Ed25519 and ML-DSA-65 together, with a context and a versioned format.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="install">
+<h2>Step 1: add the dependency</h2>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>With Gradle: <code>implementation(&quot;io.github.cjmont:pqc-vault:0.2.0&quot;)</code>. It is one JAR with no dependencies, for Java 8 or newer.</p>
+</section>
+
+<section id="sign">
+<h2>Step 2: sign and verify</h2>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class SignAndVerify {
+    public static void main(String[] args) {
+        // The signer creates the key pair once and publishes the public key.
+        KeyPair signer = PqcVault.generateSigningKeypair();
+        System.out.println(signer.publicKey().length + &quot; &quot; + signer.secretKey().length); // 1990 70
+
+        byte[] order = &quot;transfer 1000 EUR to ES91&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] signature = PqcVault.sign(order, signer.secretKey());
+        System.out.println(signature.length); // 3379
+
+        System.out.println(PqcVault.verify(order, signature, signer.publicKey())); // true
+
+        // One changed character and the signature no longer verifies.
+        byte[] changed = &quot;transfer 9000 EUR to ES91&quot;.getBytes(StandardCharsets.UTF_8);
+        System.out.println(PqcVault.verify(changed, signature, signer.publicKey())); // false
+    }
+}</code></pre>
+<p>The signature is hybrid: an Ed25519 signature and an ML-DSA-65 signature over the same message, and <code>verify</code> returns <code>true</code> only when both are valid. A forger has to break both algorithms.</p>
+<p><code>verify</code> returns <code>false</code> for a signature that does not verify, including one with the wrong length. It does not throw, so always check its result. A public key that is not a valid key does throw, with <code>RejectedKeyException</code>.</p>
+</section>
+
+<section id="context">
+<h2>Step 3: say what the signature is for</h2>
+<p>A context is a label of up to 255 bytes that is bound into the signature. The same context has to be given to <code>verify</code>. It stops a signature made for one purpose from being accepted for another.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.ContextTooLongException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+
+public class SignWithContext {
+    public static void main(String[] args) {
+        KeyPair signer = PqcVault.generateSigningKeypair();
+        byte[] message = &quot;user 842&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] login = &quot;login/v1&quot;.getBytes(StandardCharsets.UTF_8);
+        byte[] payment = &quot;payment/v1&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] signature = PqcVault.sign(message, signer.secretKey(), login);
+        System.out.println(PqcVault.verify(message, signature, signer.publicKey(), login)); // true
+        System.out.println(PqcVault.verify(message, signature, signer.publicKey(), payment)); // false
+        System.out.println(PqcVault.verify(message, signature, signer.publicKey())); // false
+
+        try {
+            PqcVault.sign(message, signer.secretKey(), new byte[PqcVault.MAX_CONTEXT_LENGTH + 1]);
+        } catch (ContextTooLongException error) {
+            System.out.println(error.code()); // ERR_PQC_CONTEXT_TOO_LONG
+        }
+    }
+}</code></pre>
+</section>
+
+<section id="webhook">
+<h2>Step 4: verify a webhook</h2>
+<p>A common use: a service sends an event over HTTP and signs the body. The receiver holds the sender's public key and refuses any request whose signature does not verify.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class VerifyWebhook {
+    private static final byte[] CONTEXT = &quot;webhook/v1&quot;.getBytes(StandardCharsets.UTF_8);
+
+    // The sender signs the exact bytes of the body and sends the signature in a header, as base64.
+    static boolean accept(byte[] body, String signatureHeader, byte[] senderPublicKey) {
+        byte[] signature;
+        try {
+            signature = Base64.getDecoder().decode(signatureHeader);
+        } catch (IllegalArgumentException notBase64) {
+            return false;
+        }
+        return PqcVault.verify(body, signature, senderPublicKey, CONTEXT);
+    }
+
+    public static void main(String[] args) {
+        KeyPair sender = PqcVault.generateSigningKeypair();
+        byte[] body = &quot;{\&quot;event\&quot;:\&quot;payout.approved\&quot;,\&quot;amount\&quot;:1000}&quot;.getBytes(StandardCharsets.UTF_8);
+        String header = Base64.getEncoder().encodeToString(PqcVault.sign(body, sender.secretKey(), CONTEXT));
+
+        System.out.println(accept(body, header, sender.publicKey())); // true
+
+        byte[] changed = &quot;{\&quot;event\&quot;:\&quot;payout.approved\&quot;,\&quot;amount\&quot;:9000}&quot;.getBytes(StandardCharsets.UTF_8);
+        System.out.println(accept(changed, header, sender.publicKey())); // false
+        System.out.println(accept(body, &quot;not a signature&quot;, sender.publicKey())); // false
+    }
+}</code></pre>
+<p>Three details matter in a real receiver:</p>
+<ul>
+<li><strong>Verify the bytes that arrived.</strong> Read the raw body and verify it before parsing. JSON that is parsed and written again is not the same bytes.</li>
+<li><strong>Mind the header size.</strong> A signature is 3379 bytes, which is 4508 characters in base64. Check that your HTTP server and proxies accept a header of that size, or send the signature in the body.</li>
+<li><strong>A signature does not expire.</strong> To stop an old request from being sent again, put a timestamp or a unique identifier inside the signed body and check it.</li>
+</ul>
+</section>
+
+<section id="ml-dsa-only">
+<h2>ML-DSA-65 on its own</h2>
+<p>The default is the hybrid signature. Keys for ML-DSA-65 alone exist for data that has to interoperate with keys from pqc-vault 0.1.</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import io.github.cjmont.pqcvault.SignatureAlgorithm;
+import java.nio.charset.StandardCharsets;
+
+public class MlDsaOnly {
+    public static void main(String[] args) {
+        KeyPair signer = PqcVault.generateSigningKeypair(SignatureAlgorithm.ML_DSA_65);
+        byte[] message = &quot;release 4.2.0&quot;.getBytes(StandardCharsets.UTF_8);
+
+        byte[] signature = PqcVault.sign(message, signer.secretKey());
+        System.out.println(signer.publicKey().length + &quot; &quot; + signature.length); // 1958 3315
+        System.out.println(PqcVault.verify(message, signature, signer.publicKey())); // true
+    }
+}</code></pre>
+<p><code>sign</code> and <code>verify</code> read the algorithm from the key, so the same calls work with both kinds of key.</p>
+</section>
+
+<section id="jdk">
+<h2>The ML-DSA primitive of the JDK</h2>
+<p>The JDK signs with ML-DSA through the <code>java.security.Signature</code> class it uses for every other algorithm, from JDK 24 and in the current updates of Java 21 and 17.</p>
+<pre><code class="language-java">import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+
+public class JdkMlDsa {
+    public static void main(String[] args) throws Exception {
+        KeyPair signer = KeyPairGenerator.getInstance(&quot;ML-DSA-65&quot;).generateKeyPair();
+        byte[] message = &quot;release 4.2.0&quot;.getBytes(StandardCharsets.UTF_8);
+
+        Signature signing = Signature.getInstance(&quot;ML-DSA&quot;);
+        signing.initSign(signer.getPrivate());
+        signing.update(message);
+        byte[] signature = signing.sign();
+        System.out.println(signature.length); // 3309
+
+        Signature verifying = Signature.getInstance(&quot;ML-DSA&quot;);
+        verifying.initVerify(signer.getPublic());
+        verifying.update(message);
+        System.out.println(verifying.verify(signature)); // true
+    }
+}</code></pre>
+<p>That is ML-DSA alone. A signature made this way is not a pqc-vault signature and the two do not verify each other. <a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java</a> covers the JDK classes.</p>
+</section>
+
+<section id="sizes">
+<h2>Sizes to plan for</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Public key</th><th scope="col">Secret key</th><th scope="col">Signature</th></tr></thead>
+<tbody>
+<tr><th scope="row">Hybrid (Ed25519 and ML-DSA-65)</th><td>1990 bytes</td><td>70 bytes</td><td>3379 bytes</td></tr>
+<tr><th scope="row">ML-DSA-65 alone</th><td>1958 bytes</td><td>4038 bytes</td><td>3315 bytes</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>How do I sign data with ML-DSA in Java?</h3>
+<p>On a JDK that includes it, use <code>KeyPairGenerator.getInstance(&quot;ML-DSA-65&quot;)</code> and <code>Signature.getInstance(&quot;ML-DSA&quot;)</code>. On any Java from version 8, add <code>io.github.cjmont:pqc-vault</code>, create keys with <code>PqcVault.generateSigningKeypair()</code>, sign with <code>PqcVault.sign(message, secretKey)</code> and check with <code>PqcVault.verify(message, signature, publicKey)</code>. That signature is Ed25519 and ML-DSA-65 together.</p>
+<h3>Is ML-DSA the same as Dilithium?</h3>
+<p>ML-DSA is the standard that came from Dilithium. FIPS 204 changed details of the algorithm, so signatures of the earlier Dilithium versions do not verify as ML-DSA.</p>
+<h3>Which Java version has ML-DSA?</h3>
+<p>JDK 24 added it. Java 21 has it from the update 21.0.13 and Java 17 from the update 17.0.21, both of October 2026. Java 8, Java 11 and earlier updates of 17 and 21 do not have it; a library such as pqc-vault or Bouncy Castle provides it there. <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a> shows how to check your runtime.</p>
+<h3>Why is an ML-DSA signature so large?</h3>
+<p>The mathematical problems that resist quantum computers need larger keys and signatures than elliptic curves. An ML-DSA-65 signature is 3309 bytes where Ed25519 needs 64.</p>
+<h3>Why sign with Ed25519 and ML-DSA together?</h3>
+<p>Ed25519 has been studied for many years but a quantum computer breaks it. ML-DSA has no known quantum attack but it is a young standard. With both, a forgery needs both to be broken.</p>
+<h3>Does verify throw when a signature is wrong?</h3>
+<p>No. <code>PqcVault.verify</code> returns <code>false</code>. It throws only when an argument is not usable, for example a public key that is not a valid key.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/497">JEP 497: Quantum-Resistant Module-Lattice-Based Digital Signature Algorithm</a></li>
+<li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc8032">RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)</a></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a></li>
+<li><a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">pqc-vault on Maven Central</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/encrypt-file-java/">How to encrypt a file in Java with post-quantum cryptography</a><span>From a file on disk to an encrypted copy that only the holder of the secret key can open.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">Post-quantum cryptography in Java: ML-KEM and ML-DSA in the JDK</a><span>Which JDK you need, two examples that run, and what the JDK leaves to you when you encrypt data.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/key-rotation-java/">Key rotation in Java: key identifiers and re-encryption</a><span>How to change an encryption key while the service keeps running, with a complete Java example.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java: how to encrypt data with ML-KEM-768</a><span>What ML-KEM gives you, what it does not, and a complete Java example that encrypts with ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a><span>Which Java versions have ML-KEM and ML-DSA, how to check the one you run, and how to encrypt on any of them.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot: encrypt database columns</a><span>A Spring Boot service that stores personal data encrypted with post-quantum cryptography, file by file.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/">ML-KEM explained: what it is, how it works and how it differs from Kyber</a><span>The post-quantum standard for agreeing on keys: how it works, how big it is, and what changed from Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/">NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained</a><span>What each standard is for, how big its keys are, what the security categories mean and which deadlines apply.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js: a step-by-step tutorial</a><span>From an empty project to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption/">Post-quantum encryption: what it is and how to start using it</a><span>Encryption that still holds when the attacker has a quantum computer. What it is, which algorithms are standard, and how to use it today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python: a step-by-step tutorial</a><span>From pip install to encrypted records and signed messages, with code you can paste and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/">Quantum computing and encryption: what a quantum computer can and cannot break</a><span>Which encryption a quantum computer breaks, which it does not, how far away that is, and what to change today.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/">Quantum encryption vs post-quantum encryption: the difference, and which one you need</a><span>Two things with similar names. One needs special hardware, the other is a software update.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust: a step-by-step tutorial</a><span>From cargo add to encrypted records and signed messages, with programs you can compile and run.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/shors-algorithm/">Shor's algorithm: how a quantum computer breaks RSA and elliptic curves</a><span>The quantum algorithm behind the threat to today's encryption: what it does, how big a machine it needs and what it cannot break.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/">pqc-vault documentation</a><span>Install, examples, API, sizes and FAQ of the library.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault is open source under the Apache-2.0 license. This site is generated from the repository. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

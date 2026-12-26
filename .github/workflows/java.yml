@@ -32,6 +32,7 @@ on:
       - "crates/pqc-vault-core/**"
       - "crates/pqc-vault-jni/**"
       - "packages/pqc-vault-java/**"
+      - "examples/spring-boot/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "scripts/VerifyPublished.java"
@@ -43,6 +44,7 @@ on:
       - "crates/pqc-vault-core/**"
       - "crates/pqc-vault-jni/**"
       - "packages/pqc-vault-java/**"
+      - "examples/spring-boot/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "scripts/VerifyPublished.java"
@@ -265,6 +267,14 @@ jobs:
           ./mvnw -B -ntp -q clean package -DskipTests
           sha256sum --check first.sha256
           rm first.sha256
+      # The sample project of the Spring Boot tutorial, against the JAR that was
+      # just built. The pages of the site show its files; DocsTest compares them.
+      - name: The Spring Boot sample project
+        working-directory: ${{ env.JAVA_DIR }}
+        run: |
+          version=$(./mvnw -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
+          ./mvnw -B -ntp -q install:install-file -Dfile="target/pqc-vault-$version.jar" -DpomFile=pom.xml
+          ./mvnw -B -ntp -f ../../examples/spring-boot/pom.xml verify
       - name: Collect what is published
         working-directory: ${{ env.JAVA_DIR }}
         run: |
