@@ -1,0 +1,8 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# The keys of this copy: scripts/generate-keys.mjs writes them.
+.env.local
+# Written by Next.js for coding agents; not part of the sample.
+AGENTS.md

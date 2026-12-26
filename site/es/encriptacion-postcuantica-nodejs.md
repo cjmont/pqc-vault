@@ -18,7 +18,7 @@ Un pequeño programa de Node.js que cifra un registro para que solo quien tiene 
 npm install pqc-vault
 ```
 
-El paquete trae binarios precompilados para Linux, macOS y Windows en x64 y arm64, así que no se compila nada durante la instalación. Funciona con `import` y con `require`, e incluye tipos de TypeScript.
+El paquete trae binarios precompilados para Linux, macOS y Windows en x64 y arm64, así que no se compila nada durante la instalación. Funciona con `import` y con `require`, e incluye tipos de TypeScript. El mismo paquete también se ejecuta en una página web, como WebAssembly: mira [pqc-vault en el navegador]({{page:browser-guide}}).
 
 ## Paso 2: crear un par de claves {#keys}
 

@@ -2,7 +2,10 @@ name: Build prebuilt addons
 
 # Reusable: builds the native addon for every supported platform in release
 # mode, runs the Node test suite against each binary on a machine of that
-# platform, and uploads it as `bindings-<target>`.
+# platform, and uploads it as `bindings-<target>`. It also builds the
+# WebAssembly module of the "pqc-vault/web" entry once (`wasm-module`), runs
+# it inside Chromium, Firefox and WebKit, and builds and tests the sample
+# projects of the React, Next.js and Angular tutorials against it.
 #
 # CI calls it on every pull request, so a platform that stops building or stops
 # passing is caught before a release. The release workflow calls it to produce
@@ -25,8 +28,31 @@ env:
   PACKAGE_DIR: packages/pqc-vault
 
 jobs:
+  # One build for every platform: what it writes is JavaScript with the
+  # WebAssembly binary inside.
+  wasm:
+    name: WebAssembly module
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/wasm-module
+        with:
+          use-cache: ${{ inputs.use-cache }}
+      - name: The module has no test hook
+        run: "! grep -q __testPanic \"$PACKAGE_DIR/src/wasm/generated.js\""
+      - name: Upload the module
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm/
+          if-no-files-found: error
+          retention-days: 7
+
   native:
     name: ${{ matrix.target }}
+    needs: wasm
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -93,6 +119,11 @@ jobs:
         if: matrix.check-loader
         run: git diff --exit-code -- "$PACKAGE_DIR/binding.js" "$PACKAGE_DIR/binding.d.ts"
         shell: bash
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: Build TypeScript (ESM + CJS + d.ts)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:ts
@@ -110,6 +141,7 @@ jobs:
   # musl: built and tested inside Alpine, on a runner of the same architecture.
   musl:
     name: ${{ matrix.target }}
+    needs: wasm
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -123,6 +155,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: Build the Alpine image
         run: docker build --tag pqc-vault-musl .github/docker/musl
       - name: Build, then test the prebuilt addon inside Alpine
@@ -146,3 +183,90 @@ jobs:
           path: ${{ env.PACKAGE_DIR }}/*.node
           if-no-files-found: error
           retention-days: 7
+
+  # The WebAssembly entry inside real browsers, against the native build.
+  browsers:
+    name: Chromium, Firefox and WebKit
+    needs: [wasm, native]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: ${{ inputs.use-cache && 'npm' || '' }}
+          cache-dependency-path: ${{ env.PACKAGE_DIR }}/package-lock.json
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
+      - name: The native addon of this platform
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bindings-x86_64-unknown-linux-gnu
+          path: ${{ env.PACKAGE_DIR }}
+      - name: Install deps
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm ci
+      - name: Build TypeScript (ESM + CJS + d.ts)
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm run build:ts
+      - name: Install the browsers
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: The suite inside each browser
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm run test:browser
+
+  # The sample projects of the tutorials, built with their own bundler against
+  # the package of this commit and used in a browser.
+  samples:
+    name: Sample project (${{ matrix.sample }})
+    needs: [wasm, native]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [react, nextjs, angular]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
+      - name: The native addon of this platform
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bindings-x86_64-unknown-linux-gnu
+          path: ${{ env.PACKAGE_DIR }}
+      - name: Build the package
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          npm ci
+          npm run build:ts
+      - name: Install the sample with the package of this commit
+        run: node scripts/install-local.mjs "examples/${{ matrix.sample }}"
+      - name: Keys of this run
+        working-directory: examples/${{ matrix.sample }}
+        run: npm run keys
+      - name: Build the sample
+        working-directory: examples/${{ matrix.sample }}
+        run: npm run build
+      - name: Install the browser
+        working-directory: examples/${{ matrix.sample }}
+        run: npx playwright install --with-deps chromium
+      - name: The sample, end to end
+        working-directory: examples/${{ matrix.sample }}
+        run: npm test

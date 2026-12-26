@@ -8,7 +8,9 @@ name: Release
 #        - checks the tag against every version, runs the core tests and the
 #          advisory check;
 #        - builds the addon for every platform and tests each binary on a
-#          machine of that platform (build.yml);
+#          machine of that platform; builds the WebAssembly module, runs it
+#          inside Chromium, Firefox and WebKit and in the sample projects
+#          (build.yml);
 #        - installs the packed tarballs into an empty project and runs them;
 #        - publishes the platform packages and then the main package to npm,
 #          with provenance, signs the binaries (cosign keyless) and creates the
@@ -160,9 +162,21 @@ jobs:
         working-directory: ${{ env.PACKAGE_DIR }}
         run: for dir in npm/*/; do cp LICENSE "$dir"; done
 
+      # The module that build.yml compiled and ran inside three browsers.
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: Build TypeScript (ESM + CJS + d.ts)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:ts
+
+      - name: What is published has no test hook
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          test ! -e dist/web.hooks.mjs
+          ! grep -l __testPanic dist/*.mjs dist/*.cjs dist/*.ts binding.js
 
       # What is about to be published, installed the way a user installs it:
       # the packed main package plus the platform package of this runner.

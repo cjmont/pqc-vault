@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.angular/
+# The keys of this copy: scripts/generate-keys.mjs writes them.
+.env
+src/app/keys.ts

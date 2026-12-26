@@ -2,11 +2,11 @@
 
 ![pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java](https://cjmont.github.io/pqc-vault/pqc-banner.jpg)
 
-> 🔐 Cifrado y firmas **post-cuánticas híbridas** para Node.js, con una API
+> 🔐 Cifrado y firmas **post-cuánticas híbridas** para Node.js y el navegador, con una API
 > sencilla estilo libsodium. Protege datos **hoy** contra el ataque
 > "guardar ahora, descifrar después" (_harvest-now, decrypt-later_).
 >
-> 🔐 **Hybrid post-quantum** encryption and signatures for Node.js, with a
+> 🔐 **Hybrid post-quantum** encryption and signatures for Node.js and the browser, with a
 > simple libsodium-style API. Protect data **today** against
 > _harvest-now, decrypt-later_.
 
@@ -31,6 +31,12 @@ CommonJS (`require`), Node 20 o superior. Incluye tipos de TypeScript.
 _No compilation on your machine: prebuilt binaries for Linux (glibc and
 musl/Alpine), macOS and Windows, on x64 and arm64. Works with ESM (`import`)
 and CommonJS (`require`), Node 20 or newer. TypeScript types included._
+
+En el navegador se importa `pqc-vault/web`: el mismo núcleo como WebAssembly,
+sin nada que configurar en Vite, Next.js o Angular.
+
+_In the browser, import `pqc-vault/web`: the same core as WebAssembly, with
+nothing to configure in Vite, Next.js or Angular._
 
 ---
 
@@ -142,9 +148,54 @@ try {
 | `ERR_PQC_DECRYPTION_FAILED` | Clave equivocada, datos manipulados o `aad` distinto. A propósito no dice cuál (para no dar pistas a un atacante). |
 | `ERR_PQC_MESSAGE_TOO_LARGE` | El mensaje es demasiado grande. |
 | `ERR_PQC_CONTEXT_TOO_LONG` | El `context` supera los 255 bytes. |
-| `ERR_PQC_UNSUPPORTED` | La operación no existe para ese tipo de clave. |
+| `ERR_PQC_UNSUPPORTED` | La operación no existe para ese tipo de clave, o se cargó la entrada de Node.js en un navegador. |
 | `ERR_PQC_RANDOMNESS_UNAVAILABLE` | Falló el generador aleatorio del sistema. |
+| `ERR_PQC_WASM_UNAVAILABLE` | Solo en `pqc-vault/web`: WebAssembly no pudo arrancar (lo prohíbe la política de la página o el navegador no lo tiene). |
 | `ERR_PQC_INTERNAL` | Un fallo inesperado dentro de la librería. |
+
+### En el navegador (React, Next.js, Angular)
+
+`pqc-vault/web` es el mismo núcleo compilado a WebAssembly. Tiene las mismas
+funciones, opciones y códigos de error, devuelve `Uint8Array` en lugar de
+`Buffer`, y lo que sella lo abre la entrada de Node.js (y al revés).
+
+```js
+import { seal } from "pqc-vault/web";
+
+// La clave pública del servidor llega con el código de la página, en base64.
+const clave = Uint8Array.from(atob(CLAVE_PUBLICA_DEL_SERVIDOR), (c) => c.charCodeAt(0));
+
+// Se cifra en la página, antes de enviar nada. Solo el servidor puede abrirlo.
+const cifrado = await seal(new TextEncoder().encode("escrito por el usuario"), clave);
+await fetch("/api/messages", {
+  method: "POST",
+  headers: { "Content-Type": "application/octet-stream" },
+  body: cifrado,
+});
+```
+
+- **Sin configuración.** No hay `init()`, ni archivo `.wasm` que servir, ni
+  plugin del empaquetador. El WebAssembly viaja dentro del módulo y arranca en
+  la primera llamada. Con `import("pqc-vault/web")` queda en un chunk propio
+  de 291 KB (214 KB con gzip).
+- **Content-Security-Policy.** Una página con política `script-src` necesita
+  `'wasm-unsafe-eval'`, que permite WebAssembly y no `eval()`. Sin eso, las
+  llamadas fallan con `ERR_PQC_WASM_UNAVAILABLE`.
+- **Claves.** A la página solo van claves públicas: cifra y verifica. Las
+  claves secretas se quedan en el servidor, que descifra y firma con
+  `pqc-vault`.
+- **Next.js.** Una ruta de servidor que importa `pqc-vault` necesita
+  `serverExternalPackages: ["pqc-vault"]` en `next.config`, porque esa entrada
+  carga un módulo nativo.
+- **Entrada equivocada.** Si un bundle para el navegador importa `pqc-vault`,
+  las funciones fallan con `ERR_PQC_UNSUPPORTED` y un mensaje que nombra
+  `pqc-vault/web`.
+
+Tutoriales con proyectos de ejemplo probados en un navegador real:
+[React](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/),
+[Next.js](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/),
+[Angular](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/)
+y la [guía del navegador](https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/).
 
 ### Recuperar la clave pública
 
@@ -284,9 +335,53 @@ try {
 | `ERR_PQC_DECRYPTION_FAILED` | Wrong key, tampered data or a different `aad`. It deliberately does not say which (so an attacker learns nothing). |
 | `ERR_PQC_MESSAGE_TOO_LARGE` | The message is too large. |
 | `ERR_PQC_CONTEXT_TOO_LONG` | The `context` is longer than 255 bytes. |
-| `ERR_PQC_UNSUPPORTED` | The operation is not available for this kind of key. |
+| `ERR_PQC_UNSUPPORTED` | The operation is not available for this kind of key, or the Node.js entry was loaded in a browser. |
 | `ERR_PQC_RANDOMNESS_UNAVAILABLE` | The system random generator failed. |
+| `ERR_PQC_WASM_UNAVAILABLE` | Only from `pqc-vault/web`: WebAssembly could not start (the policy of the page forbids it, or the browser lacks it). |
 | `ERR_PQC_INTERNAL` | An unexpected failure inside the library. |
+
+### In the browser (React, Next.js, Angular)
+
+`pqc-vault/web` is the same core compiled to WebAssembly. It has the same
+functions, options and error codes, resolves to `Uint8Array` instead of
+`Buffer`, and what it seals the Node.js entry opens (and the other way round).
+
+```js
+import { seal } from "pqc-vault/web";
+
+// The server's public key reaches the page with its code, as base64.
+const key = Uint8Array.from(atob(SERVER_PUBLIC_KEY), (c) => c.charCodeAt(0));
+
+// Encrypted in the page, before anything is sent. Only the server can open it.
+const sealed = await seal(new TextEncoder().encode("typed by the user"), key);
+await fetch("/api/messages", {
+  method: "POST",
+  headers: { "Content-Type": "application/octet-stream" },
+  body: sealed,
+});
+```
+
+- **No setup.** There is no `init()`, no `.wasm` file to serve and no bundler
+  plugin. The WebAssembly travels inside the module and starts on the first
+  call. With `import("pqc-vault/web")` it becomes a chunk of its own, 291 KB
+  (214 KB gzipped).
+- **Content-Security-Policy.** A page with a `script-src` policy needs
+  `'wasm-unsafe-eval'`, which allows WebAssembly and not `eval()`. Without it,
+  calls reject with `ERR_PQC_WASM_UNAVAILABLE`.
+- **Keys.** A page gets public keys only: it encrypts and verifies. Secret
+  keys stay on the server, which decrypts and signs with `pqc-vault`.
+- **Next.js.** A server route that imports `pqc-vault` needs
+  `serverExternalPackages: ["pqc-vault"]` in `next.config`, because that entry
+  loads a native addon.
+- **Wrong entry.** If a bundle for the browser imports `pqc-vault`, the
+  functions reject with `ERR_PQC_UNSUPPORTED` and a message that names
+  `pqc-vault/web`.
+
+Tutorials with sample projects tested in a real browser:
+[React](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/),
+[Next.js](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/),
+[Angular](https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/)
+and the [browser guide](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/).
 
 ### Recover the public key
 

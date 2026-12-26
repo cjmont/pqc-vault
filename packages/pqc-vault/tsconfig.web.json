@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2021",
+      "DOM"
+    ],
+    "types": []
+  },
+  "include": [
+    "src/web.ts",
+    "src/web.hooks.ts",
+    "src/wasm-runtime.ts",
+    "src/shared.ts",
+    "src/wasm"
+  ],
+  "exclude": []
+}

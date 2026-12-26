@@ -1,21 +1,21 @@
 # pqc-vault: post-quantum encryption for Node.js, Python, Java and Rust
 
-> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, Python, Java and Rust, built on libcrux.
+> Open-source library that encrypts with X25519 + ML-KEM-768 and signs with Ed25519 + ML-DSA-65. One small API for Node.js, the browser, Python, Java and Rust, built on libcrux.
 
-Page: https://cjmont.github.io/pqc-vault/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is pqc-vault?
 
-pqc-vault is an open-source library for Node.js, Python, Java and Rust that encrypts and signs data with a classical algorithm and a post-quantum algorithm at the same time. An attacker has to break **both** algorithms of a pair. It protects data today against "harvest now, decrypt later": traffic and files that are recorded now to be decrypted once a quantum computer exists.
+pqc-vault is an open-source library for Node.js, the browser, Python, Java and Rust that encrypts and signs data with a classical algorithm and a post-quantum algorithm at the same time. An attacker has to break **both** algorithms of a pair. It protects data today against "harvest now, decrypt later": traffic and files that are recorded now to be decrypted once a quantum computer exists.
 
 | | Classical | Post-quantum | Combined by |
 | --- | --- | --- | --- |
 | Encryption (`seal` / `open`) | X25519 | ML-KEM-768 | HKDF-SHA256, then AES-256-GCM |
 | Signatures (`sign` / `verify`) | Ed25519 | ML-DSA-65 | both signatures must verify |
 
-- **Current version:** 0.2.0 (2026-12-25), the same number on npm, PyPI, Maven Central and crates.io.
+- **Current version:** 0.3.0 (2026-12-26), the same number on npm, PyPI, Maven Central and crates.io.
 - **License:** Apache-2.0. Free to use, also commercially.
-- **Runtimes:** Node.js 20 or newer (ESM and CommonJS, TypeScript types included), Python 3.9 or newer, Java 8 or newer and Rust 1.89 or newer.
+- **Runtimes:** Node.js 20 or newer (ESM and CommonJS, TypeScript types included), browsers as WebAssembly (`pqc-vault/web`), Python 3.9 or newer, Java 8 or newer and Rust 1.89 or newer.
 - **Standards:** ML-KEM-768 is specified in [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and ML-DSA-65 in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). NIST rates both parameter sets at security category 3.
 - **Backend:** ML-KEM and ML-DSA come from [libcrux](https://github.com/cryspen/libcrux), which is formally verified. pqc-vault implements no cryptographic primitive by hand.
 - **Source:** [github.com/cjmont/pqc-vault](https://github.com/cjmont/pqc-vault). Packages on [npm](https://www.npmjs.com/package/pqc-vault), [PyPI](https://pypi.org/project/pqc-vault/), [Maven Central](https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault) and [crates.io](https://crates.io/crates/pqc-vault).
@@ -36,7 +36,7 @@ For Java 8 or newer, add the dependency from Maven Central:
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
@@ -131,6 +131,26 @@ async function main() {
 main();
 ```
 
+## Use it in the browser
+
+The same npm package runs in a web page. Import `pqc-vault/web`: it is the same Rust core compiled to WebAssembly, with the same functions, and it reads and writes the same bytes as every other package. There is nothing to configure in the bundler.
+
+```js
+import { generateKeypair, open } from "pqc-vault";
+import { seal } from "pqc-vault/web";
+
+// The server creates the keys and publishes the public one.
+const { publicKey, secretKey } = await generateKeypair();
+
+// The page encrypts to it. `sealed` is a Uint8Array.
+const sealed = await seal(new TextEncoder().encode("typed by the user"), publicKey);
+
+// Only the server can open it.
+console.log((await open(sealed, secretKey)).toString()); // typed by the user
+```
+
+A page encrypts with public keys and verifies signatures. Secret keys stay on the server. The guide [pqc-vault in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/) covers loading, the Content-Security-Policy and the limits, and there are tutorials with sample projects for [React](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/), [Next.js](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/) and [Angular](https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/).
+
 ## Use it from Rust
 
 ```rust
@@ -199,7 +219,7 @@ The Java package is one JAR with no dependencies, for Java 8 or newer. Every ope
 
 ## API
 
-In Node.js every function takes `Uint8Array` or `Buffer` and returns a promise.
+In Node.js every function takes `Uint8Array` or `Buffer` and returns a promise. In the browser, `pqc-vault/web` has the same functions and resolves to `Uint8Array`.
 
 | Function | What it does |
 | --- | --- |
@@ -265,8 +285,9 @@ Figure: Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphert
 - **Project Wycheproof vectors:** 1653 of 1653 pass for X25519, Ed25519, AES-256-GCM, HKDF-SHA256, ML-KEM-768 and ML-DSA-65. Seventeen more ML-DSA vectors need an interface the backend does not expose and are not run.
 - **Independent re-implementation:** a second implementation of the hybrid constructions lives in the test suite; each side must accept what the other produces.
 - **Tampering:** every single-bit change of a sealed message is tried and must fail, as must truncated, extended and randomly corrupted inputs.
-- **Fuzzing:** about 340,000 executions before release 0.2.0 found no panic, no hang and nothing forged that opened or verified.
+- **Fuzzing:** about 340,000 executions before release 0.3.0 found no panic, no hang and nothing forged that opened or verified.
 - **Every platform:** each of the eight prebuilt binaries is tested on its own operating system and architecture before it can be published.
+- **Browsers:** the WebAssembly build runs the same suite inside Chromium, Firefox and WebKit, and exchanges messages and signatures with the native build in both directions.
 - **Signed releases:** npm packages carry provenance, and the prebuilt binaries are signed with cosign.
 
 ## What it does not do
@@ -281,7 +302,7 @@ Figure: Layout of a sealed message, in order: header 7 bytes, ML-KEM-768 ciphert
 
 ### What is pqc-vault?
 
-pqc-vault is an open-source library (Apache-2.0) for Node.js, Python, Java and Rust that encrypts and signs data with a classical algorithm and a post-quantum algorithm at the same time. Encryption combines X25519 with ML-KEM-768 and AES-256-GCM. Signatures combine Ed25519 with ML-DSA-65. An attacker has to break both algorithms of a pair.
+pqc-vault is an open-source library (Apache-2.0) for Node.js, the browser, Python, Java and Rust that encrypts and signs data with a classical algorithm and a post-quantum algorithm at the same time. Encryption combines X25519 with ML-KEM-768 and AES-256-GCM. Signatures combine Ed25519 with ML-DSA-65. An attacker has to break both algorithms of a pair.
 
 ### What is hybrid post-quantum encryption?
 
@@ -303,6 +324,10 @@ Install pqc-vault with `npm install pqc-vault`, create a key pair with `generate
 
 Create a key pair with `generateSigningKeypair()`, sign with `sign(message, secretKey)` and check with `verify(message, signature, publicKey)`, which resolves to `true` or `false`. The signature is hybrid: an Ed25519 signature and an ML-DSA-65 signature, 3379 bytes in total, and both must verify.
 
+### How do I encrypt in the browser, in React or in Angular?
+
+Import `pqc-vault/web` from the same npm package. It runs as WebAssembly with the same functions: `seal(data, publicKey)` encrypts in the page to the server's public key, and the server opens with `open(sealed, secretKey)`. There is nothing to configure in the bundler. Keep secret keys on the server and give the page public keys only.
+
 ### How do I encrypt data with ML-KEM in Python?
 
 Install pqc-vault with `pip install pqc-vault`, create a key pair with `pqc_vault.generate_keypair()` and call `pqc_vault.seal(data, public_key)`. To decrypt, call `pqc_vault.open(sealed, secret_key)`. The functions take and return `bytes`, and the sealed message is the same one the Node.js package and the Rust crate read. Python 3.9 or newer is needed.
@@ -321,7 +346,7 @@ An encryption public key is 1222 bytes and its secret key 2438 bytes. A sealed m
 
 ### Which platforms does pqc-vault support?
 
-Node.js 20 or newer on Linux (glibc 2.17 or newer, and musl such as Alpine), macOS (Intel and Apple silicon) and Windows, on x64 and arm64. The npm package ships prebuilt binaries for these eight platforms, so nothing is compiled on install. It works with ESM and CommonJS and includes TypeScript types. The Python package needs CPython 3.9 or newer and ships wheels for the same eight platforms. The Java package needs Java 8 or newer and carries the native library for the same eight platforms inside one JAR. The Rust crate needs Rust 1.89 or newer.
+Node.js 20 or newer on Linux (glibc 2.17 or newer, and musl such as Alpine), macOS (Intel and Apple silicon) and Windows, on x64 and arm64. The npm package ships prebuilt binaries for these eight platforms, so nothing is compiled on install. It works with ESM and CommonJS and includes TypeScript types. In a browser the same npm package runs as WebAssembly, through `pqc-vault/web`. The Python package needs CPython 3.9 or newer and ships wheels for the same eight platforms. The Java package needs Java 8 or newer and carries the native library for the same eight platforms inside one JAR. The Rust crate needs Rust 1.89 or newer.
 
 ### Does pqc-vault implement the cryptography itself?
 
@@ -333,7 +358,7 @@ The backend passes 150 of 150 NIST ACVP vectors and 1653 of 1653 Project Wychepr
 
 ### Can pqc-vault 0.2 read data written by 0.1?
 
-Yes. Version 0.2.0 opens every message, key and signature written by 0.1.x. What 0.2.0 writes by default is a newer format that 0.1.x cannot read, so upgrade every reader first. `seal(data, key, { suite: 1 })` keeps writing the old format meanwhile.
+Yes. Version 0.2.0 opens every message, key and signature written by 0.1.x. What 0.2.0 writes by default is a newer format that 0.1.x cannot read, so upgrade every reader first. `seal(data, key, { suite: 1 })` keeps writing the old format meanwhile. Version 0.3.0 writes the same bytes as 0.2.0.
 
 ### Does pqc-vault manage or store keys?
 
@@ -356,7 +381,7 @@ No. It creates keys and uses them, and leaves storage and rotation to you. Keep 
 
 > AES-256 is considered safe against quantum computers. What Grover's algorithm does to symmetric keys, and why the weak point is how the AES key is delivered.
 
-Page: https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## The short answer
 
@@ -455,11 +480,573 @@ Because the AES key has to reach the other side, or be stored, and that step use
 
 ---
 
+# Post-quantum encryption in Angular: a service that encrypts in the browser
+
+> Post-quantum encryption in Angular. A service seals a form in the browser with X25519 and ML-KEM-768, HttpClient sends the bytes, and the server opens them.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
+
+## What you will build
+
+An Angular application in which a form is encrypted inside the browser, so that only your server can read it. A service seals the text with the server's public key, sends the sealed bytes with `HttpClient` and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
+
+The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/angular), built with Angular 22.3, with a test that drives it in a real browser.
+
+## Step 1: install
+
+```bash
+npm install pqc-vault
+```
+
+The package has two entries. They take the same arguments and write the same bytes, so what one seals the other opens.
+
+| Entry | Runs in | What it is | Returns |
+| --- | --- | --- | --- |
+| `pqc-vault` | Node.js 20 and newer | A native addon | `Buffer` |
+| `pqc-vault/web` | Browsers and web workers | WebAssembly | `Uint8Array` |
+
+An Angular application imports `pqc-vault/web`. There is nothing to add to `angular.json`: no asset to copy, no loader and no call to initialise it. The WebAssembly travels inside the JavaScript module and starts on the first call.
+
+## Step 2: create the keys
+
+Two key pairs, created once by a script that runs in Node.js. One pair encrypts and the other signs receipts. The public keys go to a TypeScript file that the application compiles. The secret keys go to `.env`, which only the server reads.
+
+```js
+// Writes the keys of this copy of the sample. Run it once.
+//
+// src/app/keys.ts gets the two public keys: it is compiled into the bundle,
+// which is where public keys belong. .env gets the two secret keys: only
+// server.mjs reads it, and nothing under src/ ever imports it.
+import { existsSync, writeFileSync } from "node:fs";
+
+import { generateKeypair, generateSigningKeypair } from "pqc-vault";
+
+if (existsSync(".env")) {
+  console.error(".env already exists: delete it to make new keys (what was sealed to the old ones stays sealed)");
+  process.exit(1);
+}
+
+const vault = await generateKeypair();
+const receipt = await generateSigningKeypair();
+
+writeFileSync(
+  "src/app/keys.ts",
+  [
+    "// Written by scripts/generate-keys.mjs. Public keys, base64.",
+    `export const VAULT_PUBLIC_KEY = "${vault.publicKey.toString("base64")}";`,
+    `export const RECEIPT_PUBLIC_KEY = "${receipt.publicKey.toString("base64")}";`,
+    "",
+  ].join("\n"),
+);
+writeFileSync(
+  ".env",
+  [
+    `VAULT_SECRET_KEY=${vault.secretKey.toString("base64")}`,
+    `RECEIPT_SECRET_KEY=${receipt.secretKey.toString("base64")}`,
+    "",
+  ].join("\n"),
+  { mode: 0o600 },
+);
+console.log("wrote src/app/keys.ts (two public keys for the page) and .env (two secret keys for the server)");
+```
+
+An Angular application has no environment variables in the browser: what it needs is compiled in. That makes the border easy to see. Whatever is under `src/` reaches the browser, and a secret key must never be there. A public key is not a secret, and all it lets a reader do is encrypt messages to your server.
+
+## Step 3: a service that encrypts
+
+Components should not handle keys. One service holds them and has one method that says what the application does: send a message that only the server can read.
+
+```ts
+import { HttpClient } from "@angular/common/http";
+import { Service, inject } from "@angular/core";
+import { firstValueFrom } from "rxjs";
+
+import { RECEIPT_PUBLIC_KEY, VAULT_PUBLIC_KEY } from "./keys";
+
+const encoder = new TextEncoder();
+
+// What this sealed message is for. The server opens with the same bytes, so a
+// message sealed for this form cannot be replayed into another endpoint.
+const PURPOSE = encoder.encode("example/contact-form/v1");
+// What the server signs its receipts for.
+const RECEIPT = encoder.encode("example/receipt/v1");
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+}
+
+/**
+ * Everything the page does with pqc-vault. Components inject this service and
+ * never touch a key.
+ */
+@Service()
+export class Vault {
+  private readonly http = inject(HttpClient);
+
+  // Public keys, compiled into the bundle: the page trusts them exactly as
+  // much as it trusts its own code.
+  private readonly vaultKey = fromBase64(VAULT_PUBLIC_KEY);
+  private readonly receiptKey = fromBase64(RECEIPT_PUBLIC_KEY);
+
+  // Loaded on first use: the WebAssembly becomes a chunk of its own and stays
+  // out of the initial bundle, and of its size budget.
+  private readonly library = () => import("pqc-vault/web");
+
+  /**
+   * Encrypts `message` to the server, sends it and checks the receipt.
+   * Resolves to the number of bytes that travelled; rejects if the server
+   * refused the message or its receipt is not valid.
+   */
+  async send(message: string): Promise<number> {
+    const { seal, verify } = await this.library();
+
+    const sealed = await seal(encoder.encode(message), this.vaultKey, { aad: PURPOSE });
+    const receipt = await firstValueFrom(
+      this.http.post("/api/messages", sealed.buffer, {
+        headers: { "Content-Type": "application/octet-stream" },
+        responseType: "arraybuffer",
+      }),
+    );
+
+    // The answer is a signature over what was sent. Checking it against the
+    // key in the bundle tells this page that the holder of the signing key
+    // received these exact bytes, whatever relayed them.
+    const valid = await verify(sealed, new Uint8Array(receipt), this.receiptKey, { context: RECEIPT });
+    if (!valid) throw new Error("the receipt is not valid");
+    return sealed.length;
+  }
+}
+```
+
+What to notice in the service:
+
+- **`@Service()`** registers the class for the whole application, and `inject()` gives it `HttpClient`. On an Angular version without that decorator, `@Injectable({ providedIn: "root" })` does the same.
+- **The import is inside a function.** The Angular build puts the library in a lazy chunk of its own, 292 KB. The initial bundle of the sample stays at 136 KB, well inside its budget, and the browser downloads the library when the user first sends the form.
+- **`HttpClient` sends and receives bytes.** The body is the `ArrayBuffer` of the sealed message and `responseType: "arraybuffer"` returns the receipt as bytes.
+- **`aad` and `context` say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint.
+- **`verify` resolves to `false`** for a signature that is not valid. It does not throw, so the service turns that into an error.
+
+## Step 4: call it from the component
+
+The component injects the service and keeps the state of the form in a signal. The work starts in the handler of the submit event, because it happens when the user presses the button.
+
+```ts
+import { HttpErrorResponse } from "@angular/common/http";
+import { Component, inject, signal } from "@angular/core";
+
+import { Vault } from "./vault";
+
+type State =
+  | { status: "idle" }
+  | { status: "sending" }
+  | { status: "delivered"; bytes: number }
+  | { status: "failed"; reason: string };
+
+@Component({
+  selector: "app-root",
+  template: `
+    <main>
+      <h1>pqc-vault in Angular</h1>
+      <p>
+        What you type is encrypted in this page with the server's public key (X25519 + ML-KEM-768). Only the
+        server holds the key that opens it.
+      </p>
+      <form (submit)="send($event, message.value)">
+        <label for="message">Message</label>
+        <textarea id="message" #message required rows="4"></textarea>
+        <button type="submit" [disabled]="state().status === 'sending'">
+          {{ state().status === "sending" ? "Encrypting and sending" : "Send encrypted" }}
+        </button>
+        @let current = state();
+        @if (current.status === "delivered") {
+          <p role="status">Delivered: {{ current.bytes }} encrypted bytes, receipt verified.</p>
+        }
+        @if (current.status === "failed") {
+          <p role="alert">Not delivered: {{ current.reason }}</p>
+        }
+      </form>
+    </main>
+  `,
+})
+export class App {
+  private readonly vault = inject(Vault);
+
+  protected readonly state = signal<State>({ status: "idle" });
+
+  // The handler of the submit event: the encryption is caused by the user
+  // pressing the button. Setting the signal is what tells Angular to render.
+  protected async send(event: Event, message: string): Promise<void> {
+    event.preventDefault();
+    this.state.set({ status: "sending" });
+    try {
+      this.state.set({ status: "delivered", bytes: await this.vault.send(message) });
+    } catch (error) {
+      this.state.set({ status: "failed", reason: reasonOf(error) });
+    }
+  }
+}
+
+function reasonOf(error: unknown): string {
+  if (error instanceof HttpErrorResponse) return `the server answered ${error.status}`;
+  // The message of a PqcVaultError is generic and safe to show.
+  return error instanceof Error ? error.message : "unexpected error";
+}
+```
+
+The sample runs without zone.js, which is the default of a new Angular application. The encryption is asynchronous, and the view updates when it ends because the handler writes to a signal. The message of a `PqcVaultError` is fixed text that never contains keys or data, so it can be shown as it is.
+
+## Step 5: open the message on the server
+
+The server uses the other entry, `pqc-vault`, with the secret keys from its environment. It can be any backend: the sealed bytes are the same format in the Node.js, Python, Java and Rust packages. This is the handler of the sample server, in Node.js:
+
+```js
+  if (pathname === "/api/messages" && request.method === "POST") {
+    const sealed = await body(request);
+    if (sealed === undefined) return response.writeHead(413).end();
+    let message;
+    try {
+      message = await open(sealed, VAULT_SECRET_KEY, { aad: PURPOSE });
+    } catch {
+      // Not sealed to this server, changed on the way, or sealed for something
+      // else. The reason is not told apart, and it is not echoed back.
+      return response.writeHead(400).end();
+    }
+    // A real server stores or forwards the message here. The sample only
+    // says that it could read it, and never logs what it says.
+    console.log(`opened a message of ${message.length} bytes`);
+    const receipt = await sign(sealed, RECEIPT_SECRET_KEY, { context: RECEIPT });
+    return response.writeHead(200, { "Content-Type": "application/octet-stream" }).end(receipt);
+  }
+```
+
+When it starts, the server also checks that each secret key is the pair of the public key in `src/app/keys.ts`, so a wrong key stops the deployment and not the first user.
+
+## Content-Security-Policy
+
+The server of the sample sends this policy with the page. It allows scripts of its own origin and WebAssembly, and nothing else:
+
+```js
+const POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "object-src 'none'",
+  // Angular's index.html has <base href="/">.
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+```
+
+`'wasm-unsafe-eval'` lets the page compile WebAssembly. Despite its name it does not allow `eval()`. Without it, a page that has a `script-src` policy cannot start the library, and every call rejects with the code `ERR_PQC_WASM_UNAVAILABLE`.
+
+The component of the sample has no styles of its own. Angular adds the styles of a component to the page as inline style elements, which a policy like this one blocks unless they carry a nonce. The security guide of Angular explains how to give it one.
+
+## Running it
+
+```bash
+git clone https://github.com/cjmont/pqc-vault
+cd pqc-vault/examples/angular
+npm install
+npm run keys
+npm run build
+npm start
+```
+
+Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified.
+
+For development, leave `npm start` running and run `npm run dev` in another terminal. `ng serve` serves the page and forwards `/api` to the server, as `proxy.conf.json` says. `npm test` drives both setups in Chromium with Playwright. The Angular CLI 22 asks for Node.js 22.22.3 or newer.
+
+## Using it securely
+
+- **Secret keys stay on the server.** Everything under `src/` is public. The page encrypts and verifies, the server decrypts and signs.
+- **The page is as trustworthy as its code.** The public key arrives with the JavaScript. Whoever can change the files you serve can change the key or read the form before it is encrypted. This protects the message from everything between the browser and the service that opens it.
+- **Sealing does not say who sent the message.** Anyone can seal to a public key. Authenticate the user as in any other request, and limit the size of the body. The sample accepts at most 64 KiB.
+- **Keep HTTPS.** TLS authenticates the server that delivers the page and the key.
+- **Do not log the text.** Not in the page, not on the server, not in error reports.
+
+The [React tutorial](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/) explains each of these rules in more detail. They are the same in every framework.
+
+## Frequently asked questions
+
+### Can I use post-quantum encryption in Angular?
+
+Yes. `pqc-vault/web` runs in the browser as WebAssembly and gives an Angular application hybrid encryption with X25519 and ML-KEM-768 and signatures with Ed25519 and ML-DSA-65. Import it in a service and call it from an event handler.
+
+### Do I have to change angular.json to load the WebAssembly?
+
+No. The WebAssembly is inside the JavaScript module, so there is no asset to declare and no custom builder. The sample uses the default application builder of Angular 22.
+
+### Does it count against the bundle budget?
+
+Not against the initial budget when it is imported with `import("pqc-vault/web")` inside a method. It becomes a lazy chunk of 292 KB. A static import at the top of a file would put it in the initial bundle.
+
+### Does it work without zone.js?
+
+Yes. The sample is zoneless. The functions return promises, and the component writes the result to a signal, which is what makes Angular render.
+
+### How do I send the encrypted bytes with HttpClient?
+
+Pass the `ArrayBuffer` of the sealed message as the body, with the content type `application/octet-stream`, and ask for `responseType: "arraybuffer"` to read bytes back.
+
+### Why does every call fail with ERR_PQC_WASM_UNAVAILABLE?
+
+The Content-Security-Policy of the page does not allow WebAssembly. Add `'wasm-unsafe-eval'` to `script-src`.
+
+## Sources
+
+- [Sample project: examples/angular](https://github.com/cjmont/pqc-vault/tree/main/examples/angular), with the files of this page and a test in a real browser
+- [pqc-vault in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/): the web entry, its loading, its errors and its limits
+- [pqc-vault documentation](https://cjmont.github.io/pqc-vault/): the full API, sizes and error codes
+- Angular, [Creating and using services](https://angular.dev/guide/di/creating-and-using-services)
+- Angular, [Making HTTP requests](https://angular.dev/guide/http/making-requests)
+- Angular, [Signals](https://angular.dev/guide/signals)
+- Angular, [Security](https://angular.dev/best-practices/security) and [Installation](https://angular.dev/installation)
+- MDN, [Content-Security-Policy: script-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+
+---
+
+# Post-quantum encryption in the browser with JavaScript and WebAssembly
+
+> Encrypt and verify in the browser with post-quantum cryptography. ML-KEM-768 and ML-DSA-65 as WebAssembly, with no setup, for React, Angular, Vue or plain JavaScript.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
+
+## What it is
+
+`pqc-vault/web` is the browser entry of the pqc-vault npm package. It encrypts with X25519 and ML-KEM-768 together and signs with Ed25519 and ML-DSA-65 together, the same hybrid construction as the Node.js, Python, Java and Rust packages. It is the same Rust code, compiled to WebAssembly.
+
+The Web Crypto API of browsers is gaining ML-KEM and ML-DSA, and not everywhere yet. In the tests of this library, Chromium 161 creates ML-KEM-768 and ML-DSA-65 keys with `crypto.subtle`, and Firefox 162 and WebKit 27.2 answer that the operation is not supported. A page that has to work in every browser brings its own implementation. This entry is that, with three properties: nothing to configure, the same API as on the server, and the same bytes, so what a page seals a server opens.
+
+## Install and first example
+
+```bash
+npm install pqc-vault
+```
+
+Import from `pqc-vault/web`. Every function is asynchronous and works with `Uint8Array`:
+
+```js
+import { generateKeypair, open, seal } from "pqc-vault/web";
+
+const { publicKey, secretKey } = await generateKeypair();
+console.log(publicKey.length, secretKey.length); // 1222 2438
+
+const text = new TextEncoder().encode("IBAN ES91 2100 0418 4502 0005 1332");
+const aad = new TextEncoder().encode("customers/842");
+
+const sealed = await seal(text, publicKey, { aad });
+console.log(sealed.length - text.length); // 1155
+
+const opened = await open(sealed, secretKey, { aad });
+console.log(new TextDecoder().decode(opened)); // IBAN ES91 2100 0418 4502 0005 1332
+```
+
+The example creates both keys in one place to show the calls. In a real page the secret key stays on the server: see [what changes in a browser](#security). The same file runs in a browser, in a web worker and in Node.js 20 or newer.
+
+## Two entries, one format
+
+| | `pqc-vault` | `pqc-vault/web` |
+| --- | --- | --- |
+| Runs in | Node.js 20 and newer | Browsers, web workers, Node.js |
+| What it is | A native addon | WebAssembly inside the JavaScript module |
+| Returns | `Buffer` | `Uint8Array` |
+| Accepts | `Buffer` or `Uint8Array` | `Uint8Array` |
+| Functions, options and error codes | The same | The same |
+| Sealed messages, keys and signatures | The same bytes | The same bytes |
+
+A server seals with the native entry and a page opens with the web entry, or the other way round:
+
+```js
+import { generateKeypair, seal } from "pqc-vault";
+import { open } from "pqc-vault/web";
+
+const { publicKey, secretKey } = await generateKeypair();
+const sealed = await seal(Buffer.from("from the server"), publicKey);
+
+const opened = await open(sealed, secretKey);
+console.log(opened instanceof Uint8Array, Buffer.isBuffer(opened)); // true false
+console.log(new TextDecoder().decode(opened)); // from the server
+```
+
+The two entries are separate names on purpose. If a bundle for the browser imports `pqc-vault`, it builds, and the functions reject with `ERR_PQC_UNSUPPORTED` and a message that names `pqc-vault/web`. They are not swapped silently because `Buffer` and `Uint8Array` behave differently, for example in `toString()`.
+
+## Text, base64 and bytes
+
+A browser has no `Buffer`. Text becomes bytes with `TextEncoder` and comes back with `TextDecoder`. To keep a key or a sealed message as text, these two functions convert to base64 and back in every browser:
+
+```js
+import { generateKeypair, publicKeyFromSecret } from "pqc-vault/web";
+
+const toBase64 = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+const { publicKey, secretKey } = await generateKeypair();
+const stored = toBase64(secretKey);
+console.log(stored.length); // 3252
+
+// The public key can always be recomputed from the secret key.
+const again = await publicKeyFromSecret(fromBase64(stored));
+console.log(toBase64(again) === toBase64(publicKey)); // true
+```
+
+To send sealed bytes, pass them to `fetch` as the body with the content type `application/octet-stream`. To receive them, read the response with `arrayBuffer()` and wrap it in a `Uint8Array`.
+
+## Sign and verify
+
+A page usually verifies: a receipt, a signed configuration, a download. The context says what the signature is for, and a signature made for one context does not verify for another.
+
+```js
+import { generateSigningKeypair, sign, verify } from "pqc-vault/web";
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const message = new TextEncoder().encode("release 4.2.0");
+const context = new TextEncoder().encode("example/releases/v1");
+
+const signature = await sign(message, secretKey, { context });
+console.log(signature.length); // 3379
+
+console.log(await verify(message, signature, publicKey, { context })); // true
+console.log(await verify(message, signature, publicKey)); // false
+```
+
+`verify` resolves to `false` when a signature does not verify. It does not throw, so read its result.
+
+## How it loads
+
+There is no `init()` to call and no `.wasm` file to serve. The WebAssembly is inside the JavaScript module, compressed. The first call unpacks it with `DecompressionStream`, compiles it and runs. Later calls reuse it.
+
+- **No bundler configuration.** It was built and run with Vite 8, Next.js 16 (Turbopack and webpack) and Angular 22 with their default settings.
+- **Load it lazily.** Use `import("pqc-vault/web")` inside the function that needs it and the bundler makes a chunk of its own, 291 KB (214 KB gzipped), that the page downloads on first use.
+- **Web workers.** Import it in a worker in the same way. The tests run the whole suite inside one.
+- **Content-Security-Policy.** A page with a `script-src` policy needs `'wasm-unsafe-eval'` in it. That value allows WebAssembly and does not allow `eval()`.
+
+The policy the tests use:
+
+```text
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'
+```
+
+## Errors
+
+Every failure is a `PqcVaultError` with a stable `code` and a fixed message that never contains keys or data.
+
+```js
+import { generateKeypair, open, PqcVaultError, seal } from "pqc-vault/web";
+
+const { publicKey, secretKey } = await generateKeypair();
+const text = new TextEncoder().encode("hello");
+const sealed = await seal(text, publicKey, { aad: new TextEncoder().encode("customers/842") });
+
+try {
+  await open(sealed, secretKey, { aad: new TextEncoder().encode("customers/843") });
+} catch (error) {
+  console.log(error instanceof PqcVaultError, error.code); // true ERR_PQC_DECRYPTION_FAILED
+}
+
+try {
+  await open(new Uint8Array(2000), secretKey);
+} catch (error) {
+  console.log(error.code); // ERR_PQC_INVALID_CIPHERTEXT
+}
+```
+
+The codes are the ones of the Node.js entry, plus one that only a browser can produce:
+
+| Code | When |
+| --- | --- |
+| `ERR_PQC_INVALID_ARGUMENT` | An argument has the wrong type, for example a string where bytes are expected |
+| `ERR_PQC_INVALID_KEY` | The bytes are not a key of the expected kind |
+| `ERR_PQC_INVALID_CIPHERTEXT` | The bytes are not a sealed message |
+| `ERR_PQC_DECRYPTION_FAILED` | Wrong key, a modified message or different associated data |
+| `ERR_PQC_WASM_UNAVAILABLE` | WebAssembly could not start: the policy of the page forbids it, or the browser lacks it. A later call tries again |
+| `ERR_PQC_INTERNAL` | An unexpected failure inside the library. The next call runs on a new instance |
+
+## What changes in a browser
+
+The cryptography is the same as on the server. The place is not. A page runs code from the network, next to other scripts, on a machine you do not control.
+
+- **Ship public keys only.** A page encrypts to the server's public key and verifies the server's signatures. Secret keys stay on the server.
+- **Everything the page holds, its scripts can read.** That includes keys in memory, in `localStorage` and in IndexedDB. If a page must decrypt, create its key there with `generateKeypair()` and accept that limit.
+- **The key comes with the code.** Whoever can change the files you serve can change the public key. This protects a message from what sits between the page and the service that opens it, and not from that service or from whoever controls the page.
+- **Sealing is not authentication.** Anyone can seal a message to a public key. Authenticate users as usual.
+- **It does not replace HTTPS.** TLS authenticates the server that delivers the page.
+
+Inside the library, secret keys and plain text are wiped from the WebAssembly memory when each call ends. What the JavaScript engine does with its own copies is outside its reach.
+
+## Size and speed
+
+Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the machine.
+
+| | Measured |
+| --- | --- |
+| WebAssembly module | 660 KB, 206 KB gzipped |
+| Library chunk in a bundle | 291 KB, 214 KB gzipped |
+| First call in a page | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
+| `seal` or `open` of 1 KiB | under 1 ms |
+| `sign` of 1 KiB, as WebAssembly under Node.js | 1.3 ms |
+| `verify` of 1 KiB, as WebAssembly under Node.js | 0.4 ms |
+
+The native entry is the one to use on a server. The web entry also runs in Node.js, which is how most of its tests run, and is meant for places where a native addon cannot be loaded.
+
+## Frameworks
+
+Each of these tutorials builds the same form, sealed in the page and opened on the server, from a sample project with a test in a real browser:
+
+- [React with Vite](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/): a form action with `useActionState`, and the rules for using it securely
+- [Next.js](https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/): a Client Component that seals, a Route Handler that opens, and a policy with nonces
+- [Angular](https://cjmont.github.io/pqc-vault/post-quantum-encryption-angular/): a service, signals and `HttpClient` with binary bodies
+
+Nothing in the library depends on a framework. With plain JavaScript, Vue or Svelte, import it in the module that handles the form.
+
+## Frequently asked questions
+
+### Can I use ML-KEM in the browser?
+
+Yes. `pqc-vault/web` gives a web page hybrid encryption with X25519 and ML-KEM-768, as WebAssembly. Call `seal(data, publicKey)` to encrypt and `open(sealed, secretKey)` to decrypt.
+
+### Does the Web Crypto API support post-quantum algorithms?
+
+In some browsers. MDN lists ML-KEM in `crypto.subtle` in Chrome since version 155. In the tests of this library, Chromium 161 creates ML-KEM-768 and ML-DSA-65 keys, and Firefox 162 and WebKit 27.2 answer that the operation is not supported. A page that has to work in every browser still needs a library.
+
+### Do I have to serve a .wasm file or call init()?
+
+No. The WebAssembly is inside the JavaScript module and starts on the first call. There is no file to copy and no bundler plugin.
+
+### Is WebAssembly cryptography safe against timing attacks?
+
+It has weaker guarantees than native code. The libraries underneath are written to avoid timing that depends on secrets, but every browser compiles WebAssembly again and nothing checks the result. A page also shares the machine with other pages. It is one more reason to use the browser to encrypt and verify with public keys, where there is no secret to leak.
+
+### Is Web Crypto with ML-KEM enough to encrypt data?
+
+It gives the primitive. To encrypt data you still combine ML-KEM with a classical exchange, derive the key, frame the message and validate the inputs. pqc-vault is that construction, and it writes the same format in the browser and on the server.
+
+### Can a page decrypt what a server encrypted?
+
+Yes. The bytes are the same in every pqc-vault package: Node.js, the browser, Python, Java and Rust read each other's sealed messages and signatures.
+
+### Which browsers does it need?
+
+A browser with WebAssembly and `DecompressionStream`. MDN lists `DecompressionStream` in Chrome since version 80, Firefox since 113 and Safari since 16.4. The tests run in Chromium, Firefox and WebKit.
+
+## Sources
+
+- [pqc-vault documentation](https://cjmont.github.io/pqc-vault/): the full API, sizes and error codes
+- [pqc-vault on npm](https://www.npmjs.com/package/pqc-vault)
+- [Sample projects](https://github.com/cjmont/pqc-vault/tree/main/examples) for React, Next.js and Angular
+- MDN, [WebAssembly](https://developer.mozilla.org/en-US/docs/WebAssembly)
+- MDN, [Content-Security-Policy: script-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src)
+- MDN, [DecompressionStream](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream)
+- MDN, [SubtleCrypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- NIST, [FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+
+---
+
 # Harvest now, decrypt later: the quantum threat to data you send today
 
 > Harvest now, decrypt later means recording encrypted data today to decrypt it once a quantum computer exists. Which data is at risk, Mosca's rule and how to defend.
 
-Page: https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is harvest now, decrypt later?
 
@@ -569,7 +1156,7 @@ Now, for data that must stay secret for many years. The defence only protects da
 
 > Hybrid post-quantum encryption combines a classical key exchange with ML-KEM, so data stays safe if either one holds. How it works, its uses and its cost.
 
-Page: https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is hybrid post-quantum encryption?
 
@@ -674,7 +1261,7 @@ It is the name of the hybrid key exchange used in TLS 1.3: an X25519 exchange an
 
 > Encrypt and decrypt files in Java with X25519 and ML-KEM-768. A small file in one call, a large file in parts and a signed file, with code for Java 8 or newer.
 
-Page: https://cjmont.github.io/pqc-vault/encrypt-file-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/encrypt-file-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -688,11 +1275,11 @@ Files are a typical target of "harvest now, decrypt later": a backup or an expor
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. It is one JAR with no dependencies, for Java 8 or newer.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. It is one JAR with no dependencies, for Java 8 or newer.
 
 ## Step 2: encrypt a file in one call
 
@@ -953,7 +1540,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > What Java includes for post-quantum cryptography and since which JDK: ML-KEM and ML-DSA with runnable examples, hybrid TLS, and what is left to you.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What Java includes
 
@@ -1104,7 +1691,7 @@ Yes: `io.github.cjmont:pqc-vault` on Maven Central, for Java 8 or newer. It is o
 
 > Rotate encryption keys in Java without downtime: a key identifier with each record, writes with the new key, re-encryption in the background, then retire the old key.
 
-Page: https://cjmont.github.io/pqc-vault/key-rotation-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/key-rotation-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What key rotation is
 
@@ -1120,11 +1707,11 @@ This page shows the pattern with pqc-vault, which encrypts with X25519 and ML-KE
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. It is one JAR with no dependencies, for Java 8 or newer.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. It is one JAR with no dependencies, for Java 8 or newer.
 
 ## Step 2: store a key identifier with each record
 
@@ -1338,7 +1925,7 @@ Yes. Deploy the new key to every instance as readable first, make it the current
 
 > Sign and verify in Java with ML-DSA (Dilithium). Hybrid Ed25519 and ML-DSA-65 signatures on Java 8 or newer, a webhook example, the sizes and the JDK API.
 
-Page: https://cjmont.github.io/pqc-vault/ml-dsa-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/ml-dsa-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What ML-DSA does
 
@@ -1368,11 +1955,11 @@ Figure: Bar chart of signature sizes in bytes. Classical: Ed25519 64, RSA-2048 2
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. It is one JAR with no dependencies, for Java 8 or newer.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. It is one JAR with no dependencies, for Java 8 or newer.
 
 ## Step 2: sign and verify
 
@@ -1581,7 +2168,7 @@ No. `PqcVault.verify` returns `false`. It throws only when an argument is not us
 
 > Use ML-KEM (Kyber) in Java, step by step. Encrypt with X25519 and ML-KEM-768 on Java 8 or newer, with code you can run, key sizes and the KEM API of the JDK.
 
-Page: https://cjmont.github.io/pqc-vault/ml-kem-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/ml-kem-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What ML-KEM does
 
@@ -1615,11 +2202,11 @@ This page uses pqc-vault for the encryption and shows the JDK primitive at the e
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. It is one JAR with no dependencies, for Java 8 or newer.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. It is one JAR with no dependencies, for Java 8 or newer.
 
 ## Step 2: encrypt with ML-KEM-768
 
@@ -1776,7 +2363,7 @@ No quantum attack is known against ML-KEM-768, and NIST rates it at security cat
 
 > Java 8 and 11 have no ML-KEM or ML-DSA. Java 17 and 21 got them in October 2026. Check your runtime and add post-quantum encryption without a JDK upgrade.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## Which Java versions have post-quantum cryptography?
 
@@ -1840,11 +2427,11 @@ Waiting has a cost. Data encrypted today with a classical key exchange can be re
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. The JAR is compiled for Java 8 and has no dependencies. The cryptography runs in a native library that ships inside the JAR for Linux (glibc and musl), macOS and Windows, on x64 and arm64, so it does not depend on what the JDK includes.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. The JAR is compiled for Java 8 and has no dependencies. The cryptography runs in a native library that ships inside the JAR for Linux (glibc and musl), macOS and Windows, on x64 and arm64, so it does not depend on what the JDK includes.
 
 ## Step 2: encrypt and sign on any Java from 8
 
@@ -1937,7 +2524,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > Encrypt database columns in Spring Boot with X25519 and ML-KEM-768: keys from configuration, a service, a JPA converter and a test, from a project that runs.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -1953,11 +2540,11 @@ Next to `spring-boot-starter-data-jpa` in your `pom.xml`:
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("io.github.cjmont:pqc-vault:0.2.0")`. It is one JAR with no dependencies. It works inside the executable JAR that Spring Boot builds.
+With Gradle: `implementation("io.github.cjmont:pqc-vault:0.3.0")`. It is one JAR with no dependencies. It works inside the executable JAR that Spring Boot builds.
 
 ## Step 2: create the keys and configure them
 
@@ -2336,7 +2923,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > Encrypt and sign data in Java with post-quantum cryptography. Add pqc-vault from Maven Central, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -2350,14 +2937,14 @@ With Maven:
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
 With Gradle:
 
 ```kotlin
-implementation("io.github.cjmont:pqc-vault:0.2.0")
+implementation("io.github.cjmont:pqc-vault:0.3.0")
 ```
 
 It is one JAR with no dependencies. The cryptography runs in a native library that ships inside the JAR for Linux (glibc and musl, so Alpine works), macOS and Windows, on x64 and arm64, so nothing is compiled and nothing else is installed. Everything is a static method of the class `PqcVault`.
@@ -2583,7 +3170,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > How to migrate to post-quantum cryptography: the deadlines set by NIST, the UK NCSC and the EU, what to change first, and a step-by-step checklist for software teams.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-migration/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-migration/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## Why migrate now
 
@@ -2698,7 +3285,7 @@ Years for a large organisation, mainly because of the inventory, the suppliers a
 
 > ML-DSA is the NIST post-quantum standard for digital signatures (FIPS 204). How it compares with SLH-DSA and Falcon, its sizes and when to switch.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is a post-quantum digital signature?
 
@@ -2803,7 +3390,7 @@ A context is a short label, up to 255 bytes, that is bound into the signature. V
 
 > ML-KEM is the NIST post-quantum standard for agreeing on keys (FIPS 203). How a KEM works, its three parameter sets, and why ML-KEM does not interoperate with Kyber.
 
-Page: https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/ml-kem-vs-kyber/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is ML-KEM?
 
@@ -2900,11 +3487,418 @@ In computing time it is comparable to an elliptic-curve key exchange, and often 
 
 ---
 
+# Post-quantum encryption in Next.js: seal in the browser, open in a Route Handler
+
+> Post-quantum encryption in Next.js with the App Router. A Client Component seals a form with ML-KEM-768 and a Route Handler opens it, from a project that runs.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-nextjs/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
+
+## What you will build
+
+A Next.js application with the App Router in which a form is encrypted inside the browser and opened by a Route Handler. The Client Component seals the text with the server's public key before any request is made. The Route Handler opens it with a secret key that exists only in the server process, and answers with a signed receipt that the page verifies.
+
+The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/nextjs), built with Next.js 16.5 and React 19.3, with a test that drives the production build and the development server in a real browser.
+
+## Where each part runs
+
+pqc-vault has two entries, and a Next.js application uses both. They write the same bytes.
+
+| Code | Runs in | Imports | Holds |
+| --- | --- | --- | --- |
+| Client Component and its form action | The browser | `pqc-vault/web` (WebAssembly) | Public keys |
+| Route Handler, Server Component, Server Function | Node.js | `pqc-vault` (native addon) | Secret keys |
+
+The rule that follows from the table: seal in the browser, open on the server. Sealing inside a Server Function would be too late for this purpose, because the arguments of a Server Function travel to the server first, so the text would leave the browser in the clear inside TLS.
+
+## Step 1: install and configure
+
+```bash
+npm install pqc-vault server-only
+```
+
+The server entry loads a native addon, and Next.js has to be told not to bundle it. Without this setting, the build of a route that imports `pqc-vault` fails, with Turbopack and with webpack.
+
+```ts
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  // "pqc-vault" loads a native addon. It is required from node_modules at run
+  // time instead of being copied into the server bundle.
+  serverExternalPackages: ["pqc-vault"],
+};
+
+export default config;
+```
+
+The browser entry, `pqc-vault/web`, needs no setting. The WebAssembly travels inside the JavaScript module and starts on the first call.
+
+## Step 2: create the keys
+
+Two key pairs, created once by a script. One pair encrypts and the other signs receipts. The script writes `.env.local`:
+
+```js
+import { existsSync, writeFileSync } from "node:fs";
+
+import { generateKeypair, generateSigningKeypair } from "pqc-vault";
+
+if (existsSync(".env.local")) {
+  console.error(".env.local already exists: delete it to make new keys (what was sealed to the old ones stays sealed)");
+  process.exit(1);
+}
+
+const vault = await generateKeypair();
+const receipt = await generateSigningKeypair();
+
+writeFileSync(
+  ".env.local",
+  [
+    `NEXT_PUBLIC_VAULT_PUBLIC_KEY=${vault.publicKey.toString("base64")}`,
+    `NEXT_PUBLIC_RECEIPT_PUBLIC_KEY=${receipt.publicKey.toString("base64")}`,
+    `VAULT_SECRET_KEY=${vault.secretKey.toString("base64")}`,
+    `RECEIPT_SECRET_KEY=${receipt.secretKey.toString("base64")}`,
+    "",
+  ].join("\n"),
+  { mode: 0o600 },
+);
+console.log("wrote .env.local: two public keys for the browser, two secret keys for the server");
+```
+
+The prefix is the border. Next.js writes the value of a `NEXT_PUBLIC_` variable into the browser bundle when it builds. A variable without the prefix exists only in the server process. The two public keys carry the prefix and the two secret keys do not. In production the secret keys come from the secret manager of your platform, and `.env.local` stays out of the repository.
+
+Both sides agree on what a message and a receipt are for. A module without keys holds those two values, and both sides import it:
+
+```ts
+// What a sealed message and a receipt are for. The browser and the server use
+// the same bytes: a message sealed for this form does not open anywhere else,
+// and a signature made as a receipt does not verify as anything else.
+const encoder = new TextEncoder();
+
+export const PURPOSE = encoder.encode("example/contact-form/v1");
+export const RECEIPT = encoder.encode("example/receipt/v1");
+```
+
+## Step 3: seal in a Client Component
+
+One module holds what the browser does with pqc-vault. It imports `pqc-vault/web` and reads the two public keys.
+
+```ts
+// Everything the browser does with pqc-vault. Client Components call these
+// two functions and never touch a key.
+//
+// The import is "pqc-vault/web": WebAssembly, the same in the browser and in
+// the server render of a Client Component. "pqc-vault" is the native build and
+// belongs to lib/vault-server.ts.
+import type { Bytes } from "pqc-vault/web";
+
+import { PURPOSE, RECEIPT } from "./purposes";
+
+// Public keys. Next.js writes NEXT_PUBLIC_ values into the bundle at build
+// time, so the page trusts them exactly as much as it trusts its own code.
+const VAULT_PUBLIC_KEY = fromBase64(process.env.NEXT_PUBLIC_VAULT_PUBLIC_KEY ?? "");
+const RECEIPT_PUBLIC_KEY = fromBase64(process.env.NEXT_PUBLIC_RECEIPT_PUBLIC_KEY ?? "");
+
+// Loaded on first use: the WebAssembly stays out of the first load.
+const vault = () => import("pqc-vault/web");
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+}
+
+/** Encrypts `message` so that only the server can read it. */
+export async function sealForServer(message: string): Promise<Bytes> {
+  const { seal } = await vault();
+  return seal(new TextEncoder().encode(message), VAULT_PUBLIC_KEY, { aad: PURPOSE });
+}
+
+/** Whether `receipt` is the server's signature over exactly these sealed bytes. */
+export async function isReceiptFor(sealed: Uint8Array, receipt: Uint8Array): Promise<boolean> {
+  const { verify } = await vault();
+  return verify(sealed, receipt, RECEIPT_PUBLIC_KEY, { context: RECEIPT });
+}
+```
+
+The component is a Client Component. Its form `action` is a function of the browser, with no `"use server"`, so React runs it in the page with the fields of the form:
+
+```tsx
+"use client";
+
+import { useActionState } from "react";
+
+import { isReceiptFor, sealForServer } from "@/lib/vault-client";
+
+type State =
+  | { status: "idle" }
+  | { status: "delivered"; bytes: number }
+  | { status: "failed"; reason: string };
+
+// A form action: React calls it on submit, with the fields of the form. The
+// encryption is caused by the user pressing the button, so it belongs here and
+// not in an Effect. It runs in the browser: the text is sealed before it
+// leaves the page.
+async function send(_previous: State, form: FormData): Promise<State> {
+  const message = String(form.get("message") ?? "");
+  try {
+    const sealed = await sealForServer(message);
+    const response = await fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: sealed,
+    });
+    if (!response.ok) return { status: "failed", reason: `the server answered ${response.status}` };
+
+    // The answer is a signature over what was sent. Checking it against the
+    // key in the bundle tells this page that the holder of the signing key
+    // received these exact bytes, whatever relayed them.
+    const receipt = new Uint8Array(await response.arrayBuffer());
+    if (!(await isReceiptFor(sealed, receipt))) {
+      return { status: "failed", reason: "the receipt is not valid" };
+    }
+    return { status: "delivered", bytes: sealed.length };
+  } catch (error) {
+    // The message of a PqcVaultError is generic and safe to show.
+    return { status: "failed", reason: error instanceof Error ? error.message : "unexpected error" };
+  }
+}
+
+export function SecureForm() {
+  const [state, action, pending] = useActionState(send, { status: "idle" });
+
+  return (
+    <form action={action}>
+      <label htmlFor="message">Message</label>
+      <textarea id="message" name="message" required rows={4} />
+      <button type="submit" disabled={pending}>
+        {pending ? "Encrypting and sending" : "Send encrypted"}
+      </button>
+      {state.status === "delivered" && (
+        <p role="status">Delivered: {state.bytes} encrypted bytes, receipt verified.</p>
+      )}
+      {state.status === "failed" && <p role="alert">Not delivered: {state.reason}</p>}
+    </form>
+  );
+}
+```
+
+The page is a Server Component that renders `<SecureForm />`. Next.js also renders a Client Component on the server for the first HTML. That is fine here: the module only decodes two public keys when it loads, and the action runs when a user submits, which happens in a browser.
+
+## Step 4: open in a Route Handler
+
+The module of the server reads the secret keys. `server-only` makes the build fail if a Client Component ever imports it.
+
+```ts
+// Everything the server does with pqc-vault. This module reads the secret
+// keys, so it must never reach the browser: importing it from a Client
+// Component fails the build.
+import "server-only";
+
+import { open, publicKeyFromSecret, sign } from "pqc-vault";
+
+import { PURPOSE, RECEIPT } from "./purposes";
+
+// No NEXT_PUBLIC_ prefix: these exist only in the server process.
+const VAULT_SECRET_KEY = Buffer.from(process.env.VAULT_SECRET_KEY ?? "", "base64");
+const RECEIPT_SECRET_KEY = Buffer.from(process.env.RECEIPT_SECRET_KEY ?? "", "base64");
+
+// Checked once, on first use: each secret key must be the one that pairs with
+// the public key the browser bundle was built with.
+const paired = Promise.all(
+  [
+    [VAULT_SECRET_KEY, process.env.NEXT_PUBLIC_VAULT_PUBLIC_KEY],
+    [RECEIPT_SECRET_KEY, process.env.NEXT_PUBLIC_RECEIPT_PUBLIC_KEY],
+  ].map(async ([secret, published]) => {
+    const expected = (await publicKeyFromSecret(secret as Buffer)).toString("base64");
+    if (expected !== published) throw new Error("a secret key does not pair with its public key");
+  }),
+);
+
+/** Opens what the form sealed. Rejects if it was not sealed to this server, for this form. */
+export async function openMessage(sealed: Uint8Array): Promise<string> {
+  await paired;
+  return (await open(sealed, VAULT_SECRET_KEY, { aad: PURPOSE })).toString("utf8");
+}
+
+/** A signature that says: this server received exactly these sealed bytes. */
+export async function receiptFor(sealed: Uint8Array): Promise<Buffer> {
+  await paired;
+  return sign(sealed, RECEIPT_SECRET_KEY, { context: RECEIPT });
+}
+```
+
+The Route Handler receives the sealed bytes, opens them and answers with the receipt:
+
+```ts
+import { PqcVaultError } from "pqc-vault";
+
+import { openMessage, receiptFor } from "@/lib/vault-server";
+
+const MAX_BODY = 64 * 1024;
+
+export async function POST(request: Request) {
+  const sealed = new Uint8Array(await request.arrayBuffer());
+  if (sealed.length > MAX_BODY) return new Response(null, { status: 413 });
+
+  let message: string;
+  try {
+    message = await openMessage(sealed);
+  } catch (error) {
+    // Not sealed to this server, changed on the way, or sealed for something
+    // else. The reason is not told apart, and it is not echoed back.
+    if (error instanceof PqcVaultError) return new Response(null, { status: 400 });
+    throw error;
+  }
+
+  // A real application stores or forwards the message here. The sample only
+  // says that it could read it, and never logs what it says.
+  console.log(`opened a message of ${Buffer.byteLength(message)} bytes`);
+
+  return new Response(new Uint8Array(await receiptFor(sealed)), {
+    headers: { "Content-Type": "application/octet-stream" },
+  });
+}
+```
+
+The public key is public, so anyone can post a sealed message to this route. Authenticate the user as in any other route, and validate the content after opening it.
+
+## Step 5: a Content-Security-Policy that allows WebAssembly
+
+A page with a `script-src` policy cannot start WebAssembly unless the policy says `'wasm-unsafe-eval'`. Without it, every call of `pqc-vault/web` rejects with the code `ERR_PQC_WASM_UNAVAILABLE`. The value allows WebAssembly and does not allow `eval()`.
+
+The sample uses the pattern of the Next.js guide, a nonce per request set in `proxy.ts`, and adds that one value:
+
+```ts
+import { type NextRequest, NextResponse } from "next/server";
+
+// The Content-Security-Policy of every page, with a fresh nonce per request:
+// the pattern of the Next.js guide, plus 'wasm-unsafe-eval', which is what
+// lets "pqc-vault/web" start its WebAssembly. It allows WebAssembly only; it
+// does not bring eval() back.
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const dev = process.env.NODE_ENV === "development";
+  const policy = [
+    "default-src 'self'",
+    // React needs eval() in development only, to rebuild server stack traces.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
+    // The development overlay of Next.js adds inline styles of its own.
+    `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+    "img-src 'self' blob: data:",
+    "font-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", policy);
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
+
+export const config = {
+  // Pages only: not the API, not the static files, not prefetches.
+  matcher: [
+    {
+      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};
+```
+
+A nonce changes with every request, so the pages have to be rendered per request. The layout asks for that:
+
+```tsx
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
+
+export const metadata: Metadata = { title: "pqc-vault in Next.js" };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // The policy carries a nonce that changes with every request (proxy.ts), so
+  // pages are rendered per request: a page built once would carry a stale one.
+  await connection();
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+## Running it
+
+```bash
+git clone https://github.com/cjmont/pqc-vault
+cd pqc-vault/examples/nextjs
+npm install
+npm run keys
+npm run build
+npm start
+```
+
+Open the address that Next.js prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified. `npm run dev` runs the same application in development. `npm test` drives both in Chromium with Playwright, and also checks that neither secret key appears in anything the browser downloads.
+
+## Before production
+
+- **Keys are fixed at build time.** `NEXT_PUBLIC_` values are written into the bundle by `next build`. A new public key needs a new build, and the server must hold the matching secret key when that build is deployed.
+- **Plan the rotation.** A page loaded before a deployment still holds the previous public key. Keep the previous secret key on the server for a while and send a key identifier with each message.
+- **Use the Node.js runtime.** The server entry is a native addon, so it runs where Node.js runs. Platforms that run routes in another runtime cannot load it.
+- **Keep the secret keys in the server only.** Never give one a `NEXT_PUBLIC_` name, and never return one from a Server Component as a prop of a Client Component.
+- **Authenticate and limit.** A sealed message is not proof of who sent it. The sample accepts at most 64 KiB.
+
+## Frequently asked questions
+
+### How do I use post-quantum encryption in Next.js?
+
+Install `pqc-vault`, add it to `serverExternalPackages`, seal in a Client Component with `pqc-vault/web` and open in a Route Handler with `pqc-vault`. The public key goes in a `NEXT_PUBLIC_` variable and the secret key in a variable without that prefix.
+
+### Why does the build fail when a route imports pqc-vault?
+
+The server entry loads a native addon, which a bundler cannot copy into the server bundle. Add `serverExternalPackages: ["pqc-vault"]` to `next.config.ts` and Next.js loads the package from `node_modules` when it runs.
+
+### Can I encrypt in a Server Action instead?
+
+You can, and it protects the data from that point on, for example before it is stored. It does not protect the text on its way to the server, because the arguments of a Server Function are sent to the server before your code runs. To seal before the text leaves the browser, the code has to run in the browser.
+
+### Which entry do I import in a Client Component?
+
+`pqc-vault/web`. If a Client Component imports `pqc-vault` by mistake, the application still builds, and in the browser the functions reject with `ERR_PQC_UNSUPPORTED` and a message that names `pqc-vault/web`.
+
+### Does it work with Turbopack and with webpack?
+
+Yes. The sample was built and run with both. The browser entry needs no loader or plugin in either.
+
+### Why does every call fail with ERR_PQC_WASM_UNAVAILABLE?
+
+The Content-Security-Policy of the page does not allow WebAssembly. Add `'wasm-unsafe-eval'` to `script-src`, as the `proxy.ts` of this page does.
+
+## Sources
+
+- [Sample project: examples/nextjs](https://github.com/cjmont/pqc-vault/tree/main/examples/nextjs), with the files of this page and a test in a real browser
+- [Post-quantum encryption in React](https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/): the component in detail, and the rules for using it securely
+- [pqc-vault in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/): the web entry, its loading, its errors and its limits
+- Next.js, [serverExternalPackages](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverExternalPackages)
+- Next.js, [Content Security Policy](https://nextjs.org/docs/app/guides/content-security-policy) and [proxy.js](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
+- Next.js, [Environment Variables](https://nextjs.org/docs/app/guides/environment-variables) and [Data Security](https://nextjs.org/docs/app/guides/data-security)
+- React, [Server Functions](https://react.dev/reference/rsc/use-server)
+- MDN, [Content-Security-Policy: script-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+
+---
+
 # NIST post-quantum standards: FIPS 203, FIPS 204 and FIPS 205 explained
 
 > The three NIST post-quantum standards in plain terms: ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205), with key sizes, security levels and deadlines.
 
-Page: https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/nist-post-quantum-standards/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What are the NIST post-quantum standards?
 
@@ -3010,7 +4004,7 @@ No. They are public and free to implement, and they are what browsers, SSH, mess
 
 > Encrypt and sign data in Node.js with post-quantum cryptography. Install pqc-vault, create keys, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -3022,7 +4016,7 @@ A small Node.js program that encrypts a record so that only the holder of a secr
 npm install pqc-vault
 ```
 
-The package ships prebuilt binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled during the install. It works with `import` and with `require`, and it includes TypeScript types.
+The package ships prebuilt binaries for Linux, macOS and Windows on x64 and arm64, so nothing is compiled during the install. It works with `import` and with `require`, and it includes TypeScript types. The same package also runs in a web page, as WebAssembly: see [pqc-vault in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/).
 
 ## Step 2: create a key pair
 
@@ -3154,7 +4148,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > Post-quantum encryption protects data against an attacker with a quantum computer. The NIST algorithms (ML-KEM, ML-DSA), hybrid mode, and how to use it today.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is post-quantum encryption?
 
@@ -3204,7 +4198,7 @@ This is how post-quantum encryption is being rolled out in practice. TLS 1.3 in 
 
 ## How to use post-quantum encryption in Node.js
 
-[pqc-vault](https://cjmont.github.io/pqc-vault/) is an open-source library for Node.js, Python, Java and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.
+[pqc-vault](https://cjmont.github.io/pqc-vault/) is an open-source library for Node.js, the browser, Python, Java and Rust that does hybrid post-quantum encryption in one call: X25519 and ML-KEM-768 for the key, AES-256-GCM for the data.
 
 ```bash
 npm install pqc-vault
@@ -3263,7 +4257,7 @@ Nobody knows. No machine built so far can do it, and it needs a large quantum co
 
 > Encrypt and sign data in Python with post-quantum cryptography. Install pqc-vault, seal a record with ML-KEM-768, handle errors and sign with ML-DSA-65.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -3447,7 +4441,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > Shor's algorithm breaks RSA and elliptic curves, Grover's only weakens symmetric keys, AES-256 holds. What quantum computing means for your encryption today.
 
-Page: https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/quantum-computing-and-encryption/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is quantum computing?
 
@@ -3555,7 +4549,7 @@ Bitcoin's signatures use elliptic curves, which Shor's algorithm breaks, so a la
 
 > Quantum encryption (QKD) shares keys with quantum physics and dedicated hardware. Post-quantum encryption is software that resists quantum attacks.
 
-Page: https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/quantum-encryption-vs-post-quantum-encryption/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## The short answer
 
@@ -3595,7 +4589,7 @@ Security agencies say the same. The NSA in the United States and the NCSC in the
 
 ## Using post-quantum encryption today
 
-[pqc-vault](https://cjmont.github.io/pqc-vault/) is an open-source library for Node.js, Python, Java and Rust. It combines a classical and a post-quantum key exchange (X25519 and ML-KEM-768) and encrypts the data with AES-256-GCM:
+[pqc-vault](https://cjmont.github.io/pqc-vault/) is an open-source library for Node.js, the browser, Python, Java and Rust. It combines a classical and a post-quantum key exchange (X25519 and ML-KEM-768) and encrypts the data with AES-256-GCM:
 
 ```js
 import { generateKeypair, seal, open } from "pqc-vault";
@@ -3641,11 +4635,385 @@ Yes. Some networks use both, with QKD on a dedicated link and post-quantum algor
 
 ---
 
+# Post-quantum encryption in React: encrypt a form in the browser, securely
+
+> Use post-quantum encryption in React components. Seal a form in the browser with X25519 and ML-KEM-768, open it on the server and keep secret keys out of the bundle.
+
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-react/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
+
+## What you will build
+
+A React form that encrypts what the user types inside the browser, so that only your server can read it. The page seals the text with the server's public key, sends the sealed bytes and checks a signed receipt. The server opens the message with a secret key that never reaches the browser.
+
+The encryption is hybrid post-quantum: X25519 and ML-KEM-768 agree on the key and AES-256-GCM encrypts the text. In the browser it runs as WebAssembly, compiled from the same Rust code as the Node.js package. Every file on this page is part of a [sample project in the repository](https://github.com/cjmont/pqc-vault/tree/main/examples/react), built with React 19.3 and Vite 8, with a test that drives it in a real browser.
+
+## Why encrypt in the browser
+
+HTTPS encrypts the connection, and that protection ends at the first machine that terminates TLS: a CDN, a load balancer, an API gateway. After that point the text can cross proxies, queues and logs in the clear. A message sealed in the page stays sealed through all of them, until it reaches the one service that holds the secret key.
+
+It matters most for data that must stay confidential for years, such as identity documents, health records and bank details. Whether each TLS connection on the way uses a post-quantum key agreement depends on the browser and on every server in the path. A message sealed in the page does not depend on that. [Harvest now, decrypt later](https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/) explains why recorded traffic is a risk today.
+
+## Step 1: install
+
+```bash
+npm install pqc-vault
+```
+
+The package has two entries. They take the same arguments and write the same bytes, so what one seals the other opens.
+
+| Entry | Runs in | What it is | Returns |
+| --- | --- | --- | --- |
+| `pqc-vault` | Node.js 20 and newer | A native addon | `Buffer` |
+| `pqc-vault/web` | Browsers and web workers | WebAssembly | `Uint8Array` |
+
+A React component imports `pqc-vault/web`. There is nothing to configure: no call to initialise it, no `.wasm` file to copy and no bundler plugin. The WebAssembly travels inside the JavaScript module and starts on the first call. Vite builds it as it is.
+
+## Step 2: create the keys
+
+The sample uses two key pairs, created once by a script that runs in Node.js. The first pair encrypts: the page gets its public key and the server keeps its secret key. The second pair signs receipts: the server keeps its secret key and the page gets its public key to verify them.
+
+```js
+// Writes .env with the keys of this copy of the sample. Run it once.
+//
+// The two VITE_ values are public keys: Vite puts them in the bundle, which is
+// where they belong. The other two are secret keys: only server.mjs reads
+// them, and Vite never exposes a variable without the VITE_ prefix.
+import { existsSync, writeFileSync } from "node:fs";
+
+import { generateKeypair, generateSigningKeypair } from "pqc-vault";
+
+if (existsSync(".env")) {
+  console.error(".env already exists: delete it to make new keys (what was sealed to the old ones stays sealed)");
+  process.exit(1);
+}
+
+const vault = await generateKeypair();
+const receipt = await generateSigningKeypair();
+
+writeFileSync(
+  ".env",
+  [
+    `VITE_VAULT_PUBLIC_KEY=${vault.publicKey.toString("base64")}`,
+    `VITE_RECEIPT_PUBLIC_KEY=${receipt.publicKey.toString("base64")}`,
+    `VAULT_SECRET_KEY=${vault.secretKey.toString("base64")}`,
+    `RECEIPT_SECRET_KEY=${receipt.secretKey.toString("base64")}`,
+    "",
+  ].join("\n"),
+  { mode: 0o600 },
+);
+console.log("wrote .env: two public keys for the page, two secret keys for the server");
+```
+
+Vite exposes to the page only the variables whose name starts with `VITE_`. That prefix is the border: the two public keys cross it and the two secret keys do not. Keep `.env` out of the repository. In production the secret keys come from a secret manager.
+
+A public key is not a secret. It can sit in the bundle, where anyone can read it. All it lets them do is encrypt messages to your server.
+
+This declaration tells TypeScript about the two variables:
+
+```ts
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  /** The public key the page encrypts to (base64). */
+  readonly VITE_VAULT_PUBLIC_KEY: string;
+  /** The public key the page verifies receipts with (base64). */
+  readonly VITE_RECEIPT_PUBLIC_KEY: string;
+}
+```
+
+## Step 3: put the cryptography in one module
+
+Components should not handle keys. One module holds them and exports two functions that say what the application does: seal a message for the server, and check a receipt.
+
+```ts
+// Everything the page does with pqc-vault, in one module. The components call
+// these two functions and never touch a key.
+
+import type { Bytes } from "pqc-vault/web";
+
+const encoder = new TextEncoder();
+
+// What this sealed message is for. The server opens with the same bytes, so a
+// message sealed for this form cannot be replayed into another endpoint.
+const PURPOSE = encoder.encode("example/contact-form/v1");
+// What the server signs its receipts for.
+const RECEIPT = encoder.encode("example/receipt/v1");
+
+// Public keys travel with the bundle: the page trusts them exactly as much as
+// it trusts its own code. They are public, so there is nothing to hide.
+const VAULT_PUBLIC_KEY = fromBase64(import.meta.env.VITE_VAULT_PUBLIC_KEY);
+const RECEIPT_PUBLIC_KEY = fromBase64(import.meta.env.VITE_RECEIPT_PUBLIC_KEY);
+
+// Loaded on first use: the WebAssembly stays out of the first paint.
+const vault = () => import("pqc-vault/web");
+
+function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+}
+
+/** Encrypts `message` so that only the server can read it. */
+export async function sealForServer(message: string): Promise<Bytes> {
+  const { seal } = await vault();
+  return seal(encoder.encode(message), VAULT_PUBLIC_KEY, { aad: PURPOSE });
+}
+
+/** Whether `receipt` is the server's signature over exactly these sealed bytes. */
+export async function isReceiptFor(sealed: Uint8Array, receipt: Uint8Array): Promise<boolean> {
+  const { verify } = await vault();
+  return verify(sealed, receipt, RECEIPT_PUBLIC_KEY, { context: RECEIPT });
+}
+```
+
+Three choices in this file matter:
+
+- **The import is inside a function.** The bundler puts the library in a chunk of its own, 291 KB (214 KB gzipped), which the browser downloads when the user first sends the form and not with the page.
+- **`aad` and `context` say what the bytes are for.** The server uses the same values, so a message sealed for this form does not open at another endpoint, and a receipt does not verify as anything else.
+- **They are plain functions.** There is no hook, no provider and no state. They are asynchronous and do not depend on React.
+
+## Step 4: encrypt in a form action
+
+Encrypting and sending happens because the user pressed a button, so it belongs in the handler of that event. In React 19 the handler of a form is its `action`: React calls it with the fields of the form, and `useActionState` gives the component the result and a pending flag.
+
+```tsx
+import { useActionState } from "react";
+
+import { isReceiptFor, sealForServer } from "./vault.ts";
+
+type State =
+  | { status: "idle" }
+  | { status: "delivered"; bytes: number }
+  | { status: "failed"; reason: string };
+
+// A form action: React calls it on submit, with the fields of the form. The
+// encryption is caused by the user pressing the button, so it belongs here and
+// not in an Effect.
+async function send(_previous: State, form: FormData): Promise<State> {
+  const message = String(form.get("message") ?? "");
+  try {
+    const sealed = await sealForServer(message);
+    const response = await fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: sealed,
+    });
+    if (!response.ok) return { status: "failed", reason: `the server answered ${response.status}` };
+
+    // The answer is a signature over what was sent. Checking it against the
+    // key in the bundle tells this page that the holder of the signing key
+    // received these exact bytes, whatever relayed them.
+    const receipt = new Uint8Array(await response.arrayBuffer());
+    if (!(await isReceiptFor(sealed, receipt))) {
+      return { status: "failed", reason: "the receipt is not valid" };
+    }
+    return { status: "delivered", bytes: sealed.length };
+  } catch (error) {
+    // The message of a PqcVaultError is generic and safe to show.
+    return { status: "failed", reason: error instanceof Error ? error.message : "unexpected error" };
+  }
+}
+
+export function SecureForm() {
+  const [state, action, pending] = useActionState(send, { status: "idle" });
+
+  return (
+    <form action={action}>
+      <label htmlFor="message">Message</label>
+      <textarea id="message" name="message" required rows={4} />
+      <button type="submit" disabled={pending}>
+        {pending ? "Encrypting and sending" : "Send encrypted"}
+      </button>
+      {state.status === "delivered" && (
+        <p role="status">Delivered: {state.bytes} encrypted bytes, receipt verified.</p>
+      )}
+      {state.status === "failed" && <p role="alert">Not delivered: {state.reason}</p>}
+    </form>
+  );
+}
+```
+
+What to notice in the component:
+
+- **There is no Effect.** Nothing here runs because the component rendered. The React documentation puts the side effects of a user action in event handlers. In development, Strict Mode also runs every Effect one extra time, so an Effect that sends would send twice.
+- **The action runs in the browser.** It is not a Server Function. The text is sealed before any request is made. A Server Function would receive the text in the clear and could only encrypt it afterwards.
+- **`pending` disables the button** while the message is sealed and sent.
+- **Failures are values.** The action returns the state to show. The message of a `PqcVaultError` is fixed text that never contains keys or data, so it can be shown as it is.
+- **The receipt is checked before the page says "delivered".** `verify` resolves to `false` for a signature that is not valid. It does not throw, so its result has to be read.
+
+If you manage the state yourself, call the same two functions from an `onSubmit` or `onClick` handler. Do not call them while the component renders: a component body can run many times, and it must not start requests.
+
+## Step 5: open the message on the server
+
+The server uses the other entry, `pqc-vault`, with the secret keys from its environment. When it starts, it checks that each secret key is the pair of the public key the page was built with, so that a wrong key stops the deployment and not the first user.
+
+```js
+import { open, publicKeyFromSecret, sign } from "pqc-vault";
+
+const VAULT_SECRET_KEY = Buffer.from(process.env.VAULT_SECRET_KEY ?? "", "base64");
+const RECEIPT_SECRET_KEY = Buffer.from(process.env.RECEIPT_SECRET_KEY ?? "", "base64");
+// The same bytes the page uses (src/vault.ts).
+const PURPOSE = Buffer.from("example/contact-form/v1");
+const RECEIPT = Buffer.from("example/receipt/v1");
+
+// Fail at start, not at the first request: the secret keys must be the ones
+// that pair with the public keys the page was built with.
+for (const [name, secret, published] of [
+  ["VAULT", VAULT_SECRET_KEY, process.env.VITE_VAULT_PUBLIC_KEY],
+  ["RECEIPT", RECEIPT_SECRET_KEY, process.env.VITE_RECEIPT_PUBLIC_KEY],
+]) {
+  const expected = (await publicKeyFromSecret(secret)).toString("base64");
+  if (expected !== published) throw new Error(`${name}: the secret key does not pair with the public key in .env`);
+}
+```
+
+This is the handler that receives the form. It opens the message, and answers with a signature over the sealed bytes it received:
+
+```js
+  if (pathname === "/api/messages" && request.method === "POST") {
+    const sealed = await body(request);
+    if (sealed === undefined) return response.writeHead(413).end();
+    let message;
+    try {
+      message = await open(sealed, VAULT_SECRET_KEY, { aad: PURPOSE });
+    } catch {
+      // Not sealed to this server, changed on the way, or sealed for something
+      // else. The reason is not told apart, and it is not echoed back.
+      return response.writeHead(400).end();
+    }
+    // A real server stores or forwards the message here. The sample only
+    // says that it could read it, and never logs what it says.
+    console.log(`opened a message of ${message.length} bytes`);
+    const receipt = await sign(sealed, RECEIPT_SECRET_KEY, { context: RECEIPT });
+    return response.writeHead(200, { "Content-Type": "application/octet-stream" }).end(receipt);
+  }
+```
+
+The server does not have to be Node.js. The sealed bytes are the same format in every pqc-vault package, so a service in Python, Java or Rust opens what the page sealed.
+
+## Using it securely
+
+Encrypting in the page protects the message after it leaves the browser. It does not make the page itself trustworthy. These are the rules the sample follows.
+
+### Secret keys stay on the server
+
+Everything in the bundle, in `localStorage`, in a cookie that scripts can read or in React state is readable by every script that runs in the page. Ship public keys only. The page encrypts and verifies. The server decrypts and signs.
+
+If a design needs the browser to decrypt, create the key in that browser with `generateKeypair()`, never send it anywhere, and accept that a script injected into the page can use it. Do not send a secret key from the server to the page.
+
+### The page is as trustworthy as its code
+
+The public key arrives with the JavaScript, from the same server. Whoever can change the files you serve can replace the key or read the form before it is encrypted. This is therefore not end-to-end encryption between two users. It protects the message from everything between the browser and the service that opens it, and not from that service or from whoever controls the page.
+
+What lowers that risk is the usual work: few dependencies, no third-party scripts on the pages that handle sensitive data, and a Content-Security-Policy.
+
+### Set a Content-Security-Policy
+
+The server of the sample sends this policy with the page. It allows scripts of its own origin and WebAssembly, and nothing else:
+
+```js
+const POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+```
+
+`'wasm-unsafe-eval'` lets the page compile WebAssembly. Despite its name it does not allow `eval()`. Without it, a page that has a `script-src` policy cannot start the library, and every call rejects with the code `ERR_PQC_WASM_UNAVAILABLE`. Do not add `'unsafe-eval'` to fix that.
+
+### Sealing does not say who sent the message
+
+The public key is public, so anyone can send your server a sealed message, with or without your page. Authenticate the user as you do for any other request, limit the size of the body, and validate the content after opening it. The sample accepts at most 64 KiB and answers 400 to anything that does not open, without saying why.
+
+### Keep the plain text short lived
+
+Do not write the text to logs, analytics or error reports, in the page or on the server. In the sample it lives in the form field and in a local variable of the action. The library wipes its own copies of keys and plain text from the WebAssembly memory when each call ends. JavaScript strings cannot be wiped, which is one more reason to keep them local.
+
+## Running it
+
+```bash
+git clone https://github.com/cjmont/pqc-vault
+cd pqc-vault/examples/react
+npm install
+npm run keys
+npm run build
+npm start
+```
+
+Open the address that `npm start` prints, type a message and send it. The page answers with the number of bytes that travelled, which is the length of the text plus 1155, and says that the receipt was verified. The terminal of the server says that it opened a message, and never what it said.
+
+For development, leave `npm start` running and run `npm run dev` in another terminal. Vite serves the page with hot reload and forwards `/api` to the server. `npm test` drives both setups in Chromium with Playwright.
+
+## Size and speed
+
+Measured with pqc-vault 0.3.0 on one desktop computer. The times change with the machine. The sizes do not.
+
+| | Measured |
+| --- | --- |
+| Library chunk, loaded on first use | 291 KB, 214 KB gzipped |
+| First call in a page, which starts the WebAssembly | 11 to 49 ms across Chromium 161, Firefox 162 and WebKit 27.2 |
+| `seal` or `open` of 1 KiB after the first call | under 1 ms |
+| What `seal` adds to a message | 1155 bytes |
+| A receipt, which is a hybrid signature | 3379 bytes |
+
+## Before production
+
+- **Keep HTTPS.** Sealing does not replace it. TLS is what authenticates the server that delivers the code and the public key.
+- **Plan the rotation.** A page that was loaded yesterday still holds yesterday's public key. Send a key identifier with each message and keep the previous secret key on the server while pages built with it may still be open.
+- **Open as late as possible.** The service that holds the secret key does not have to be the web server. The web tier can store or forward the sealed bytes without being able to read them.
+- **Authenticate and limit.** A sealed message is not proof of who sent it.
+- **Keep the page clean.** Every script on the page can read the form. Review dependencies and keep third-party scripts off these pages.
+
+## Frequently asked questions
+
+### Can I use post-quantum encryption in a React application?
+
+Yes. `pqc-vault/web` runs in the browser as WebAssembly and gives React components hybrid encryption with X25519 and ML-KEM-768 and signatures with Ed25519 and ML-DSA-65. Import it in the module that holds your keys and call it from a form action or an event handler.
+
+### Do I have to configure Vite to load the WebAssembly?
+
+No. The WebAssembly is inside the JavaScript module, so there is no `.wasm` file to serve, no plugin and no call to initialise it. The sample builds with the default configuration of Vite 8.
+
+### Should I encrypt inside useEffect?
+
+No. Encrypt in the event that asks for it: a form action, `onSubmit` or `onClick`. An Effect runs because a component rendered, and in development Strict Mode runs it twice.
+
+### Is it safe to keep a secret key in the browser?
+
+Only if the key was created in that browser and you accept that any script in the page can use it. For data that goes to your server, the browser needs public keys only.
+
+### Why does every call fail with ERR_PQC_WASM_UNAVAILABLE?
+
+The page has a Content-Security-Policy that does not let WebAssembly start. Add `'wasm-unsafe-eval'` to `script-src`. The same code is returned by a browser without WebAssembly.
+
+### Which browsers does it need?
+
+A browser with WebAssembly and `DecompressionStream`. MDN lists `DecompressionStream` in Chrome since version 80, Firefox since 113 and Safari since 16.4. The tests of the library run in Chromium, Firefox and WebKit.
+
+### What happens if I import "pqc-vault" in a component by mistake?
+
+The bundle still builds. In the browser, the functions of that entry reject with `ERR_PQC_UNSUPPORTED` and a message that tells you to import `pqc-vault/web`.
+
+## Sources
+
+- [Sample project: examples/react](https://github.com/cjmont/pqc-vault/tree/main/examples/react), with the files of this page and a test in a real browser
+- [pqc-vault in the browser](https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/): the web entry, its loading, its errors and its limits
+- [pqc-vault documentation](https://cjmont.github.io/pqc-vault/): the full API, sizes and error codes
+- React, [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
+- React, [useActionState](https://react.dev/reference/react/useActionState) and [form](https://react.dev/reference/react-dom/components/form)
+- React, [StrictMode](https://react.dev/reference/react/StrictMode)
+- Vite, [Env Variables and Modes](https://vite.dev/guide/env-and-mode)
+- MDN, [Content-Security-Policy: script-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src)
+- MDN, [DecompressionStream](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream)
+- NIST, [FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+
+---
+
 # Post-quantum encryption in Rust: a step-by-step tutorial
 
 > Encrypt and sign data in Rust with post-quantum cryptography: add the pqc-vault crate, seal a record with X25519 and ML-KEM-768, and sign with ML-DSA-65.
 
-Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What you will build
 
@@ -3813,7 +5181,7 @@ The key is agreed with X25519 and ML-KEM-768 together, and no quantum attack is 
 
 > Shor's algorithm factors numbers and solves discrete logarithms on a quantum computer, which breaks RSA and elliptic curves. How it works and what resists it.
 
-Page: https://cjmont.github.io/pqc-vault/shors-algorithm/. pqc-vault 0.2.0, 2026-12-25. Source: https://github.com/cjmont/pqc-vault.
+Page: https://cjmont.github.io/pqc-vault/shors-algorithm/. pqc-vault 0.3.0, 2026-12-26. Source: https://github.com/cjmont/pqc-vault.
 
 ## What is Shor's algorithm?
 

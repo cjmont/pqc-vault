@@ -9,6 +9,8 @@
 //                                                only the JDK, with the java on the PATH (JDK 24
 //                                                or newer); the ones that use pqc-vault are run by
 //                                                the tests of the Java package (DocsTest)
+//   A page whose front matter names a sample project ("sample: examples/react") shows files of
+//   it: every ts, tsx and mjs block of the page must be lines of one of its files, comments apart.
 //   node scripts/build-docs.mjs --drafts         preview the site with the pages that wait for
 //                                                something (see AVAILABLE), in target/docs-preview/
 //
@@ -21,7 +23,7 @@
 // The figures are drawn from their data by scripts/figures.mjs, once per language.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIGURES } from "./figures.mjs";
@@ -122,6 +124,10 @@ const SOFTWARE_KEYWORDS = [
   "harvest now, decrypt later",
   "Node.js",
   "Rust",
+  "WebAssembly",
+  "browser",
+  "React",
+  "Angular",
 ];
 
 const read = (path) => readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
@@ -216,6 +222,57 @@ function parse(markdown, where) {
   return blocks;
 }
 
+// ---- Sample projects ----
+
+// A tutorial for a framework shows the files of a project in examples/, which
+// is built and run by its own tests. What the page shows must be what that
+// project holds: each block is a run of lines of one of its files. Comments and
+// blank lines are left out of the comparison, since a translation changes them.
+const SAMPLE_LANGS = ["ts", "tsx", "mjs"];
+const NOT_SOURCE = new Set(["node_modules", "dist", ".next", ".angular", "test"]);
+const codeLines = (text) =>
+  text
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() !== "" && !/^\s*(\/\/|\/\*|\*)/.test(line));
+
+const samples = new Map();
+function sampleFiles(sample) {
+  if (!samples.has(sample)) {
+    const files = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(join(ROOT, dir)).sort()) {
+        if (NOT_SOURCE.has(name)) continue;
+        const path = `${dir}/${name}`;
+        if (statSync(join(ROOT, path)).isDirectory()) walk(path);
+        else if (/\.(ts|tsx|mjs)$/.test(name)) files.push({ path, lines: codeLines(read(path)) });
+      }
+    };
+    walk(sample);
+    samples.set(sample, files);
+  }
+  return samples.get(sample);
+}
+
+function checkSample(page, blocks) {
+  const sample = page.meta.sample;
+  if (!/^examples\/[a-z0-9-]+$/.test(sample)) throw new Error(`${page.where}: "sample" names a folder of examples/`);
+  const files = sampleFiles(sample);
+  const shown = blocks.filter((block) => block.type === "code" && SAMPLE_LANGS.includes(block.lang));
+  if (shown.length === 0) throw new Error(`${page.where}: it names ${sample} and shows none of its files`);
+  for (const block of shown) {
+    const lines = codeLines(block.text);
+    const found =
+      lines.length > 0 &&
+      files.some((file) =>
+        file.lines.some((_, start) => lines.every((line, offset) => file.lines[start + offset] === line)),
+      );
+    if (!found) {
+      throw new Error(`${page.where}: a ${block.lang} block is not in ${sample}. It starts with: ${lines[0] ?? "(only comments)"}`);
+    }
+  }
+}
+
 // ---- Sources ----
 
 function frontMatter(lang, file) {
@@ -246,11 +303,13 @@ function load(page, pagesOfLang) {
       if (!target) throw new Error(`${where}: no page "${key}" in this language`);
       return target.url;
     });
-  if (body.includes("{{")) throw new Error(`${where}: a placeholder was not replaced`);
+  // "{{ value }}" with spaces is the interpolation of an Angular template, in a code block.
+  if (/\{\{[^\s}]/.test(body)) throw new Error(`${where}: a placeholder was not replaced`);
   const blocks = parse(body, where);
   for (const block of blocks) {
     if (block.type === "figure" && !FIGURES[block.name]) throw new Error(`${where}: no figure "${block.name}"`);
   }
+  if (page.meta.sample) checkSample(page, blocks);
 
   // Sections: every h2 opens one and must have an id, the same ids in every language.
   const sections = [];
@@ -360,7 +419,7 @@ function blockHtml(block, page) {
     case "ul":
       return `<ul>\n${block.items.map((item) => `<li>${inlineHtml(item)}</li>`).join("\n")}\n</ul>`;
     case "code":
-      return `<pre><code class="language-${block.lang === "cjs" ? "js" : block.lang}">${esc(block.text)}</code></pre>`;
+      return `<pre><code class="language-${["cjs", "mjs"].includes(block.lang) ? "js" : block.lang}">${esc(block.text)}</code></pre>`;
     case "table": {
       const rowHeads = block.head[0] === "";
       const head = block.head
@@ -443,7 +502,7 @@ function structuredData(page) {
     url: home.url,
     codeRepository: REPO,
     programmingLanguage: ["Rust", "TypeScript", "JavaScript", ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
-    runtimePlatform: ["Node.js", "Rust", ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
+    runtimePlatform: ["Node.js", "Web browsers (WebAssembly)", "Rust", ...(PYTHON ? ["Python"] : []), ...(JAVA ? ["Java"] : [])],
     license: "https://www.apache.org/licenses/LICENSE-2.0",
     version,
     dateModified: date,
@@ -611,7 +670,7 @@ ${guidesHtml(page)}
 const plainMarkdown = (page) =>
   page.body
     .replace(/ \{#[a-z0-9-]+\}$/gm, "")
-    .replace(/^```cjs$/gm, "```js")
+    .replace(/^```(cjs|mjs)$/gm, "```js")
     .replace(/^!\[([^\]]+)\]\(figure:([a-z0-9-]+)\)$/gm, (_, caption, name) => {
       const { path, description } = figure(name, page.lang);
       return `![${caption}](${SITE}${path})\n\n${LANGS[page.lang].figure}: ${description}`;
@@ -647,7 +706,7 @@ ${facts.items.map((item) => `- ${item}`).join("\n")}
 - [Full documentation as Markdown](${SITE}llms-full.txt): the library documentation and every guide in one file
 - [Documentation site, English](${SITE}): install, examples, API, sizes and FAQ
 - [Documentation site, Spanish](${SITE}es/): the same content in Spanish
-- [Node.js guide](${REPO}/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript, error codes, upgrade notes
+- [Node.js and browser guide](${REPO}/blob/main/packages/pqc-vault/README.md): usage from JavaScript and TypeScript in Node.js and in a web page, error codes, upgrade notes
 - [Rust guide](${REPO}/blob/main/crates/pqc-vault-core/README.md): usage from Rust, with recipes
 ${PYTHON ? `- [Python guide](${REPO}/blob/main/crates/pqc-vault-py/README.md): usage from Python, error classes, threads and asyncio\n` : ""}${JAVA ? `- [Java guide](${REPO}/blob/main/packages/pqc-vault-java/README.md): usage from Java, exception classes, the native library\n` : ""}- [Rust API reference](${DOCS_RS}): every function and type of the crate
 

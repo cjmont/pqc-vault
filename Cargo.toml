@@ -5,12 +5,13 @@ members = [
     "crates/pqc-vault-napi",
     "crates/pqc-vault-py",
     "crates/pqc-vault-jni",
+    "crates/pqc-vault-wasm",
 ]
 # Fuzz targets: their own workspace, built with nightly (see fuzz/README.md).
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["carlosmontanor"]

@@ -43,6 +43,8 @@ jobs:
         run: cargo clippy -p pqc-vault-py --all-targets --features test-hooks --locked -- -D warnings
       - name: Clippy (Java binding, with test hooks)
         run: cargo clippy -p pqc-vault-jni --all-targets --features test-hooks --locked -- -D warnings
+      - name: Clippy (WebAssembly binding, with test hooks)
+        run: cargo clippy -p pqc-vault-wasm --all-targets --features test-hooks --locked -- -D warnings
       - name: Crate, npm packages and lockfile carry the same version
         run: node scripts/check-versions.mjs
       - name: The documentation site and the README sections match their sources
@@ -117,8 +119,29 @@ jobs:
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm audit --omit=dev
 
+  # The WebAssembly module with the function that makes it panic, for the
+  # tests below. The module a release publishes is built in build.yml.
+  wasm:
+    name: WebAssembly module (test hooks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/wasm-module
+        with:
+          test-hooks: "true"
+      - name: Upload the module
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wasm-module-test-hooks
+          path: ${{ env.PACKAGE_DIR }}/src/wasm/
+          if-no-files-found: error
+          retention-days: 1
+
   node:
     name: Node ${{ matrix.node }} (${{ matrix.os }})
+    needs: wasm
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -153,12 +176,27 @@ jobs:
       - name: Build native addon (debug, test hooks)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:rust:test
+      - name: The WebAssembly module of "pqc-vault/web"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wasm-module-test-hooks
+          path: ${{ env.PACKAGE_DIR }}/src/wasm
       - name: Build TypeScript (ESM + CJS + d.ts)
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm run build:ts
       - name: Node integration tests
         working-directory: ${{ env.PACKAGE_DIR }}
         run: npm test
+      # Once is enough: a panic inside a real browser. The three browsers run
+      # the whole suite against the module a release publishes, in build.yml.
+      - name: A panic inside a browser
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        working-directory: ${{ env.PACKAGE_DIR }}
+        env:
+          BROWSERS: chromium
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - name: Example
         run: node examples/protect-pii.mjs
       - name: The Node examples of the documentation site run

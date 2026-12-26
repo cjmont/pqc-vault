@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Installs pqc-vault into an empty project, the way a user would, and uses it
-// through both entry points (ESM and CommonJS).
+// through both entry points (ESM and CommonJS), natively and through the
+// WebAssembly entry ("pqc-vault/web"), which must read what the native one
+// writes and the other way round.
 //
 // After a release, from the npm registry:
 //
@@ -44,9 +46,11 @@ const checks = `
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as esm from "pqc-vault";
+import * as webEsm from "pqc-vault/web";
 
 const require = createRequire(import.meta.url);
 const cjs = require("pqc-vault");
+const webCjs = require("pqc-vault/web");
 const expected = process.argv[2];
 assert.equal(require("pqc-vault/package.json").version, expected);
 
@@ -79,6 +83,26 @@ for (const [name, vault] of [["esm", esm], ["cjs", cjs]]) {
     await vault.verify(Buffer.from("tampered"), signature, signer.publicKey, { context }),
     false,
   );
+  console.log("ok " + name);
+}
+for (const [name, web] of [["web esm", webEsm], ["web cjs", webCjs]]) {
+  assert.equal("__testPanic" in web, false);
+  const { publicKey, secretKey } = await web.generateKeypair();
+  assert.equal(Buffer.isBuffer(publicKey), false, "pqc-vault/web resolves to plain Uint8Arrays");
+  const data = Buffer.from("WebAssembly, installed from the registry: " + name);
+  const aad = Buffer.from("record-42");
+
+  const sealed = await web.seal(data, publicKey, { aad });
+  assert.deepEqual(await esm.open(sealed, secretKey, { aad }), data);
+  assert.deepEqual(Buffer.from(await web.open(await esm.seal(data, publicKey, { aad }), secretKey, { aad })), data);
+  await assert.rejects(web.open(sealed, secretKey), { code: "ERR_PQC_DECRYPTION_FAILED" });
+
+  const signer = await web.generateSigningKeypair();
+  const context = Buffer.from("smoke");
+  const signature = await web.sign(data, signer.secretKey, { context });
+  assert.equal(await esm.verify(data, signature, signer.publicKey, { context }), true);
+  assert.equal(await web.verify(data, await esm.sign(data, signer.secretKey, { context }), signer.publicKey, { context }), true);
+  assert.equal(await web.verify(data, signature, signer.publicKey), false);
   console.log("ok " + name);
 }
 console.log("pqc-vault " + expected + " works on " + process.platform + "-" + process.arch);

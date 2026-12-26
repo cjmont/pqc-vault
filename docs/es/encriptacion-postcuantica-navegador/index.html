@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación postcuántica en el navegador: guía JavaScript</title>
+<meta name="description" content="Cifra y verifica en el navegador con criptografía postcuántica. ML-KEM-768 y ML-DSA-65 como WebAssembly, sin configuración, para React, Angular, Vue o JavaScript.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación postcuántica en el navegador: guía JavaScript">
+<meta property="og:description" content="Cifra y verifica en el navegador con criptografía postcuántica. ML-KEM-768 y ML-DSA-65 como WebAssembly, sin configuración, para React, Angular, Vue o JavaScript.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, el navegador, Python, Java y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Web browsers (WebAssembly)",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.3.0",
+   "dateModified": "2026-12-26",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "WebAssembly",
+    "browser",
+    "React",
+    "Angular",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/#article",
+   "headline": "Encriptación postcuántica en el navegador con JavaScript y WebAssembly",
+   "description": "Cifra y verifica en el navegador con criptografía postcuántica. ML-KEM-768 y ML-DSA-65 como WebAssembly, sin configuración, para React, Angular, Vue o JavaScript.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/",
+   "datePublished": "2026-12-26",
+   "dateModified": "2026-12-26",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "WebAssembly",
+    "sameAs": "https://en.wikipedia.org/wiki/WebAssembly"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Puedo usar ML-KEM en el navegador?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. pqc-vault/web da a una página web cifrado híbrido con X25519 y ML-KEM-768, como WebAssembly. Llama a seal(datos, clavePublica) para cifrar y a open(sellado, claveSecreta) para descifrar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿La API Web Crypto soporta algoritmos postcuánticos?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En algunos navegadores. MDN indica que ML-KEM está en crypto.subtle en Chrome desde la versión 155. En las pruebas de esta librería, Chromium 161 crea claves ML-KEM-768 y ML-DSA-65, y Firefox 162 y WebKit 27.2 responden que la operación no está soportada. Una página que tiene que funcionar en todos los navegadores sigue necesitando una librería."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Tengo que servir un archivo .wasm o llamar a init()?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. El WebAssembly está dentro del módulo de JavaScript y arranca en la primera llamada. No hay ningún archivo que copiar ni ningún plugin del empaquetador."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿La criptografía en WebAssembly es segura frente a ataques de tiempo?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Tiene menos garantías que el código nativo. Las librerías que hay debajo están escritas para evitar tiempos que dependan de los secretos, pero cada navegador vuelve a compilar el WebAssembly y nadie comprueba el resultado. Una página, además, comparte la máquina con otras páginas. Es un motivo más para usar el navegador para cifrar y verificar con claves públicas, donde no hay ningún secreto que filtrar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Basta Web Crypto con ML-KEM para cifrar datos?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Da la primitiva. Para cifrar datos todavía hay que combinar ML-KEM con un intercambio clásico, derivar la clave, dar formato al mensaje y validar las entradas. pqc-vault es esa construcción, y escribe el mismo formato en el navegador y en el servidor."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puede una página descifrar lo que cifró un servidor?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. Los bytes son los mismos en todos los paquetes de pqc-vault: Node.js, el navegador, Python, Java y Rust leen los mensajes sellados y las firmas de los demás."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Qué navegadores necesita?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Un navegador con WebAssembly y DecompressionStream. MDN indica que DecompressionStream está en Chrome desde la versión 80, en Firefox desde la 113 y en Safari desde la 16.4. Las pruebas se ejecutan en Chromium, Firefox y WebKit."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación postcuántica en el navegador con JavaScript y WebAssembly",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-navegador/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-browser/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación postcuántica en el navegador con JavaScript y WebAssembly</h1>
+<p class="tagline">ML-KEM y ML-DSA en una página web: un import, ninguna configuración y los mismos bytes que en el servidor.</p>
+<p class="meta">Actualizado <time datetime="2026-12-26">2026-12-26</time> · pqc-vault 0.3.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#what">Qué es</a></li>
+<li><a href="#install">Instalación y primer ejemplo</a></li>
+<li><a href="#entries">Dos entradas, un formato</a></li>
+<li><a href="#bytes">Texto, base64 y bytes</a></li>
+<li><a href="#sign">Firmar y verificar</a></li>
+<li><a href="#loading">Cómo se carga</a></li>
+<li><a href="#errors">Errores</a></li>
+<li><a href="#security">Qué cambia en un navegador</a></li>
+<li><a href="#performance">Tamaño y velocidad</a></li>
+<li><a href="#frameworks">Frameworks</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="what">
+<h2>Qué es</h2>
+<p><code>pqc-vault/web</code> es la entrada para navegador del paquete npm pqc-vault. Cifra con X25519 y ML-KEM-768 a la vez y firma con Ed25519 y ML-DSA-65 a la vez, la misma construcción híbrida que los paquetes de Node.js, Python, Java y Rust. Es el mismo código Rust, compilado a WebAssembly.</p>
+<p>La API Web Crypto de los navegadores está incorporando ML-KEM y ML-DSA, y todavía no en todos. En las pruebas de esta librería, Chromium 161 crea claves ML-KEM-768 y ML-DSA-65 con <code>crypto.subtle</code>, y Firefox 162 y WebKit 27.2 responden que la operación no está soportada. Una página que tiene que funcionar en todos los navegadores trae su propia implementación. Esta entrada es eso, con tres propiedades: nada que configurar, la misma API que en el servidor y los mismos bytes, de modo que lo que sella una página lo abre un servidor.</p>
+</section>
+
+<section id="install">
+<h2>Instalación y primer ejemplo</h2>
+<pre><code class="language-bash">npm install pqc-vault</code></pre>
+<p>Importa desde <code>pqc-vault/web</code>. Todas las funciones son asíncronas y trabajan con <code>Uint8Array</code>:</p>
+<pre><code class="language-js">import { generateKeypair, open, seal } from &quot;pqc-vault/web&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+console.log(publicKey.length, secretKey.length); // 1222 2438
+
+const texto = new TextEncoder().encode(&quot;IBAN ES91 2100 0418 4502 0005 1332&quot;);
+const aad = new TextEncoder().encode(&quot;clientes/842&quot;);
+
+const sellado = await seal(texto, publicKey, { aad });
+console.log(sellado.length - texto.length); // 1155
+
+const abierto = await open(sellado, secretKey, { aad });
+console.log(new TextDecoder().decode(abierto)); // IBAN ES91 2100 0418 4502 0005 1332</code></pre>
+<p>El ejemplo crea las dos claves en el mismo sitio para enseñar las llamadas. En una página real la clave secreta se queda en el servidor: mira <a href="#security">qué cambia en un navegador</a>. El mismo archivo se ejecuta en un navegador, en un web worker y en Node.js 20 o posterior.</p>
+</section>
+
+<section id="entries">
+<h2>Dos entradas, un formato</h2>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col"><code>pqc-vault</code></th><th scope="col"><code>pqc-vault/web</code></th></tr></thead>
+<tbody>
+<tr><th scope="row">Dónde se ejecuta</th><td>Node.js 20 y posteriores</td><td>Navegadores, web workers, Node.js</td></tr>
+<tr><th scope="row">Qué es</th><td>Un módulo nativo</td><td>WebAssembly dentro del módulo de JavaScript</td></tr>
+<tr><th scope="row">Devuelve</th><td><code>Buffer</code></td><td><code>Uint8Array</code></td></tr>
+<tr><th scope="row">Acepta</th><td><code>Buffer</code> o <code>Uint8Array</code></td><td><code>Uint8Array</code></td></tr>
+<tr><th scope="row">Funciones, opciones y códigos de error</th><td>Los mismos</td><td>Los mismos</td></tr>
+<tr><th scope="row">Mensajes sellados, claves y firmas</th><td>Los mismos bytes</td><td>Los mismos bytes</td></tr>
+</tbody>
+</table></div>
+<p>Un servidor sella con la entrada nativa y una página abre con la entrada web, o al revés:</p>
+<pre><code class="language-js">import { generateKeypair, seal } from &quot;pqc-vault&quot;;
+import { open } from &quot;pqc-vault/web&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const sellado = await seal(Buffer.from(&quot;desde el servidor&quot;), publicKey);
+
+const abierto = await open(sellado, secretKey);
+console.log(abierto instanceof Uint8Array, Buffer.isBuffer(abierto)); // true false
+console.log(new TextDecoder().decode(abierto)); // desde el servidor</code></pre>
+<p>Las dos entradas tienen nombres distintos a propósito. Si un bundle para el navegador importa <code>pqc-vault</code>, se compila, y las funciones fallan con <code>ERR_PQC_UNSUPPORTED</code> y un mensaje que nombra <code>pqc-vault/web</code>. No se intercambian en silencio porque <code>Buffer</code> y <code>Uint8Array</code> se comportan distinto, por ejemplo en <code>toString()</code>.</p>
+</section>
+
+<section id="bytes">
+<h2>Texto, base64 y bytes</h2>
+<p>Un navegador no tiene <code>Buffer</code>. El texto se convierte en bytes con <code>TextEncoder</code> y vuelve con <code>TextDecoder</code>. Para guardar una clave o un mensaje sellado como texto, estas dos funciones convierten a base64 y de vuelta en todos los navegadores:</p>
+<pre><code class="language-js">import { generateKeypair, publicKeyFromSecret } from &quot;pqc-vault/web&quot;;
+
+const toBase64 = (bytes) =&gt; btoa(Array.from(bytes, (byte) =&gt; String.fromCharCode(byte)).join(&quot;&quot;));
+const fromBase64 = (text) =&gt; Uint8Array.from(atob(text), (char) =&gt; char.charCodeAt(0));
+
+const { publicKey, secretKey } = await generateKeypair();
+const guardada = toBase64(secretKey);
+console.log(guardada.length); // 3252
+
+// La clave pública siempre se puede recalcular a partir de la clave secreta.
+const otraVez = await publicKeyFromSecret(fromBase64(guardada));
+console.log(toBase64(otraVez) === toBase64(publicKey)); // true</code></pre>
+<p>Para enviar bytes sellados, pásalos a <code>fetch</code> como cuerpo con el tipo de contenido <code>application/octet-stream</code>. Para recibirlos, lee la respuesta con <code>arrayBuffer()</code> y envuélvela en un <code>Uint8Array</code>.</p>
+</section>
+
+<section id="sign">
+<h2>Firmar y verificar</h2>
+<p>Lo habitual es que una página verifique: un recibo, una configuración firmada, una descarga. El contexto dice para qué es la firma, y una firma hecha para un contexto no se verifica con otro.</p>
+<pre><code class="language-js">import { generateSigningKeypair, sign, verify } from &quot;pqc-vault/web&quot;;
+
+const { publicKey, secretKey } = await generateSigningKeypair();
+const mensaje = new TextEncoder().encode(&quot;versión 4.2.0&quot;);
+const contexto = new TextEncoder().encode(&quot;ejemplo/versiones/v1&quot;);
+
+const firma = await sign(mensaje, secretKey, { context: contexto });
+console.log(firma.length); // 3379
+
+console.log(await verify(mensaje, firma, publicKey, { context: contexto })); // true
+console.log(await verify(mensaje, firma, publicKey)); // false</code></pre>
+<p><code>verify</code> se resuelve con <code>false</code> cuando una firma no se verifica. No lanza una excepción, así que lee su resultado.</p>
+</section>
+
+<section id="loading">
+<h2>Cómo se carga</h2>
+<p>No hay ningún <code>init()</code> que llamar ni ningún archivo <code>.wasm</code> que servir. El WebAssembly está dentro del módulo de JavaScript, comprimido. La primera llamada lo descomprime con <code>DecompressionStream</code>, lo compila y lo ejecuta. Las siguientes lo reutilizan.</p>
+<ul>
+<li><strong>Sin configuración del empaquetador.</strong> Se compiló y se ejecutó con Vite 8, Next.js 16 (Turbopack y webpack) y Angular 22 con sus ajustes por defecto.</li>
+<li><strong>Cárgalo de forma diferida.</strong> Usa <code>import(&quot;pqc-vault/web&quot;)</code> dentro de la función que lo necesita y el empaquetador crea un chunk propio, de 291 KB (214 KB con gzip), que la página descarga en el primer uso.</li>
+<li><strong>Web workers.</strong> Impórtalo en un worker de la misma manera. Las pruebas ejecutan toda la batería dentro de uno.</li>
+<li><strong>Content-Security-Policy.</strong> Una página con una política <code>script-src</code> necesita <code>'wasm-unsafe-eval'</code> en ella. Ese valor permite WebAssembly y no permite <code>eval()</code>.</li>
+</ul>
+<p>La política que usan las pruebas:</p>
+<pre><code class="language-text">Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'</code></pre>
+</section>
+
+<section id="errors">
+<h2>Errores</h2>
+<p>Cada fallo es un <code>PqcVaultError</code> con un <code>code</code> estable y un mensaje fijo que nunca contiene claves ni datos.</p>
+<pre><code class="language-js">import { generateKeypair, open, PqcVaultError, seal } from &quot;pqc-vault/web&quot;;
+
+const { publicKey, secretKey } = await generateKeypair();
+const texto = new TextEncoder().encode(&quot;hola&quot;);
+const sellado = await seal(texto, publicKey, { aad: new TextEncoder().encode(&quot;clientes/842&quot;) });
+
+try {
+  await open(sellado, secretKey, { aad: new TextEncoder().encode(&quot;clientes/843&quot;) });
+} catch (error) {
+  console.log(error instanceof PqcVaultError, error.code); // true ERR_PQC_DECRYPTION_FAILED
+}
+
+try {
+  await open(new Uint8Array(2000), secretKey);
+} catch (error) {
+  console.log(error.code); // ERR_PQC_INVALID_CIPHERTEXT
+}</code></pre>
+<p>Los códigos son los de la entrada de Node.js, más uno que solo puede dar un navegador:</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Código</th><th scope="col">Cuándo</th></tr></thead>
+<tbody>
+<tr><td><code>ERR_PQC_INVALID_ARGUMENT</code></td><td>Un argumento tiene un tipo equivocado, por ejemplo una cadena donde se esperan bytes</td></tr>
+<tr><td><code>ERR_PQC_INVALID_KEY</code></td><td>Los bytes no son una clave del tipo esperado</td></tr>
+<tr><td><code>ERR_PQC_INVALID_CIPHERTEXT</code></td><td>Los bytes no son un mensaje sellado</td></tr>
+<tr><td><code>ERR_PQC_DECRYPTION_FAILED</code></td><td>Clave equivocada, mensaje modificado o datos asociados distintos</td></tr>
+<tr><td><code>ERR_PQC_WASM_UNAVAILABLE</code></td><td>WebAssembly no pudo arrancar: la política de la página lo prohíbe o el navegador no lo tiene. Una llamada posterior lo vuelve a intentar</td></tr>
+<tr><td><code>ERR_PQC_INTERNAL</code></td><td>Un fallo inesperado dentro de la librería. La siguiente llamada se ejecuta en una instancia nueva</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="security">
+<h2>Qué cambia en un navegador</h2>
+<p>La criptografía es la misma que en el servidor. El sitio no. Una página ejecuta código que llega de la red, junto a otros scripts, en una máquina que no controlas.</p>
+<ul>
+<li><strong>Distribuye solo claves públicas.</strong> Una página cifra hacia la clave pública del servidor y verifica las firmas del servidor. Las claves secretas se quedan en el servidor.</li>
+<li><strong>Todo lo que tiene la página lo pueden leer sus scripts.</strong> Eso incluye las claves en memoria, en <code>localStorage</code> y en IndexedDB. Si una página tiene que descifrar, crea su clave allí con <code>generateKeypair()</code> y acepta ese límite.</li>
+<li><strong>La clave llega con el código.</strong> Quien pueda cambiar los archivos que sirves puede cambiar la clave pública. Esto protege un mensaje de lo que hay entre la página y el servicio que lo abre, y no de ese servicio ni de quien controle la página.</li>
+<li><strong>Sellar no es autenticar.</strong> Cualquiera puede sellar un mensaje hacia una clave pública. Autentica a los usuarios como siempre.</li>
+<li><strong>No sustituye a HTTPS.</strong> TLS autentica al servidor que entrega la página.</li>
+</ul>
+<p>Dentro de la librería, las claves secretas y el texto sin cifrar se borran de la memoria de WebAssembly al terminar cada llamada. Lo que el motor de JavaScript haga con sus propias copias queda fuera de su alcance.</p>
+</section>
+
+<section id="performance">
+<h2>Tamaño y velocidad</h2>
+<p>Medido con pqc-vault 0.3.0 en un ordenador de sobremesa. Los tiempos cambian con la máquina.</p>
+<div class="table"><table>
+<thead><tr><td></td><th scope="col">Medido</th></tr></thead>
+<tbody>
+<tr><th scope="row">Módulo WebAssembly</th><td>660 KB, 206 KB con gzip</td></tr>
+<tr><th scope="row">Chunk de la librería en un bundle</th><td>291 KB, 214 KB con gzip</td></tr>
+<tr><th scope="row">Primera llamada en una página</th><td>de 11 a 49 ms entre Chromium 161, Firefox 162 y WebKit 27.2</td></tr>
+<tr><th scope="row"><code>seal</code> u <code>open</code> de 1 KiB</th><td>menos de 1 ms</td></tr>
+<tr><th scope="row"><code>sign</code> de 1 KiB, como WebAssembly en Node.js</th><td>1,3 ms</td></tr>
+<tr><th scope="row"><code>verify</code> de 1 KiB, como WebAssembly en Node.js</th><td>0,4 ms</td></tr>
+</tbody>
+</table></div>
+<p>En un servidor se usa la entrada nativa. La entrada web también se ejecuta en Node.js, que es como corre la mayoría de sus pruebas, y está pensada para los sitios donde no se puede cargar un módulo nativo.</p>
+</section>
+
+<section id="frameworks">
+<h2>Frameworks</h2>
+<p>Cada uno de estos tutoriales construye el mismo formulario, sellado en la página y abierto en el servidor, a partir de un proyecto de ejemplo con una prueba en un navegador real:</p>
+<ul>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/">React con Vite</a>: una acción de formulario con <code>useActionState</code> y las reglas para usarlo de forma segura</li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/">Next.js</a>: un componente de cliente que sella, un Route Handler que abre y una política con nonces</li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/">Angular</a>: un servicio, signals y <code>HttpClient</code> con cuerpos binarios</li>
+</ul>
+<p>Nada de la librería depende de un framework. Con JavaScript sin framework, Vue o Svelte, impórtala en el módulo que maneja el formulario.</p>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo usar ML-KEM en el navegador?</h3>
+<p>Sí. <code>pqc-vault/web</code> da a una página web cifrado híbrido con X25519 y ML-KEM-768, como WebAssembly. Llama a <code>seal(datos, clavePublica)</code> para cifrar y a <code>open(sellado, claveSecreta)</code> para descifrar.</p>
+<h3>¿La API Web Crypto soporta algoritmos postcuánticos?</h3>
+<p>En algunos navegadores. MDN indica que ML-KEM está en <code>crypto.subtle</code> en Chrome desde la versión 155. En las pruebas de esta librería, Chromium 161 crea claves ML-KEM-768 y ML-DSA-65, y Firefox 162 y WebKit 27.2 responden que la operación no está soportada. Una página que tiene que funcionar en todos los navegadores sigue necesitando una librería.</p>
+<h3>¿Tengo que servir un archivo .wasm o llamar a init()?</h3>
+<p>No. El WebAssembly está dentro del módulo de JavaScript y arranca en la primera llamada. No hay ningún archivo que copiar ni ningún plugin del empaquetador.</p>
+<h3>¿La criptografía en WebAssembly es segura frente a ataques de tiempo?</h3>
+<p>Tiene menos garantías que el código nativo. Las librerías que hay debajo están escritas para evitar tiempos que dependan de los secretos, pero cada navegador vuelve a compilar el WebAssembly y nadie comprueba el resultado. Una página, además, comparte la máquina con otras páginas. Es un motivo más para usar el navegador para cifrar y verificar con claves públicas, donde no hay ningún secreto que filtrar.</p>
+<h3>¿Basta Web Crypto con ML-KEM para cifrar datos?</h3>
+<p>Da la primitiva. Para cifrar datos todavía hay que combinar ML-KEM con un intercambio clásico, derivar la clave, dar formato al mensaje y validar las entradas. pqc-vault es esa construcción, y escribe el mismo formato en el navegador y en el servidor.</p>
+<h3>¿Puede una página descifrar lo que cifró un servidor?</h3>
+<p>Sí. Los bytes son los mismos en todos los paquetes de pqc-vault: Node.js, el navegador, Python, Java y Rust leen los mensajes sellados y las firmas de los demás.</p>
+<h3>¿Qué navegadores necesita?</h3>
+<p>Un navegador con WebAssembly y <code>DecompressionStream</code>. MDN indica que <code>DecompressionStream</code> está en Chrome desde la versión 80, en Firefox desde la 113 y en Safari desde la 16.4. Las pruebas se ejecutan en Chromium, Firefox y WebKit.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a>: la API completa, los tamaños y los códigos de error</li>
+<li><a href="https://www.npmjs.com/package/pqc-vault">pqc-vault en npm</a></li>
+<li><a href="https://github.com/cjmont/pqc-vault/tree/main/examples">Proyectos de ejemplo</a> para React, Next.js y Angular</li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/WebAssembly">WebAssembly</a></li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src">Content-Security-Policy: script-src</a></li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream">DecompressionStream</a></li>
+<li>MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto">SubtleCrypto</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</a></li>
+<li>NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: Module-Lattice-Based Digital Signature Standard</a></li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-angular/">Encriptación postcuántica en Angular: un servicio que cifra en el navegador</a><span>Un servicio de Angular que cifra lo que escribe el usuario antes de que salga de la página, con signals, HttpClient y un chunk diferido.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/">Cómo cifrar un archivo en Java con criptografía postcuántica</a><span>De un archivo en disco a una copia cifrada que solo puede abrir quien tiene la clave secreta.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/">Rotación de claves en Java: identificadores de clave y recifrado</a><span>Cómo cambiar una clave de cifrado mientras el servicio sigue funcionando, con un ejemplo completo en Java.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">ML-DSA en Java: cómo firmar y verificar con ML-DSA-65</a><span>Firmas digitales postcuánticas en Java, de la primera firma a un webhook que puedes verificar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/">ML-KEM en Java: cómo cifrar datos con ML-KEM-768</a><span>Qué te da ML-KEM, qué no te da, y un ejemplo completo en Java que cifra con ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">Encriptación postcuántica en Java 8, 11, 17 y 21</a><span>Qué versiones de Java tienen ML-KEM y ML-DSA, cómo comprobar la que usas y cómo cifrar en cualquiera de ellas.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos</a><span>Un servicio Spring Boot que guarda datos personales cifrados con criptografía postcuántica, archivo por archivo.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nextjs/">Encriptación postcuántica en Next.js: sellar en el navegador, abrir en un Route Handler</a><span>Qué parte de una aplicación Next.js cifra, qué parte descifra y los tres ajustes que hacen que compile.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">Encriptación postcuántica en Python: tutorial paso a paso</a><span>De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-react/">Encriptación postcuántica en React: cifrar un formulario en el navegador de forma segura</a><span>Cómo un componente de React cifra lo que escribe el usuario antes de que salga de la página, y las reglas que lo mantienen seguro.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

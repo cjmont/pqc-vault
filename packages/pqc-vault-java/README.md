@@ -25,14 +25,14 @@ Maven:
 <dependency>
   <groupId>io.github.cjmont</groupId>
   <artifactId>pqc-vault</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.cjmont:pqc-vault:0.2.0")
+implementation("io.github.cjmont:pqc-vault:0.3.0")
 ```
 
 Java 8 o superior. Un solo JAR, sin dependencias. No compila nada en tu

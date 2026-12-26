@@ -1,0 +1,57 @@
+name: Build the WebAssembly module
+description: >-
+  Compiles crates/pqc-vault-wasm and writes packages/pqc-vault/src/wasm/, the
+  module that the "pqc-vault/web" entry is built from. For Linux x64 runners;
+  what it writes is the same on every platform, so the other jobs download it.
+
+inputs:
+  test-hooks:
+    description: Compile in the function that makes the module panic (never for a release).
+    default: "false"
+  use-cache:
+    description: Restore the Rust build cache.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      if: inputs.use-cache == 'true'
+      with:
+        key: wasm
+    # The CLI that writes the JavaScript glue has to be the version of the
+    # wasm-bindgen crate in Cargo.lock: the binary of that release, checked
+    # against the hash below. A new version in Cargo.lock needs its hash here.
+    - name: wasm-bindgen CLI of the version in Cargo.lock
+      shell: bash
+      env:
+        VERSION: "0.2.131"
+        SHA256: 98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862
+      run: |
+        locked=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+        if [ "$locked" != "$VERSION" ]; then
+          echo "::error::Cargo.lock has wasm-bindgen $locked and this action installs $VERSION: update VERSION and SHA256 in .github/actions/wasm-module/action.yml"
+          exit 1
+        fi
+        name="wasm-bindgen-$VERSION-x86_64-unknown-linux-musl"
+        curl --fail --silent --show-error --location --retry 3 \
+          --output "$RUNNER_TEMP/$name.tar.gz" \
+          "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$VERSION/$name.tar.gz"
+        echo "$SHA256  $RUNNER_TEMP/$name.tar.gz" | sha256sum --check
+        tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+        echo "WASM_BINDGEN=$RUNNER_TEMP/$name/wasm-bindgen" >> "$GITHUB_ENV"
+    - name: Compile to WebAssembly and write the module
+      shell: bash
+      working-directory: packages/pqc-vault
+      env:
+        TEST_HOOKS: ${{ inputs.test-hooks }}
+      run: |
+        if [ "$TEST_HOOKS" = "true" ]; then
+          node scripts/build-wasm.mjs --test-hooks
+        else
+          node scripts/build-wasm.mjs
+        fi

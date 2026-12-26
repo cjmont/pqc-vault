@@ -8,7 +8,46 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+0.3.0 adds the browser. Nothing changes in what is written or read: sealed
+messages, keys and signatures are the ones of 0.2.0, in every language, and
+the crate, the Python package and the Java package carry the same code as
+their 0.2.0 with the new version number.
+
 ### Added
+
+- `pqc-vault/web` in the npm package: the same Rust core compiled to
+  WebAssembly, for browsers, web workers and any JavaScript runtime with
+  WebAssembly. It has the functions, options and error codes of the Node entry
+  and reads and writes the same bytes. Every function is asynchronous and
+  resolves to a plain `Uint8Array`.
+  - Nothing to configure: no `init()` call, no `.wasm` file to serve and no
+    bundler plugin. The WebAssembly travels inside the JavaScript, compressed,
+    and starts on the first call. Built and run with Vite 8, Next.js 16
+    (Turbopack and webpack) and Angular 22.
+  - A page with a Content-Security-Policy needs `'wasm-unsafe-eval'` in
+    `script-src`. Without it, or where WebAssembly does not exist, calls
+    reject with the new code `ERR_PQC_WASM_UNAVAILABLE`, and a later call tries
+    again.
+  - Secret keys and plain text are wiped from the WebAssembly memory when a
+    call ends. If the core ever stops unexpectedly, the call rejects with
+    `ERR_PQC_INTERNAL` and the next call runs on a new instance.
+  - The module adds 291 KB to a bundle (214 KB gzipped) as a chunk of its own
+    when it is imported lazily.
+- In a bundle built for the browser, `import ... from "pqc-vault"` now resolves
+  to a small module whose functions reject with `ERR_PQC_UNSUPPORTED` and a
+  message that names `pqc-vault/web`, instead of failing to load a native
+  addon. The two entries are not swapped silently because the Node entry
+  returns `Buffer` and the web entry returns `Uint8Array`.
+- Sample projects with their own tests in a real browser: `examples/react`
+  (Vite), `examples/nextjs` (App Router) and `examples/angular`. Each encrypts
+  a form in the page to the server's public key, opens it on the server with
+  the native entry and verifies a signed receipt in the page.
+- Tests of the web entry: the same suite under Node and inside Chromium,
+  Firefox and WebKit, in a page with the recommended policy, in a page with a
+  policy that forbids WebAssembly, and in a web worker. Each browser also
+  exchanges messages and signatures with the native entry in both directions.
 
 - A Python package, `pqc-vault` (imported as `pqc_vault`), in
   `crates/pqc-vault-py`: a PyO3 binding over the same core as the crate and the
@@ -34,8 +73,20 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
   reproducible: the JAR that is signed is byte for byte the one that was
   tested. Published on Maven Central as `io.github.cjmont:pqc-vault` 0.2.0.
 
+### Changed
+
+- The Node entry of the npm package shares its argument checks and its error
+  type with the web entry. Its behaviour is the one of 0.2.0.
+- Next.js: a server route that imports `pqc-vault` needs
+  `serverExternalPackages: ["pqc-vault"]` in `next.config`, because the entry
+  loads a native addon. This was already the case with 0.2.0 and is now
+  documented and covered by the Next.js sample.
+
 ### Documentation
 
+- Four tutorials in English and Spanish: post-quantum encryption in the
+  browser, in React, in Next.js and in Angular. The files they show are
+  compared with the sample projects on every build of the site.
 - Six more Java tutorials, each in English and Spanish: ML-KEM in Java, ML-DSA
   in Java, encrypting a file (in one call, in parts for a large file, and
   signed), encrypting a database column in Spring Boot, post-quantum
@@ -297,7 +348,8 @@ Crate only (crates.io); no code change.
 - Release pipeline with multi-platform prebuilds, **npm provenance** (SLSA), and
   **cosign** keyless signing of prebuilt binaries.
 
-[Unreleased]: https://github.com/cjmont/pqc-vault/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cjmont/pqc-vault/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cjmont/pqc-vault/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cjmont/pqc-vault/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/cjmont/pqc-vault/compare/v0.1.1...v0.1.5
 [0.1.4]: https://crates.io/crates/pqc-vault/0.1.4

@@ -12,6 +12,9 @@ packages/*/dist/
 packages/*/*.node
 packages/*/npm/*/*.node
 
+# the WebAssembly module of "pqc-vault/web", written by scripts/build-wasm.mjs
+packages/*/src/wasm/
+
 # misc
 *.log
 .DS_Store
