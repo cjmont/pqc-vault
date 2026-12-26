@@ -110,7 +110,7 @@
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.0.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "playwright": "^1.66.1",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0"
