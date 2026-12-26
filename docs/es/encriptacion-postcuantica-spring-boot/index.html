@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encriptación postcuántica en Spring Boot: columnas JPA</title>
+<meta name="description" content="Cifra columnas de la base de datos en Spring Boot con X25519 y ML-KEM-768: claves desde la configuración, un servicio, un conversor JPA y una prueba, de un proyecto real.">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="carlosmontanor">
+<link rel="canonical" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">
+<link rel="alternate" hreflang="en" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">
+<link rel="alternate" hreflang="es" href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">
+<link rel="alternate" hreflang="x-default" href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">
+<link rel="alternate" type="text/markdown" href="https://cjmont.github.io/pqc-vault/es/llms-full.txt" title="Markdown">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="pqc-vault">
+<meta property="og:title" content="Encriptación postcuántica en Spring Boot: columnas JPA">
+<meta property="og:description" content="Cifra columnas de la base de datos en Spring Boot con X25519 y ML-KEM-768: claves desde la configuración, un servicio, un conversor JPA y una prueba, de un proyecto real.">
+<meta property="og:url" content="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="theme-color" content="#0b6b63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fbfcfc;--fg:#16202a;--muted:#55636f;--line:#d9e0e4;--soft:#eef3f4;--accent:#0b6b63;--code:#f1f5f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--fg:#e6edf0;--muted:#9aa9b3;--line:#27333b;--soft:#162026;--accent:#5fd0c2;--code:#141d22}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:52rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{left:1rem;top:1rem;background:var(--bg);padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px}
+header{border-bottom:1px solid var(--line);padding:1.25rem 0 1.75rem;background:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;font-size:.95rem}
+.top a.home{font-weight:650;text-decoration:none}
+h1{font-size:2.2rem;line-height:1.15;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.tagline{font-size:1.2rem;margin:.6rem 0 1rem;max-width:40rem;text-wrap:pretty}
+.meta{margin:0;color:var(--muted);font-size:.95rem}
+nav{border-bottom:1px solid var(--line);padding:.9rem 0;font-size:.95rem}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+nav li{margin:0}
+section{padding-top:1rem}
+h2{font-size:1.55rem;line-height:1.25;margin:2.2rem 0 .8rem;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.35;margin:1.8rem 0 .5rem}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.3rem}
+li{margin:.35rem 0}
+code{font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0;font-size:.86rem;line-height:1.55}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left;vertical-align:top}
+thead th{background:var(--soft)}
+figure{margin:1.6rem 0}
+.figure{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.figure img{display:block;width:100%;min-width:34rem;height:auto}
+figcaption{margin-top:.5rem;color:var(--muted);font-size:.92rem}
+.guides{list-style:none;padding:0}
+.guides li{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0}
+.guides a{font-weight:650}
+.guides span{display:block;color:var(--muted);font-size:.95rem}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:40rem){body{font-size:16px}h1{font-size:1.75rem}}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cjmont.github.io/pqc-vault/#website",
+   "url": "https://cjmont.github.io/pqc-vault/",
+   "name": "pqc-vault",
+   "inLanguage": [
+    "en",
+    "es"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cjmont.github.io/pqc-vault/#software",
+   "name": "pqc-vault",
+   "description": "Librería de código abierto que cifra con X25519 + ML-KEM-768 y firma con Ed25519 + ML-DSA-65. Una API pequeña para Node.js, Python, Java y Rust, sobre libcrux.",
+   "url": "https://cjmont.github.io/pqc-vault/es/",
+   "codeRepository": "https://github.com/cjmont/pqc-vault",
+   "programmingLanguage": [
+    "Rust",
+    "TypeScript",
+    "JavaScript",
+    "Python",
+    "Java"
+   ],
+   "runtimePlatform": [
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ],
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "version": "0.2.0",
+   "dateModified": "2026-12-25",
+   "isAccessibleForFree": true,
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "sameAs": [
+    "https://github.com/cjmont/pqc-vault",
+    "https://www.npmjs.com/package/pqc-vault",
+    "https://crates.io/crates/pqc-vault",
+    "https://docs.rs/pqc-vault",
+    "https://pypi.org/project/pqc-vault/",
+    "https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault"
+   ],
+   "keywords": [
+    "post-quantum cryptography",
+    "post-quantum encryption",
+    "hybrid encryption",
+    "ML-KEM-768",
+    "ML-DSA-65",
+    "X25519",
+    "Ed25519",
+    "AES-256-GCM",
+    "FIPS 203",
+    "FIPS 204",
+    "harvest now, decrypt later",
+    "Node.js",
+    "Rust",
+    "Python",
+    "Java"
+   ]
+  },
+  {
+   "@type": "TechArticle",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/#article",
+   "headline": "Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos",
+   "description": "Cifra columnas de la base de datos en Spring Boot con X25519 y ML-KEM-768: claves desde la configuración, un servicio, un conversor JPA y una prueba, de un proyecto real.",
+   "inLanguage": "es",
+   "url": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/",
+   "mainEntityOfPage": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "author": {
+    "@type": "Person",
+    "name": "carlosmontanor",
+    "url": "https://github.com/cjmont"
+   },
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "image": [
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
+   ],
+   "about": {
+    "@type": "Thing",
+    "name": "Spring Boot",
+    "sameAs": "https://en.wikipedia.org/wiki/Spring_Boot"
+   },
+   "mentions": {
+    "@id": "https://cjmont.github.io/pqc-vault/#software"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/#faq",
+   "inLanguage": "es",
+   "isPartOf": {
+    "@id": "https://cjmont.github.io/pqc-vault/#website"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "¿Cómo cifro una columna de la base de datos en Spring Boot?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Escribe un AttributeConverter\u003cString, byte[]> de JPA que llame a PqcVault.seal en convertToDatabaseColumn y a PqcVault.open en convertToEntityAttribute, y nómbralo en el campo con @Convert. Dale a la columna la longitud del texto más 1155 bytes."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Puedo buscar u ordenar por una columna cifrada?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Cada cifrado del mismo valor da bytes distintos. Para búsquedas exactas, guarda en otra columna un hash con clave del valor (un HMAC con una clave aparte) y consulta por ella."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Dónde guardo las claves en Spring Boot?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En un gestor de secretos, entregadas a la aplicación como variables de entorno o mediante tu servidor de configuración. Nunca en el application.properties del repositorio. La clave pública no es secreta, pero tenerla en la configuración permite rotar las dos juntas."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Funciona con Spring Boot 3?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. El proyecto de ejemplo de esta página pasa sus pruebas con Spring Boot 4.2.1 y con Spring Boot 3.5.16. Los dos usan los paquetes jakarta.persistence, así que el código es el mismo."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿La librería nativa funciona en un JAR ejecutable de Spring Boot y en Docker?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. La librería se carga desde el JAR anidado, y el JAR lleva compilaciones para Linux con glibc y con musl, macOS y Windows, en x64 y arm64."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "¿Los datos están seguros frente a las computadoras cuánticas?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La clave se acuerda con X25519 y ML-KEM-768 juntos, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer una columna."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "pqc-vault",
+     "item": "https://cjmont.github.io/pqc-vault/es/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos",
+     "item": "https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-spring-boot/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header>
+<div class="wrap">
+<p class="top"><a class="home" href="https://cjmont.github.io/pqc-vault/es/">pqc-vault</a> <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/" hreflang="en" lang="en">English</a></p>
+<h1>Encriptación postcuántica en Spring Boot: cifrar columnas de la base de datos</h1>
+<p class="tagline">Un servicio Spring Boot que guarda datos personales cifrados con criptografía postcuántica, archivo por archivo.</p>
+<p class="meta">Actualizado <time datetime="2026-12-25">2026-12-25</time> · pqc-vault 0.2.0 · <a href="https://github.com/cjmont/pqc-vault">GitHub</a> · <a href="https://www.npmjs.com/package/pqc-vault">npm</a> · <a href="https://crates.io/crates/pqc-vault">crates.io</a> · <a href="https://pypi.org/project/pqc-vault/">PyPI</a> · <a href="https://central.sonatype.com/artifact/io.github.cjmont/pqc-vault">Maven Central</a> · <a href="https://docs.rs/pqc-vault">docs.rs</a></p>
+</div>
+</header>
+<nav aria-label="Contenido">
+<div class="wrap">
+<ul>
+<li><a href="#goal">Qué vas a construir</a></li>
+<li><a href="#install">Paso 1: añadir la dependencia</a></li>
+<li><a href="#keys">Paso 2: crear las claves y configurarlas</a></li>
+<li><a href="#service">Paso 3: un servicio que cifra y descifra</a></li>
+<li><a href="#converter">Paso 4: cifrar una columna con un conversor JPA</a></li>
+<li><a href="#bind">Paso 5: ligar un valor a su fila</a></li>
+<li><a href="#test">Paso 6: probarlo</a></li>
+<li><a href="#run">Ejecutarlo</a></li>
+<li><a href="#production">Antes de producción</a></li>
+<li><a href="#faq">Preguntas frecuentes</a></li>
+<li><a href="#sources">Fuentes</a></li>
+<li><a href="#guides">Guías</a></li>
+</ul>
+</div>
+</nav>
+<main id="main" class="wrap">
+<section id="goal">
+<h2>Qué vas a construir</h2>
+<p>Una aplicación Spring Boot que guarda cifrado en la base de datos el número de cuenta bancaria de un cliente. La entidad trabaja con texto claro, la columna contiene texto cifrado, y el servicio puede funcionar solo con la clave pública, de modo que una instancia que escribe registros no puede volver a leerlos.</p>
+<p>El cifrado es híbrido postcuántico: X25519 y ML-KEM-768 acuerdan la clave y AES-256-GCM cifra el valor. Cada archivo de esta página forma parte de un <a href="https://github.com/cjmont/pqc-vault/tree/main/examples/spring-boot">proyecto de ejemplo en el repositorio</a> con sus propias pruebas. Se ejecutó con Spring Boot 4.2.1 y con Spring Boot 3.5.16. El código es el del proyecto, con los comentarios traducidos.</p>
+</section>
+
+<section id="install">
+<h2>Paso 1: añadir la dependencia</h2>
+<p>Junto a <code>spring-boot-starter-data-jpa</code> en tu <code>pom.xml</code>:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cjmont&lt;/groupId&gt;
+  &lt;artifactId&gt;pqc-vault&lt;/artifactId&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>Con Gradle: <code>implementation(&quot;io.github.cjmont:pqc-vault:0.2.0&quot;)</code>. Es un solo JAR sin dependencias. Funciona dentro del JAR ejecutable que construye Spring Boot.</p>
+</section>
+
+<section id="keys">
+<h2>Paso 2: crear las claves y configurarlas</h2>
+<p>Crea un par de claves una vez, fuera de la aplicación. Este programa imprime las dos mitades como texto base64:</p>
+<pre><code class="language-java">import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.util.Base64;
+
+public class GenerarClaves {
+    public static void main(String[] args) {
+        KeyPair claves = PqcVault.generateKeypair();
+        System.out.println(&quot;PQCVAULT_PUBLIC_KEY=&quot; + Base64.getEncoder().encodeToString(claves.publicKey()));
+        System.out.println(&quot;PQCVAULT_SECRET_KEY=&quot; + Base64.getEncoder().encodeToString(claves.secretKey()));
+    }
+}</code></pre>
+<p>Guarda los dos valores en tu gestor de secretos y entrégalos a la aplicación como variables de entorno. <code>application.properties</code> las lee:</p>
+<pre><code class="language-properties"># Las claves como texto base64, desde el entorno. Un servicio que solo
+# escribe registros deja PQCVAULT_SECRET_KEY sin definir.
+pqcvault.public-key=${PQCVAULT_PUBLIC_KEY}
+pqcvault.secret-key=${PQCVAULT_SECRET_KEY:}</code></pre>
+<p>Un record enlaza las dos propiedades:</p>
+<pre><code class="language-java">package com.example.vault;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+// Las claves como texto base64: pqcvault.public-key y pqcvault.secret-key.
+@ConfigurationProperties(&quot;pqcvault&quot;)
+public record VaultProperties(String publicKey, String secretKey) {
+}</code></pre>
+<p>La clase de la aplicación activa la búsqueda de propiedades de configuración:</p>
+<pre><code class="language-java">package com.example.vault;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+@SpringBootApplication
+@ConfigurationPropertiesScan
+public class VaultApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(VaultApplication.class, args);
+    }
+}</code></pre>
+</section>
+
+<section id="service">
+<h2>Paso 3: un servicio que cifra y descifra</h2>
+<p>Un solo bean guarda las claves y hace las dos operaciones. Comprueba las claves cuando arranca la aplicación, así que una clave equivocada detiene el despliegue en lugar de fallar en la primera petición.</p>
+<pre><code class="language-java">package com.example.vault;
+
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Base64;
+import org.springframework.stereotype.Service;
+
+@Service
+public class RecordCipher {
+    private final byte[] publicKey;
+    private final byte[] secretKey;
+
+    public RecordCipher(VaultProperties properties) {
+        this.publicKey = Base64.getDecoder().decode(properties.publicKey());
+        // Un servicio que solo escribe registros no recibe la clave secreta.
+        String secret = properties.secretKey();
+        this.secretKey = secret == null || secret.isEmpty() ? null : Base64.getDecoder().decode(secret);
+
+        // Fallar al arrancar, no en la primera petición: una clave que no es válida lanza aquí.
+        PqcVault.seal(new byte[0], publicKey);
+        if (secretKey != null &amp;&amp; !Arrays.equals(PqcVault.publicKeyFromSecret(secretKey), publicKey)) {
+            throw new IllegalStateException(&quot;pqcvault.public-key and pqcvault.secret-key are not a pair&quot;);
+        }
+    }
+
+    // El lugar dice a dónde pertenece el valor, por ejemplo &quot;customers/842/note&quot;.
+    // No se guarda: el valor solo vuelve a abrirse con el mismo lugar.
+    public byte[] seal(String text, String place) {
+        return PqcVault.seal(text.getBytes(StandardCharsets.UTF_8), publicKey, bytes(place));
+    }
+
+    public String open(byte[] sealed, String place) {
+        if (secretKey == null) {
+            throw new IllegalStateException(&quot;this service has no secret key: it writes records and cannot read them&quot;);
+        }
+        return new String(PqcVault.open(sealed, secretKey, bytes(place)), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] bytes(String place) {
+        return place == null ? null : place.getBytes(StandardCharsets.UTF_8);
+    }
+}</code></pre>
+<p>Los métodos de <code>PqcVault</code> son estáticos, seguros entre hilos y bloqueantes, así que un solo bean atiende todas las peticiones.</p>
+</section>
+
+<section id="converter">
+<h2>Paso 4: cifrar una columna con un conversor JPA</h2>
+<p>Un conversor de atributos de JPA cifra de camino a la base de datos y descifra de vuelta. Spring Boot permite que Hibernate cree el conversor como un bean, así que recibe <code>RecordCipher</code> en su constructor.</p>
+<pre><code class="language-java">package com.example.vault;
+
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Converter;
+
+@Converter
+public class SealedStringConverter implements AttributeConverter&lt;String, byte[]&gt; {
+    private final RecordCipher cipher;
+
+    public SealedStringConverter(RecordCipher cipher) {
+        this.cipher = cipher;
+    }
+
+    @Override
+    public byte[] convertToDatabaseColumn(String value) {
+        return value == null ? null : cipher.seal(value, null);
+    }
+
+    @Override
+    public String convertToEntityAttribute(byte[] column) {
+        return column == null ? null : cipher.open(column, null);
+    }
+}</code></pre>
+<p>La entidad nombra el conversor en el campo. El resto del código lee y escribe <code>iban</code> como un <code>String</code>.</p>
+<pre><code class="language-java">package com.example.vault;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+
+@Entity
+public class Customer {
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    private String name;
+
+    // Se guarda cifrado: la columna contiene el texto más 1155 bytes.
+    @Convert(converter = SealedStringConverter.class)
+    @Column(length = 4096)
+    private String iban;
+
+    // Lo sella CustomerNotes, que lo liga a esta fila.
+    @Column(length = 8192)
+    private byte[] sealedNote;
+
+    protected Customer() {
+    }
+
+    public Customer(String name, String iban) {
+        this.name = name;
+        this.iban = iban;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getIban() {
+        return iban;
+    }
+
+    public byte[] getSealedNote() {
+        return sealedNote;
+    }
+
+    public void setSealedNote(byte[] sealedNote) {
+        this.sealedNote = sealedNote;
+    }
+}</code></pre>
+<pre><code class="language-java">package com.example.vault;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CustomerRepository extends JpaRepository&lt;Customer, Long&gt; {
+}</code></pre>
+<p>Tres cosas que conviene saber de una columna cifrada:</p>
+<ul>
+<li><strong>Tamaño.</strong> La columna necesita la longitud del texto más 1155 bytes. Una columna binaria sin longitud es de 255 bytes en muchas bases de datos, que es demasiado poco.</li>
+<li><strong>Sin búsquedas.</strong> Cada cifrado del mismo texto da bytes distintos, así que la base de datos no puede filtrar, ordenar ni indexar por esta columna. Si necesitas encontrar un cliente por el valor, guarda en otra columna un hash con clave del valor (un HMAC con una clave aparte) y busca por ella.</li>
+<li><strong>Sin vínculo con la fila.</strong> Un conversor ve el valor y no la fila a la que pertenece, así que un valor sellado copiado a otra fila se sigue abriendo allí. El paso siguiente cierra ese hueco.</li>
+</ul>
+</section>
+
+<section id="bind">
+<h2>Paso 5: ligar un valor a su fila</h2>
+<p>Cuando un valor solo debe ser válido en su propia fila, séllalo en un servicio que conozca el identificador y pasa el lugar como datos asociados.</p>
+<pre><code class="language-java">package com.example.vault;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CustomerNotes {
+    private final CustomerRepository customers;
+    private final RecordCipher cipher;
+
+    public CustomerNotes(CustomerRepository customers, RecordCipher cipher) {
+        this.customers = customers;
+        this.cipher = cipher;
+    }
+
+    @Transactional
+    public void write(long id, String note) {
+        Customer customer = customers.findById(id).orElseThrow();
+        customer.setSealedNote(cipher.seal(note, place(id)));
+    }
+
+    @Transactional(readOnly = true)
+    public String read(long id) {
+        Customer customer = customers.findById(id).orElseThrow();
+        return cipher.open(customer.getSealedNote(), place(id));
+    }
+
+    private static String place(long id) {
+        return &quot;customers/&quot; + id + &quot;/note&quot;;
+    }
+}</code></pre>
+<p>Una nota copiada del cliente 1 al cliente 2 ya no se abre: <code>open</code> lanza <code>DecryptionFailedException</code>, porque el lugar es distinto.</p>
+</section>
+
+<section id="test">
+<h2>Paso 6: probarlo</h2>
+<p>La prueba crea un par de claves para sí misma, así que no necesita secretos. Comprueba lo que hay en la columna, no solo lo que devuelve la entidad.</p>
+<pre><code class="language-java">package com.example.vault;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.github.cjmont.pqcvault.DecryptionFailedException;
+import io.github.cjmont.pqcvault.KeyPair;
+import io.github.cjmont.pqcvault.PqcVault;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+@SpringBootTest
+class VaultApplicationTests {
+    private static final KeyPair KEYS = PqcVault.generateKeypair();
+
+    @DynamicPropertySource
+    static void keys(DynamicPropertyRegistry registry) {
+        registry.add(&quot;pqcvault.public-key&quot;, () -&gt; Base64.getEncoder().encodeToString(KEYS.publicKey()));
+        registry.add(&quot;pqcvault.secret-key&quot;, () -&gt; Base64.getEncoder().encodeToString(KEYS.secretKey()));
+    }
+
+    @Autowired
+    CustomerRepository customers;
+
+    @Autowired
+    CustomerNotes notes;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Test
+    void theColumnIsEncryptedAndReadsBack() {
+        String iban = &quot;ES9121000418450200051332&quot;;
+        Long id = customers.save(new Customer(&quot;Ada Lovelace&quot;, iban)).getId();
+
+        byte[] stored = jdbc.queryForObject(&quot;select iban from customer where id = ?&quot;, byte[].class, id);
+        assertEquals(iban.length() + PqcVault.SEAL_OVERHEAD, stored.length);
+        assertFalse(new String(stored, StandardCharsets.ISO_8859_1).contains(iban));
+
+        assertEquals(iban, customers.findById(id).orElseThrow().getIban());
+    }
+
+    @Test
+    void aNoteOnlyOpensInItsOwnRow() {
+        Long first = customers.save(new Customer(&quot;Ada Lovelace&quot;, &quot;ES9121000418450200051332&quot;)).getId();
+        Long second = customers.save(new Customer(&quot;Grace Hopper&quot;, &quot;ES7921000813610123456789&quot;)).getId();
+
+        notes.write(first, &quot;prefers email&quot;);
+        assertEquals(&quot;prefers email&quot;, notes.read(first));
+
+        // Alguien copia la nota sellada a otro cliente.
+        jdbc.update(&quot;update customer set sealed_note = (select sealed_note from customer where id = ?) where id = ?&quot;,
+                first, second);
+        assertThrows(DecryptionFailedException.class, () -&gt; notes.read(second));
+    }
+}</code></pre>
+</section>
+
+<section id="run">
+<h2>Ejecutarlo</h2>
+<ul>
+<li><strong>Java 24 y posteriores</strong> imprimen un aviso cuando una librería carga código nativo. Arranca la aplicación con <code>--enable-native-access=ALL-UNNAMED</code>, por ejemplo mediante la variable de entorno <code>JAVA_TOOL_OPTIONS</code>.</li>
+<li><strong>El JAR ejecutable funciona tal cual.</strong> La librería nativa se lee del JAR anidado y se desempaqueta en el directorio temporal en la primera llamada.</li>
+<li><strong>Un directorio temporal sin permiso de ejecución</strong> no puede cargar una librería. Indica otro directorio con <code>-Dpqcvault.tmpdir=/ruta</code>.</li>
+<li><strong>Contenedores.</strong> El JAR lleva la librería para Linux con glibc y con musl, en x64 y arm64, así que las imágenes de Debian, Ubuntu y Alpine funcionan sin instalar nada.</li>
+</ul>
+</section>
+
+<section id="production">
+<h2>Antes de producción</h2>
+<ul>
+<li><strong>Dos tipos de instancia.</strong> Los servicios que solo escriben registros reciben <code>PQCVAULT_PUBLIC_KEY</code>. Solo el servicio que los lee recibe <code>PQCVAULT_SECRET_KEY</code>.</li>
+<li><strong>Nunca registres los valores.</strong> Mantén las claves y los campos descifrados fuera de los logs, de los mensajes de error y de <code>toString()</code>.</li>
+<li><strong>Planifica la rotación.</strong> Guarda un identificador de clave junto a los valores sellados. <a href="https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/">Rotación de claves en Java</a> muestra un ejemplo completo.</li>
+<li><strong>Filas existentes.</strong> Una columna que ya contiene texto claro hay que migrarla: lee cada fila, escríbela de nuevo a través del conversor y después elimina la columna antigua.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Preguntas frecuentes</h2>
+<h3>¿Cómo cifro una columna de la base de datos en Spring Boot?</h3>
+<p>Escribe un <code>AttributeConverter&lt;String, byte[]&gt;</code> de JPA que llame a <code>PqcVault.seal</code> en <code>convertToDatabaseColumn</code> y a <code>PqcVault.open</code> en <code>convertToEntityAttribute</code>, y nómbralo en el campo con <code>@Convert</code>. Dale a la columna la longitud del texto más 1155 bytes.</p>
+<h3>¿Puedo buscar u ordenar por una columna cifrada?</h3>
+<p>No. Cada cifrado del mismo valor da bytes distintos. Para búsquedas exactas, guarda en otra columna un hash con clave del valor (un HMAC con una clave aparte) y consulta por ella.</p>
+<h3>¿Dónde guardo las claves en Spring Boot?</h3>
+<p>En un gestor de secretos, entregadas a la aplicación como variables de entorno o mediante tu servidor de configuración. Nunca en el <code>application.properties</code> del repositorio. La clave pública no es secreta, pero tenerla en la configuración permite rotar las dos juntas.</p>
+<h3>¿Funciona con Spring Boot 3?</h3>
+<p>Sí. El proyecto de ejemplo de esta página pasa sus pruebas con Spring Boot 4.2.1 y con Spring Boot 3.5.16. Los dos usan los paquetes <code>jakarta.persistence</code>, así que el código es el mismo.</p>
+<h3>¿La librería nativa funciona en un JAR ejecutable de Spring Boot y en Docker?</h3>
+<p>Sí. La librería se carga desde el JAR anidado, y el JAR lleva compilaciones para Linux con glibc y con musl, macOS y Windows, en x64 y arm64.</p>
+<h3>¿Los datos están seguros frente a las computadoras cuánticas?</h3>
+<p>La clave se acuerda con X25519 y ML-KEM-768 juntos, y no se conoce ningún ataque cuántico contra ML-KEM-768. Un atacante tiene que romper los dos para leer una columna.</p>
+</section>
+
+<section id="sources">
+<h2>Fuentes</h2>
+<ul>
+<li><a href="https://github.com/cjmont/pqc-vault/tree/main/examples/spring-boot">El proyecto de ejemplo de esta página</a>, con sus pruebas</li>
+<li>Spring Boot, <a href="https://docs.spring.io/spring-boot/reference/features/external-config.html">Externalized Configuration</a></li>
+<li>Jakarta Persistence, <a href="https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/AttributeConverter.html">AttributeConverter</a></li>
+<li>OpenJDK, <a href="https://openjdk.org/jeps/472">JEP 472: Prepare to Restrict the Use of JNI</a></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java</a>: el tutorial paso a paso de toda la librería</li>
+</ul>
+</section>
+
+<section id="guides">
+<h2>Guías</h2>
+<ul class="guides">
+<li><a href="https://cjmont.github.io/pqc-vault/es/aes-256-y-computacion-cuantica/">¿AES-256 es seguro frente a la computación cuántica? Cifrado simétrico, hashes y el algoritmo de Grover</a><span>Qué le hace una computadora cuántica a AES y a las funciones hash, y dónde está la verdadera debilidad de un sistema cifrado con AES.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/capturar-ahora-descifrar-despues/">Capturar ahora, descifrar después: la amenaza cuántica para los datos que envías hoy</a><span>Por qué los datos cifrados que se graban hoy podrán leerse dentro de unos años, para qué datos importa y qué lo impide.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrado-hibrido-postcuantico/">Cifrado híbrido postcuántico: por qué se usan juntos X25519 y ML-KEM</a><span>Un intercambio de claves clásico y uno postcuántico, combinados para que un atacante tenga que romper los dos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/cifrar-archivos-java/">Cómo cifrar un archivo en Java con criptografía postcuántica</a><span>De un archivo en disco a una copia cifrada que solo puede abrir quien tiene la clave secreta.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/criptografia-postcuantica-java/">Criptografía postcuántica en Java: ML-KEM y ML-DSA en el JDK</a><span>Qué JDK necesitas, dos ejemplos que se ejecutan y lo que el JDK te deja a ti cuando cifras datos.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/rotacion-de-claves-java/">Rotación de claves en Java: identificadores de clave y recifrado</a><span>Cómo cambiar una clave de cifrado mientras el servicio sigue funcionando, con un ejemplo completo en Java.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-dsa-en-java/">ML-DSA en Java: cómo firmar y verificar con ML-DSA-65</a><span>Firmas digitales postcuánticas en Java, de la primera firma a un webhook que puedes verificar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-en-java/">ML-KEM en Java: cómo cifrar datos con ML-KEM-768</a><span>Qué te da ML-KEM, qué no te da, y un ejemplo completo en Java que cifra con ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java-8-11-17/">Encriptación postcuántica en Java 8, 11, 17 y 21</a><span>Qué versiones de Java tienen ML-KEM y ML-DSA, cómo comprobar la que usas y cómo cifrar en cualquiera de ellas.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-java/">Encriptación postcuántica en Java: tutorial paso a paso</a><span>De la dependencia de Maven a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/migracion-criptografia-postcuantica/">Migración a la criptografía postcuántica: plazos y lista de pasos</a><span>Las fechas que se aplican, qué cambiar primero y los pasos que un equipo de software puede empezar este trimestre.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/firmas-digitales-postcuanticas-ml-dsa/">Firmas digitales postcuánticas: qué es ML-DSA y cómo usarlo</a><span>El sustituto postcuántico de las firmas RSA y de curva elíptica: las opciones, los tamaños, cuándo cambiar y cómo firmar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/ml-kem-y-kyber/">ML-KEM explicado: qué es, cómo funciona y en qué se diferencia de Kyber</a><span>El estándar postcuántico para acordar claves: cómo funciona, cuánto ocupa y qué cambió respecto a Kyber.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/estandares-postcuanticos-nist/">Estándares postcuánticos del NIST: FIPS 203, FIPS 204 y FIPS 205 explicados</a><span>Para qué sirve cada estándar, cuánto ocupan sus claves, qué significan las categorías de seguridad y qué plazos hay.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-nodejs/">Encriptación postcuántica en Node.js: tutorial paso a paso</a><span>De un proyecto vacío a registros cifrados y mensajes firmados, con código que puedes pegar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica/">Encriptación postcuántica: qué es y cómo empezar a usarla</a><span>Cifrado que sigue siendo seguro cuando el atacante tiene una computadora cuántica. Qué es, qué algoritmos son estándar y cómo usarlo hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-python/">Encriptación postcuántica en Python: tutorial paso a paso</a><span>De pip install a registros cifrados y mensajes firmados, con código que puedes copiar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/computacion-cuantica-y-encriptacion/">Computación cuántica y encriptación: qué puede romper una computadora cuántica y qué no</a><span>Qué cifrado rompe una computadora cuántica (u ordenador cuántico), cuál no, a qué distancia está eso y qué cambiar hoy.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-cuantica-vs-postcuantica/">Encriptación cuántica y encriptación postcuántica: en qué se diferencian y cuál necesitas</a><span>Dos cosas con nombres parecidos. Una necesita hardware especial, la otra es una actualización de software.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/encriptacion-postcuantica-rust/">Encriptación postcuántica en Rust: tutorial paso a paso</a><span>De cargo add a registros cifrados y mensajes firmados, con programas que puedes compilar y ejecutar.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/algoritmo-de-shor/">El algoritmo de Shor: cómo una computadora cuántica rompe RSA y las curvas elípticas</a><span>El algoritmo cuántico detrás de la amenaza al cifrado actual: qué hace, qué tamaño de máquina necesita y qué no puede romper.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/es/">Documentación de pqc-vault</a><span>Instalación, ejemplos, API, tamaños y preguntas frecuentes de la librería.</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<p>pqc-vault es código abierto con licencia Apache-2.0. Este sitio se genera a partir del repositorio. <a href="https://github.com/cjmont/pqc-vault">github.com/cjmont/pqc-vault</a></p>
+</div>
+</footer>
+</body>
+</html>

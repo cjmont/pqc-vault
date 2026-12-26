@@ -35,6 +35,9 @@ fuzz/coverage/
 # examples of the documentation, written and removed by scripts/build-docs.mjs
 packages/*/.docs-examples/
 
+# Maven build output of the sample projects
+examples/*/target/
+
 # Python
 __pycache__/
 *.pyc

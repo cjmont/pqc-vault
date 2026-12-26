@@ -19,7 +19,14 @@
 <meta property="og:url" content="https://cjmont.github.io/pqc-vault/post-quantum-cryptography-java/">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_ES">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="825">
+<meta property="og:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cjmont.github.io/pqc-vault/pqc-banner.jpg">
+<meta name="twitter:image:alt" content="pqc-vault: hybrid post-quantum cryptography for Node.js, Python, Rust and Java">
 <meta name="theme-color" content="#0b6b63">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6b63'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
@@ -155,7 +162,8 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
    },
    "image": [
     "https://cjmont.github.io/pqc-vault/figures/key-agreement-bytes.en.svg",
-    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg"
+    "https://cjmont.github.io/pqc-vault/figures/hybrid-key.en.svg",
+    "https://cjmont.github.io/pqc-vault/pqc-banner.jpg"
    ],
    "about": {
     "@type": "Thing",
@@ -179,7 +187,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
      "name": "Does Java support post-quantum cryptography?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. ML-KEM (FIPS 203) and ML-DSA (FIPS 204) are part of the JDK since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. No extra library is needed."
+      "text": "Yes. ML-KEM (FIPS 203) and ML-DSA (FIPS 204) are part of the JDK since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. Java 21 and Java 17 have ML-KEM and ML-DSA too, from the updates 21.0.13 and 17.0.21. No extra library is needed there."
      }
     },
     {
@@ -187,7 +195,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
      "name": "Which Java version do I need for ML-KEM and ML-DSA?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "JDK 24 or newer. JDK 25 is the first long-term support release that includes them. On older versions, a library such as Bouncy Castle provides them."
+      "text": "JDK 24 or newer, or a current update of an older long-term support line: 21.0.13 or newer on Java 21, and 17.0.21 or newer on Java 17. Java 8 and Java 11 do not have them; there a library such as Bouncy Castle or pqc-vault provides them."
      }
     },
     {
@@ -276,7 +284,7 @@ footer{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 0 3rem;co
 <tr><td>Hybrid key exchange for TLS 1.3</td><td>JDK 27</td><td>JEP 527</td></tr>
 </tbody>
 </table></div>
-<p>JDK 25 is a long-term support release, so it is the practical minimum for new work. On an older JDK the algorithms do not exist: asking for <code>ML-KEM-768</code> on JDK 17 throws <code>NoSuchAlgorithmException</code>. For those versions, the Bouncy Castle library implements ML-KEM and ML-DSA.</p>
+<p>JDK 25 is the first long-term support release that was published with them. In October 2026 ML-KEM and ML-DSA were also added to the two previous long-term support lines, in the updates 21.0.13 and 17.0.21. On Java 8, on Java 11 and on earlier updates of Java 17 and 21 the algorithms do not exist: asking for <code>ML-KEM-768</code> there throws <code>NoSuchAlgorithmException</code>. For those versions a library provides them, such as Bouncy Castle or pqc-vault. <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a> has a program that checks your runtime.</p>
 </section>
 
 <section id="mlkem">
@@ -365,16 +373,16 @@ public class MlDsaExample {
 <section id="pqc-vault">
 <h2>pqc-vault and Java</h2>
 <p>pqc-vault is that construction, already built and tested, for Node.js, Python, Java and Rust. The four packages write the same format, so a Java service opens what a Node.js, Python or Rust service sealed, and the other way round.</p>
-<p>The Java package is <code>io.github.cjmont:pqc-vault</code> on Maven Central: one JAR with no dependencies, for Java 8 or newer. It does not use the JDK's ML-KEM and ML-DSA classes, so it does not need JDK 24. The step-by-step guide is <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java</a>.</p>
+<p>The Java package is <code>io.github.cjmont:pqc-vault</code> on Maven Central: one JAR with no dependencies, for Java 8 or newer. It does not use the JDK's ML-KEM and ML-DSA classes, so it does not depend on the version of the JDK. The step-by-step guide is <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java</a>. <a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java</a> and <a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">ML-DSA in Java</a> take each algorithm in turn, and <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot</a> encrypts a database column.</p>
 <p>For a service on Node.js, Python or Rust, the tutorials are <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-nodejs/">Post-quantum encryption in Node.js</a>, <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-python/">Post-quantum encryption in Python</a> and <a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-rust/">Post-quantum encryption in Rust</a>.</p>
 </section>
 
 <section id="faq">
 <h2>Frequently asked questions</h2>
 <h3>Does Java support post-quantum cryptography?</h3>
-<p>Yes. ML-KEM (FIPS 203) and ML-DSA (FIPS 204) are part of the JDK since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. No extra library is needed.</p>
+<p>Yes. ML-KEM (FIPS 203) and ML-DSA (FIPS 204) are part of the JDK since JDK 24, and hybrid key exchange for TLS 1.3 since JDK 27. Java 21 and Java 17 have ML-KEM and ML-DSA too, from the updates 21.0.13 and 17.0.21. No extra library is needed there.</p>
 <h3>Which Java version do I need for ML-KEM and ML-DSA?</h3>
-<p>JDK 24 or newer. JDK 25 is the first long-term support release that includes them. On older versions, a library such as Bouncy Castle provides them.</p>
+<p>JDK 24 or newer, or a current update of an older long-term support line: 21.0.13 or newer on Java 21, and 17.0.21 or newer on Java 17. Java 8 and Java 11 do not have them; there a library such as Bouncy Castle or pqc-vault provides them.</p>
 <h3>Is ML-KEM in Java a hybrid?</h3>
 <p>No. The JDK gives you ML-KEM on its own. To make it hybrid you combine it with a classical exchange such as X25519 and derive one key from both secrets.</p>
 <h3>Does Java use post-quantum key exchange in TLS?</h3>
@@ -403,6 +411,12 @@ public class MlDsaExample {
 <li><a href="https://cjmont.github.io/pqc-vault/is-aes-256-quantum-safe/">Is AES-256 quantum-safe? Symmetric encryption, hashes and Grover's algorithm</a><span>What a quantum computer does to AES and to hash functions, and where the real weakness of an AES-encrypted system is.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/harvest-now-decrypt-later/">Harvest now, decrypt later: the quantum threat to data you send today</a><span>Why encrypted data recorded today can be read years from now, which data that matters for, and what stops it.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/hybrid-post-quantum-encryption/">Hybrid post-quantum encryption: why X25519 and ML-KEM are used together</a><span>One classical key exchange and one post-quantum, combined so that an attacker has to break both.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/encrypt-file-java/">How to encrypt a file in Java with post-quantum cryptography</a><span>From a file on disk to an encrypted copy that only the holder of the secret key can open.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/key-rotation-java/">Key rotation in Java: key identifiers and re-encryption</a><span>How to change an encryption key while the service keeps running, with a complete Java example.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-dsa-java/">ML-DSA in Java: how to sign and verify with ML-DSA-65</a><span>Post-quantum digital signatures in Java, from the first signature to a webhook you can verify.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/ml-kem-java/">ML-KEM in Java: how to encrypt data with ML-KEM-768</a><span>What ML-KEM gives you, what it does not, and a complete Java example that encrypts with ML-KEM-768.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java-8-11-17/">Post-quantum encryption on Java 8, 11, 17 and 21</a><span>Which Java versions have ML-KEM and ML-DSA, how to check the one you run, and how to encrypt on any of them.</span></li>
+<li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-spring-boot/">Post-quantum encryption in Spring Boot: encrypt database columns</a><span>A Spring Boot service that stores personal data encrypted with post-quantum cryptography, file by file.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-encryption-java/">Post-quantum encryption in Java: a step-by-step tutorial</a><span>From the Maven dependency to encrypted records and signed messages, with code you can paste and run.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-migration/">Migrating to post-quantum cryptography: deadlines and a practical checklist</a><span>The dates that apply, what to change first, and the steps a software team can start on this quarter.</span></li>
 <li><a href="https://cjmont.github.io/pqc-vault/post-quantum-signatures-ml-dsa/">Post-quantum digital signatures: ML-DSA explained</a><span>The post-quantum replacement for RSA and elliptic-curve signatures: the options, the sizes, when to switch and how to sign.</span></li>

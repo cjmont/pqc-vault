@@ -20,7 +20,7 @@ Java tiene los dos algoritmos postcuánticos principales del NIST en el propio J
 | API de derivación de claves con HKDF, `javax.crypto.KDF` | JDK 25 | JEP 510 |
 | Intercambio de claves híbrido para TLS 1.3 | JDK 27 | JEP 527 |
 
-El JDK 25 es una versión con soporte a largo plazo, así que es el mínimo práctico para trabajo nuevo. En un JDK anterior los algoritmos no existen: pedir `ML-KEM-768` en el JDK 17 lanza `NoSuchAlgorithmException`. Para esas versiones, la librería Bouncy Castle implementa ML-KEM y ML-DSA.
+El JDK 25 es la primera versión con soporte a largo plazo que se publicó con ellos. En octubre de 2026 ML-KEM y ML-DSA se añadieron también a las dos líneas anteriores con soporte a largo plazo, en las actualizaciones 21.0.13 y 17.0.21. En Java 8, en Java 11 y en las actualizaciones anteriores de Java 17 y 21 los algoritmos no existen: pedir `ML-KEM-768` ahí lanza `NoSuchAlgorithmException`. Para esas versiones los proporciona una librería, como Bouncy Castle o pqc-vault. [Encriptación postcuántica en Java 8, 11, 17 y 21]({{page:java-older}}) tiene un programa que comprueba tu entorno.
 
 ## ML-KEM en Java {#mlkem}
 
@@ -110,7 +110,7 @@ Eso protege una conexión mientras dura. No protege lo que escribes en una base 
 
 pqc-vault es esa construcción, ya hecha y probada, para Node.js, Python, Java y Rust. Los cuatro paquetes escriben el mismo formato, así que un servicio en Java abre lo que selló uno en Node.js, Python o Rust, y al revés.
 
-El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no necesita el JDK 24. La guía paso a paso es [Encriptación postcuántica en Java]({{page:java-tutorial}}).
+El paquete de Java es `io.github.cjmont:pqc-vault` en Maven Central: un solo JAR sin dependencias, para Java 8 o superior. No usa las clases ML-KEM y ML-DSA del JDK, así que no depende de la versión del JDK. La guía paso a paso es [Encriptación postcuántica en Java]({{page:java-tutorial}}). [ML-KEM en Java]({{page:java-ml-kem}}) y [ML-DSA en Java]({{page:java-ml-dsa}}) tratan cada algoritmo por separado, y [Encriptación postcuántica en Spring Boot]({{page:java-spring-boot}}) cifra una columna de la base de datos.
 
 Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación postcuántica en Node.js]({{page:node-tutorial}}), [Encriptación postcuántica en Python]({{page:python-tutorial}}) y [Encriptación postcuántica en Rust]({{page:rust-tutorial}}).
 
@@ -118,11 +118,11 @@ Para un servicio en Node.js, Python o Rust, los tutoriales son [Encriptación po
 
 ### ¿Java admite criptografía postcuántica?
 
-Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. No hace falta ninguna librería adicional.
+Sí. ML-KEM (FIPS 203) y ML-DSA (FIPS 204) forman parte del JDK desde el JDK 24, y el intercambio de claves híbrido para TLS 1.3 desde el JDK 27. Java 21 y Java 17 también tienen ML-KEM y ML-DSA, desde las actualizaciones 21.0.13 y 17.0.21. Ahí no hace falta ninguna librería adicional.
 
 ### ¿Qué versión de Java necesito para ML-KEM y ML-DSA?
 
-El JDK 24 o superior. El JDK 25 es la primera versión con soporte a largo plazo que los incluye. En versiones anteriores los proporciona una librería como Bouncy Castle.
+El JDK 24 o superior, o una actualización reciente de una línea anterior con soporte a largo plazo: la 21.0.13 o superior en Java 21, y la 17.0.21 o superior en Java 17. Java 8 y Java 11 no los tienen; ahí los proporciona una librería como Bouncy Castle o pqc-vault.
 
 ### ¿ML-KEM en Java es híbrido?
 

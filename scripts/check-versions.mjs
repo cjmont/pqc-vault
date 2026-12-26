@@ -41,6 +41,10 @@ add("packages/pqc-vault-java/README.md (Gradle)", /io\.github\.cjmont:pqc-vault:
 
 // The root README shows the same snippets, in English and in Spanish.
 const rootReadme = readFileSync(join(root, "README.md"), "utf8");
+// The sample project of the Spring Boot tutorial depends on this version.
+const samplePom = readFileSync(join(root, "examples", "spring-boot", "pom.xml"), "utf8");
+add("examples/spring-boot/pom.xml", /<pqc-vault\.version>([^<]+)<\/pqc-vault\.version>/.exec(samplePom)?.[1]);
+
 const rootMaven = [...rootReadme.matchAll(/<artifactId>pqc-vault<\/artifactId>\s*<version>([^<]+)<\/version>/g)];
 const rootGradle = [...rootReadme.matchAll(/io\.github\.cjmont:pqc-vault:([^"]+)"/g)];
 if (rootMaven.length === 0) add("README.md (Maven)", undefined);

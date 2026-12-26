@@ -36,6 +36,20 @@ The crate (crates.io) and the npm package share one version number from 0.1.5 on
 
 ### Documentation
 
+- Six more Java tutorials, each in English and Spanish: ML-KEM in Java, ML-DSA
+  in Java, encrypting a file (in one call, in parts for a large file, and
+  signed), encrypting a database column in Spring Boot, post-quantum
+  encryption on Java 8, 11, 17 and 21, and key rotation. Every program in them
+  runs in the tests of the Java package.
+- A sample project for the Spring Boot tutorial in `examples/spring-boot`,
+  with its own tests. CI builds it against the JAR of the same run, and the
+  code blocks of the tutorial are compared with its files.
+- Corrected which Java versions include ML-KEM and ML-DSA: besides JDK 24 and
+  newer, Java 21 has them from the update 21.0.13 and Java 17 from 17.0.21
+  (October 2026). The guide to the JDK and the Java tutorial said that Java 17
+  and 21 did not have them.
+- A banner for link previews: every page of the site names it as its
+  `og:image`, and the README shows it under the title.
 - A Java tutorial for pqc-vault in English and Spanish, and Java on the home
   page and in the README. Their examples run in the tests of the Java package.
 - Nine figures on the documentation site, in English and Spanish, each with a
